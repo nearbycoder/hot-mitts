@@ -113,7 +113,7 @@ namespace HotMitts
         }
         static string When(string s)
         {
-            if (!DateTime.TryParseExact(s, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)) return "a while ago"; int days = (DateTime.Today - d.Date).Days; return days == 0 ? "today at " + d.ToString("H:mm", CultureInfo.InvariantCulture) : days == 1 ? "yesterday at " + d.ToString("H:mm", CultureInfo.InvariantCulture) : d.ToString(days < 300 ? "d MMMM" : "d MMMM yyyy", CultureInfo.InvariantCulture);
+            if (!DateTime.TryParseExact(s, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)) return "a while ago"; int days = (Browser.Now.Date - d.Date).Days; return days == 0 ? "today at " + d.ToString("H:mm", CultureInfo.InvariantCulture) : days == 1 ? "yesterday at " + d.ToString("H:mm", CultureInfo.InvariantCulture) : d.ToString(days < 300 ? "d MMMM" : "d MMMM yyyy", CultureInfo.InvariantCulture);
         }
 
         bool out_; float Dusk => Mathf.Lerp(1, .68f, V.Thaw);

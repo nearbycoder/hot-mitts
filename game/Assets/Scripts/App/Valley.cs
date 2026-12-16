@@ -160,7 +160,7 @@ namespace HotMitts
         public void Keep()
         {
             // whoever is frozen is as good as home: the dandelion is on its way
-            saveWait = 0; if (Lost) return; var s = G.S; var p = Hero.Frozen || OnStalk ? HomeSpot : Hero.Feet; if (Hero.Frozen) s.warmth = G.WarmthMax; s.x = p.x; s.y = p.y; s.z = p.z; s.placed = true; s.ice = Ice.Store(); s.loose = Loose.Store(); s.when = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            saveWait = 0; if (Lost) return; var s = G.S; var p = Hero.Frozen || OnStalk ? HomeSpot : Hero.Feet; if (Hero.Frozen) s.warmth = G.WarmthMax; s.x = p.x; s.y = p.y; s.z = p.z; s.placed = true; s.ice = Ice.Store(); s.loose = Loose.Store(); s.when = Browser.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
             // what is just being boiled or carried waits in line again in the save
             int chips = Village.Kettle.Inside + Shots.Chips, puffs = 0; foreach (var h in Crew.All) if (h.Kind == Helper.Sort.Picnic) puffs += h.Load; else chips += h.Load; s.kettleQueue += chips; s.stalkQueue += puffs; Saved?.Invoke(); s.kettleQueue -= chips; s.stalkQueue -= puffs;
         }
