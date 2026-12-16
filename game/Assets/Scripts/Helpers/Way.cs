@@ -34,7 +34,7 @@ namespace HotMitts
         void Look(int i)
         {
             var p = Mid(i); float g = Ground.At(p), t = v.Ice.Top(p.x, p.y); icy[i] = t > g + .3f; wet[i] = g < Plan.WaterY && (Plan.ToStream(p) < 6 || (Plan.Pond - p).magnitude < Plan.PondR + 4); if (wet[i]) t = Mathf.Max(t, Plan.WaterY); high[i] = t; stale[i] = false;
-            shut[i] = p.magnitude > Plan.Edge - 3 || Physics.CheckBox(new Vector3(p.x, t + .85f, p.y), Room, Quaternion.identity, 1 << On.Props, QueryTriggerInteraction.Ignore);
+            shut[i] = p.magnitude > Plan.Edge - 3 || Physics.CheckBox(new Vector3(p.x, t + .85f, p.y), Room, Quaternion.identity, On.Things, QueryTriggerInteraction.Ignore);
         }
 
         /// <summary>Something changed here: look again soon.</summary>

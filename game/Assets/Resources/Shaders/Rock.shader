@@ -7,7 +7,7 @@ Shader "Mitts/Rock"
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry+5" }
         Pass
         {
-            Name "Forward" Tags { "LightMode"="UniversalForward" }
+            Name "Forward" Tags { "LightMode"="UniversalForward" } AlphaToMask On
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -19,7 +19,7 @@ Shader "Mitts/Rock"
             V vert(In i) { V o; o.ws = TransformObjectToWorld(i.p.xyz); o.n = TransformObjectToWorldNormal(i.n); o.c = float4(Unpaint(i.c.rgb), i.c.a); o.cs = TransformWorldToHClip(o.ws); return o; }
             float4 frag(V i) : SV_Target
             {
-                SeeThrough(i.ws, i.cs); clip(length(_WorldSpaceCameraPos - i.ws) - 2 - Pattern(i.cs.xy) * 4);     // a camera that backs into the rocks looks through them
+                float shown = Dissolved(min(Shown(i.ws, 2.7), smoothstep(2, 6, length(_WorldSpaceCameraPos - i.ws))), i.cs);     // a camera that backs into the rocks looks through them
                 float3 n = normalize(i.n), p = i.ws; float tree = i.c.a; Melt m = MeltAt(p.xz);
                 // the stone is mottled, and lies in slanting beds
                 float4 big = Noise(float2(p.x + p.z * .6, p.y * 1.3) * .021), fine = Noise(float2(p.x - p.z, p.y * 1.4) * .13); float bed = Noise(float2(.37, (p.y + (p.x - p.z) * .16) * .052 + big.r * .05)).r;
@@ -30,7 +30,7 @@ Shader "Mitts/Rock"
                 float shade; float3 sun = SunLight(p, n, .30, shade); sun = lerp(sun, dot(sun, float3(.3, .59, .11)) * float3(.86, .98, 1.18), .5 * (1 - tree) * (1 - lawn));     // stone stays bluish in warm light, like the mountains behind it
                 float3 v = normalize(_WorldSpaceCameraPos - p);
                 c *= SkyLight(n) + sun + HeatLight(p, n, .45); c += pow(1 - saturate(dot(n, v)), 3.5) * _SkyUp.rgb * .16;
-                return float4(Fogged(c, p), 1);
+                return float4(Fogged(c, p), shown);
             }
             ENDHLSL
         }

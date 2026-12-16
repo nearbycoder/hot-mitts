@@ -54,7 +54,7 @@ namespace HotMitts
         Place Find((int heap, float x, float z, float turn) h)
         {
             if (V.Ice.HeapGone[h.heap] < .97f && !V.Ice.HeapSwept[h.heap]) return null; var at = Ground.On(new Vector2(h.x, h.z)); if (V.Ground.ThawAt(at) < .3f && V.Ready) return null; if (Id == Lilo) return new Place { At = at.With(y: Plan.WaterY - .30f), Yaw = h.turn, Wet = true, Home = true };
-            if (Physics.Raycast(at + Vector3.up * 2.4f, Vector3.down, out var hit, 6, 1 << On.Ground | 1 << On.Props, QueryTriggerInteraction.Ignore)) at.y = hit.point.y; return new Place { At = at, Yaw = h.turn, Home = true, Sit = Id == Tam };
+            if (Physics.Raycast(at + Vector3.up * 2.4f, Vector3.down, out var hit, 6, 1 << On.Ground | On.Things, QueryTriggerInteraction.Ignore)) at.y = hit.point.y; return new Place { At = at, Yaw = h.turn, Home = true, Sit = Id == Tam };
         }
         /// <summary>Those who stand about in the square call on each other now and then.</summary>
         public bool Social => doing == Doing.Stay && !place.Home && Id is not (Thistle or Pim) && chat == null && visit == null && !Busy && t > 8;

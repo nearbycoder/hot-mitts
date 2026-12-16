@@ -61,7 +61,8 @@ namespace HotMitts
     /// <summary>Layers, in step with SetUp.cs.</summary>
     public static class On
     {
-        public const int Ground = 8, Ice = 9, Loose = 10, Hero = 11, Props = 12, Helper = 13, Trigger = 14;
-        public const int Solid = 1 << Ground | 1 << Ice | 1 << Props;
+        public const int Ground = 8, Ice = 9, Loose = 10, Hero = 11, Props = 12, Helper = 13, Trigger = 14, Slim = 15;
+        /// <summary>Everything that stands about. Houses and big rocks (Props) push the camera; posts, trees and machines (Slim) do not.</summary>
+        public const int Things = 1 << Props | 1 << Slim, Solid = 1 << Ground | 1 << Ice | Things;
     }
 }

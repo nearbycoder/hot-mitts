@@ -19,7 +19,7 @@ Shader "Mitts/Flora"
             V vert(In i)
             {
                 V o; float3 p = i.p.xyz; float2 root = i.root.xy; Melt m = MeltAt(root); float rootY = p.y - i.c.a * 2;    // alpha: height above the root / 2
-                float far = saturate((_FloraFar.x - distance(root, _WorldSpaceCameraPos.xz)) * _FloraFar.y);
+                float far = saturate((_FloraFar.x - distance(root, _WorldSpaceCameraPos.xz)) * _FloraFar.y) * lerp(1, smoothstep(.5, 1.6, distance(float3(root.x, rootY + .4, root.y), _WorldSpaceCameraPos)), _Hero.w);      // and none right before the lens
                 float g = smoothstep(i.root.z * .7, i.root.z * .7 + .28, m.bloom) * far * (1 - smoothstep(.35, .6, m.path));
                 float pop = g * (1 + .35 * sin(saturate(g) * 3.14159));
                 float tall = i.c.a * 2; p = float3(lerp(root.x, p.x, g), rootY + tall * pop, lerp(root.y, p.z, g));

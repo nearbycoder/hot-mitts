@@ -11,6 +11,9 @@ namespace HotMitts
         readonly List<Item> items = new List<Item>(); Valley v; readonly List<(Transform t, Vector3 axis, float speed, Item of)> turning = new List<(Transform, Vector3, float, Item)>(); int at, puff; Item clock; float bell, draught; readonly List<(Vector3 At, Item Of)> chimneys = new List<(Vector3, Item)>();
         static readonly HashSet<string> Walls = new HashSet<string> { "cottage_a", "cottage_b", "cottage_c", "bakery", "clock_tower", "windmill", "bandstand", "greenhouse", "barn", "well", "bridge", "jetty", "stall", "gate", "arch", "rock_2", "rock_3", "rowboat", "birdbath", "swing", "stones", "rock_1" };
 
+        // closed houses and big rocks push the camera, it looks past everything else
+        static readonly HashSet<string> Big = new HashSet<string> { "cottage_a", "cottage_b", "cottage_c", "bakery", "clock_tower", "windmill", "greenhouse", "barn", "rock_2", "rock_3" };
+
         public void Build(Valley valley)
         {
             v = valley;
@@ -28,8 +31,8 @@ namespace HotMitts
 
         void Solid(Puppet p, string model, bool tree)
         {
-            if (tree) { var c = p.Go.AddComponent<CapsuleCollider>(); c.radius = .34f; c.height = 4; c.center = Vector3.up * 1.8f; return; } if (model == "lantern_post" || model == "scarecrow") { var c = p.Go.AddComponent<CapsuleCollider>(); c.radius = .2f; c.height = 3.2f; c.center = Vector3.up * 1.6f; return; }
-            var body = p["body"] ? p["body"] : p.T.childCount > 0 ? p.T.GetChild(0) : null; if (!body) return; var f = body.GetComponent<MeshFilter>(); if (!f) return; if (Walls.Contains(model)) { body.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh; return; } var b = body.gameObject.AddComponent<BoxCollider>(); b.center = f.sharedMesh.bounds.center; b.size = f.sharedMesh.bounds.size * .9f;
+            if (tree) { var c = p.Go.AddComponent<CapsuleCollider>(); p.Go.layer = On.Slim; c.radius = .34f; c.height = 4; c.center = Vector3.up * 1.8f; return; } if (model == "lantern_post" || model == "scarecrow") { var c = p.Go.AddComponent<CapsuleCollider>(); p.Go.layer = On.Slim; c.radius = .2f; c.height = 3.2f; c.center = Vector3.up * 1.6f; return; }
+            var body = p["body"] ? p["body"] : p.T.childCount > 0 ? p.T.GetChild(0) : null; if (!body) return; var f = body.GetComponent<MeshFilter>(); if (!f) return; if (!Big.Contains(model)) body.gameObject.layer = On.Slim; if (Walls.Contains(model)) { body.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh; return; } var b = body.gameObject.AddComponent<BoxCollider>(); b.center = f.sharedMesh.bounds.center; b.size = f.sharedMesh.bounds.size * .9f;
         }
 
         void Water()

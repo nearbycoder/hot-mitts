@@ -9,7 +9,7 @@ Shader "Mitts/Toy"
         _Snow ("Takes snow", Range(0,1)) = 1
         _Frost ("Frozen", Range(0,1)) = 0
         _Flash ("Flash", Color) = (0,0,0,0)
-        _Fade ("Dissolves before the hero", Range(0,1)) = 1
+        _Fade ("Dissolves before the hero (1), only before the lens (.5), never (0)", Range(0,1)) = 1
         _Sway ("Sways in the wind", Float) = 0
         _Fog ("Fades into the fog", Range(0,1)) = 1
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
@@ -35,7 +35,7 @@ Shader "Mitts/Toy"
         ENDHLSL
         Pass
         {
-            Name "Forward" Tags { "LightMode"="UniversalForward" } Cull [_Cull]
+            Name "Forward" Tags { "LightMode"="UniversalForward" } Cull [_Cull] AlphaToMask On
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -53,7 +53,7 @@ Shader "Mitts/Toy"
             float4 frag(V i, bool front : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                if (_Fade > 0) SeeThrough(i.ws, i.cs);
+                float shown = _Fade > 0 ? Dissolved(_Fade > .75 ? min(Shown(i.ws, 1.8), Lens(i.ws, .6, 2.2)) : Lens(i.ws, 1.3, 2.4), i.cs) : 1;
                 float4 each = float4(1, 1, 1, 0);
             #ifdef UNITY_INSTANCING_ENABLED
                 each = UNITY_ACCESS_INSTANCED_PROP(Inst, _Each);
@@ -71,7 +71,7 @@ Shader "Mitts/Toy"
                 if (_Frost > 0) { float g = Noise(i.ws.xy * .6 + i.ws.z * .4).g; float3 ice = lerp(float3(.30, .62, .86), float3(.86, .97, 1), pow(1 - nv, 2)) * (SkyLight(n) + sun * .8) + g * .25; c = lerp(c, lerp(c * float3(.55, .8, 1.05), ice, .65), _Frost); glow *= 1 - _Frost; }
                 c = lerp(c, base * (_Glow + each.a * 3), saturate(glow)) + each.a * base;
                 c = lerp(c, _Flash.rgb, _Flash.a);
-                return float4(lerp(c, Fogged(c, i.ws), _Fog), 1);
+                return float4(lerp(c, Fogged(c, i.ws), _Fog), shown);
             }
             ENDHLSL
         }

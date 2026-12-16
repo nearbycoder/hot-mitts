@@ -19,7 +19,7 @@ namespace HotMitts
         {
             for (int i = balls.Count - 1; i >= 0; i--)
             {
-                var b = balls[i]; b.Age += dt; b.V.y -= 12 * dt; var to = b.At + b.V * dt; bool hit = b.Age > 5 || to.y < Ground.At(to.x, to.z) + .2f; int near = b.Age > .05f ? v.Ice.Aim(b.At, (to - b.At).normalized, (to - b.At).magnitude + .2f, .25f, out _) : -1; if (near >= 0 || Physics.Linecast(b.At, to, 1 << On.Props, QueryTriggerInteraction.Ignore)) hit = true;
+                var b = balls[i]; b.Age += dt; b.V.y -= 12 * dt; var to = b.At + b.V * dt; bool hit = b.Age > 5 || to.y < Ground.At(to.x, to.z) + .2f; int near = b.Age > .05f ? v.Ice.Aim(b.At, (to - b.At).normalized, (to - b.At).magnitude + .2f, .25f, out _) : -1; if (near >= 0 || Physics.Linecast(b.At, to, On.Things, QueryTriggerInteraction.Ignore)) hit = true;
                 b.At = to; b.Glow.position = to; v.Fx.Dots(to, Fx.Ember, 2, .8f, .22f, .4f); if (Random.value < .4f) v.Fx.SteamAt(to, 1, .35f, Vector3.up * .4f); if (!hit) continue; v.Fx.Done(b.Glow); balls.RemoveAt(i);
                 if (b.Kernel) Pop(to, 3.4f, .5f); else if (v.G.Has(P.PocketSun)) Rise(to, v.G.SunRadius, false); else Burst(to, v.G.BackdraftRadius, 1);
             }

@@ -102,7 +102,7 @@ public static class SetUp
         var m = t.FindProperty("Maximum Allowed Timestep"); if (m != null) m.floatValue = .06f; t.ApplyModifiedPropertiesWithoutUndo();
         var tags = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]); var layers = tags.FindProperty("layers");
         // Keep in step with Layers.cs
-        string[] names = { "Ground", "Ice", "Loose", "Hero", "Props", "Helper", "Trigger" }; for (int i = 0; i < names.Length; i++) layers.GetArrayElementAtIndex(8 + i).stringValue = names[i];
+        string[] names = { "Ground", "Ice", "Loose", "Hero", "Props", "Helper", "Trigger", "Slim" }; for (int i = 0; i < names.Length; i++) layers.GetArrayElementAtIndex(8 + i).stringValue = names[i];
         tags.ApplyModifiedPropertiesWithoutUndo();
     }
 

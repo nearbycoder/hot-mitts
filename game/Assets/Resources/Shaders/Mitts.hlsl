@@ -88,21 +88,32 @@ float3 SunLight(float3 p, float3 n, float wrap, out float shade)
     shade = d * s; return l.color * shade;
 }
 
-// 4x4 ordered pattern, to dissolve things without blending
+// What stands between the camera and Coalby dissolves without blending, in three steps: how much of it stays (Shown, Lens), and which dots that are (Dissolved).
+float _Samples;         // dots the card takes per pixel: they share the work, so that hardly any pattern is left
+
+// 8x8 ordered pattern that stays where it is on the screen
 float Pattern(float2 px)
 {
-    const float m[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
-    uint2 i = uint2(px) & 3; return (m[i.y * 4 + i.x] + .5) / 16;
+    uint2 p = uint2(px) & 7, q = p ^ p.yx; q.y = p.y; uint v = ((q.x & 1) << 5) | ((q.y & 1) << 4) | ((q.x & 2) << 2) | ((q.y & 2) << 1) | ((q.x & 4) >> 1) | ((q.y & 4) >> 2);
+    return (v + .5) / 64;
 }
 
-// Dissolves whatever stands between the camera and Coalby
-void SeeThrough(float3 p, float4 cs)
+// What stays of it right before the lens: one of four dots is a thin glass without any pattern; with fewer dots nothing stays
+float Least() { return _Samples > 3 ? .25 : 0; }
+
+// Things right before the lens, between so many metres
+float Lens(float3 p, float near, float far) { float3 d = p - _WorldSpaceCameraPos; return 1 - (1 - Least()) * _Hero.w * (1 - smoothstep(near, far, length(d))); }
+
+// Things that cover Coalby: an oval around the line of sight, so many metres to each side at his place, with a soft rim
+float Shown(float3 p, float room)
 {
     float3 cam = _WorldSpaceCameraPos, axis = _Hero.xyz - cam; float len = length(axis); axis /= max(len, .001);
-    float3 d = p - cam; float along = dot(d, axis), off = length(d - axis * along);
-    float open = saturate((len - 1.6 - along) * .7) * saturate(1.5 - off / (.45 + along * .16)) * _Hero.w;
-    clip(1 - open * 1.15 - Pattern(cs.xy) * .999 + .0005);
+    float3 d = p - cam; float along = dot(d, axis), wide = max(.5, room * along / max(len, .001)), off = length(d - axis * along) / wide;
+    return 1 - _Hero.w * (1 - smoothstep(.58, 1, off)) * saturate((len - .75 - along) * 1.6);
 }
+
+// Cuts holes for the part that has to go. The result is the alpha of the pixel: AlphaToMask spreads it over the samples.
+float Dissolved(float shown, float4 cs) { float n = max(_Samples, 1), a = floor(min(shown, 1) * n + Pattern(cs.xy)) / n; clip(a - .01); return a; }
 
 struct ShadowIn { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
 float3 _LightDirection;

@@ -122,7 +122,7 @@ namespace HotMitts
 
         // ---- the Sun opens an eye ----------------------------------------------------------------------
 
-        public void Signal() { int n = S.signals; Run(Meeting(n), () => { S.signals = n + 1; v.Wild.Awake = Asleep(n + 1); v.Look.Clear = 0; v.Look.Dawn = v.Look.Glow = default; G.Touch(); v.Keep(); v.Sound.Play("rank_up", .7f); v.UI.Banner(n == 0 ? "One eye open" : "Both eyes open", n == 0 ? "The quilt has room for a new border" : "One more border, and it is the last"); }); }
+        public void Signal() { int n = S.signals; Run(Meeting(n), () => { S.signals = n + 1; v.Wild.Awake = Asleep(n + 1); v.Look.Clear = 0; v.Look.Dawn = v.Look.Glow = default; v.Village.Stalk.Rest(); G.Touch(); v.Keep(); v.Sound.Play("rank_up", .7f); v.UI.Banner(n == 0 ? "One eye open" : "Both eyes open", n == 0 ? "The quilt has room for a new border" : "One more border, and it is the last"); }); }
         /// <summary>How far awake the Sun is after so many toots.</summary>
         public static float Asleep(int signals) => signals <= 0 ? 0 : signals == 1 ? .3f : .6f;
 

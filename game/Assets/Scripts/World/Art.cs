@@ -95,7 +95,7 @@ namespace HotMitts
 
         public static Material Toy => Shared("toy", "Toy");
         public static Material ToyClean => Shared("toy clean", "Toy", m => { m.SetFloat("_Snow", 0); m.SetFloat("_Gloss", .35f); });
-        public static Material ToyHero => Shared("toy hero", "Toy", m => { m.SetFloat("_Snow", 0); m.SetFloat("_Gloss", .45f); m.SetFloat("_Fade", 0); m.SetFloat("_Glow", 2.6f); });
+        public static Material ToyHero => Shared("toy hero", "Toy", m => { m.SetFloat("_Snow", 0); m.SetFloat("_Gloss", .45f); m.SetFloat("_Fade", .5f); m.SetFloat("_Glow", 2.6f); });
         // what stands in the valley many times over: see Alike
         public static Material ToyProp => Shared("toy prop", "Toy", m => m.enableInstancing = true);
         public static Material ToyTree => Shared("toy tree", "Toy", m => { m.SetFloat("_Snow", .85f); m.SetFloat("_Sway", 1f); m.SetFloat("_Gloss", .08f); m.enableInstancing = true; });

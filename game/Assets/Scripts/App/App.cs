@@ -70,7 +70,7 @@ namespace HotMitts
         /// <summary>Puts the settings to work.</summary>
         public void Apply()
         {
-            var p = Profile; Sound.Volume = p.sounds; Music.Volume = p.music; Controls.Sensitivity = p.look; Controls.InvertY = p.invertY; if (V && V.Eye) V.Eye.Shake = p.shake; Ui.LessMotion = p.lessMotion; Ui.Scale(p.scale); var d = Detail; QualitySettings.SetQualityLevel(d == Valley.Level.Full ? 1 : 0, true); if (V && V.Look) V.Look.Suit(d); Store.Write("profile", p);
+            var p = Profile; Sound.Volume = p.sounds; Music.Volume = p.music; Controls.Sensitivity = p.look; Controls.InvertY = p.invertY; if (V && V.Eye) V.Eye.Shake = p.shake; Ui.LessMotion = p.lessMotion; Ui.Scale(p.scale); var d = Detail; QualitySettings.SetQualityLevel(d == Valley.Level.Full ? 1 : 0, true); if (V && V.Look) V.Look.Suit(d); Shader.SetGlobalFloat("_Samples", QualitySettings.renderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset pipe ? pipe.msaaSampleCount : 1); Store.Write("profile", p);
         }
         public Valley.Level Detail => Profile.quality >= 0 ? (Valley.Level)Mathf.Clamp(Profile.quality, 0, 2) : Phone ? Valley.Level.Low : Application.platform == RuntimePlatform.WebGLPlayer ? Valley.Level.Middle : Valley.Level.Full;
 

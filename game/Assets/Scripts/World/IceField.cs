@@ -182,7 +182,7 @@ namespace HotMitts
         }
         readonly List<int>[] wave = { new(), new(), new(), new(), new(), new(), new() }; float check; int checkAt;
 
-        bool Stands(int i) { var h = Half[i]; return fell[i] > 5 || At[i].y - Bulk(i).y < Ground.At(At[i].x, At[i].z) + .22f + h.y * .2f || perch[i] && Physics.CheckBox(At[i], h * 1.02f, Turn[i], 1 << On.Props, QueryTriggerInteraction.Ignore); }
+        bool Stands(int i) { var h = Half[i]; return fell[i] > 5 || At[i].y - Bulk(i).y < Ground.At(At[i].x, At[i].z) + .22f + h.y * .2f || perch[i] && Physics.CheckBox(At[i], h * 1.02f, Turn[i], On.Things, QueryTriggerInteraction.Ignore); }
         /// <summary>Half the room a block takes up. One that has tumbled lies at any angle.</summary>
         Vector3 Bulk(int i) => fell[i] > 0 ? Vector3.one * Half[i].magnitude : Half[i];
 

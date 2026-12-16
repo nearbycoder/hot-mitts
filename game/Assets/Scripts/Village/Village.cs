@@ -17,7 +17,7 @@ namespace HotMitts
         }
 
         /// <summary>Puts a model on the ground, looking at the hearth unless told otherwise, and makes it solid.</summary>
-        public static Puppet Stand(string model, Vector2 at, float? turn = null, bool solid = true) { var p = Art.Make(model, Valley.Now.transform); p.T.position = Ground.On(at); p.T.rotation = Quaternion.Euler(0, turn ?? Mathf.Atan2(-at.x, -at.y) * Mathf.Rad2Deg, 0); if (solid && p["body"]) { var f = p["body"].GetComponent<MeshFilter>(); if (f) p["body"].gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh; } return p; }
+        public static Puppet Stand(string model, Vector2 at, float? turn = null, bool solid = true) { var p = Art.Make(model, Valley.Now.transform); p.T.position = Ground.On(at); p.T.rotation = Quaternion.Euler(0, turn ?? Mathf.Atan2(-at.x, -at.y) * Mathf.Rad2Deg, 0); if (solid && p["body"]) { var f = p["body"].GetComponent<MeshFilter>(); if (f) { p["body"].gameObject.layer = On.Slim; p["body"].gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh; } } return p; }
 
         void Mantel() { for (int i = 0; i < keeps.Length; i++) if (keeps[i] == null && G.Has((K)i) && mantel["slot_" + i]) { keeps[i] = Art.Make("keepsakes/" + Keepsakes.All[i].Model, mantel["slot_" + i], Art.ToyClean); keeps[i].T.localScale = Vector3.one * .85f; } }
         public bool OnStalk(Vector3 p) => (p.XZ() - Plan.Planter).sqrMagnitude < 36 && p.y > Ground.At(Plan.Planter) + 2.6f;
@@ -61,7 +61,7 @@ namespace HotMitts
     /// <summary>The Sunstalk: drinks puffs, drops sunseeds and grows up to the clouds.</summary>
     public class Stalk : Thing
     {
-        readonly Puppet pot, bud; Vector3 mouth; readonly List<Transform> stems = new List<Transform>(), leaves = new List<Transform>(); readonly List<float> leafAge = new List<float>(); float height, drink, gulp, calm, mouthWob; Transform top; readonly List<Collider> topLeaves = new List<Collider>(); Vector3 foot; public float Open; float rideT; bool riding; float rideTo; float act; const float Step = 2.05f, Turn = 63; readonly Quaternion[] petals = new Quaternion[8];
+        readonly Puppet pot, bud; Vector3 mouth; readonly List<Transform> stems = new List<Transform>(), leaves = new List<Transform>(); readonly List<float> leafAge = new List<float>(); float height, drink, gulp, calm, mouthWob; Transform top; readonly List<Collider> topLeaves = new List<Collider>(); Vector3 foot; public float Open; float rideT; bool riding; float rideTo, view, turned; Vector3 swing; float act; const float Step = 2.05f, Turn = 63; readonly Quaternion[] petals = new Quaternion[8];
         public float Height => height; public Vector3 TopAt => foot + Vector3.up * height;
         /// <summary>Where the top leaves really are: the wind moves them.</summary>
         public Vector3 Crown => top.position;
@@ -73,11 +73,11 @@ namespace HotMitts
             V = v; pot = Village.Stand("planter", Plan.Planter); At = pot.T.position; Reach = 4.4f; foot = At + Vector3.up * 1.25f; mouth = pot["mouth"] ? pot["mouth"].position : At + Vector3.up; v.PlanterGoal = v.Loose.Goals.Count; v.Loose.Goals.Add(new Loose.Goal { Where = () => mouth, Take = Take, Speed = 14 }); height = Tall(G.S.stalkFed); bud = Art.Make("bud", v.transform, Art.ToyClean); for (int i = 0; i < 8; i++) if (bud["petal_" + i]) petals[i] = bud["petal_" + i].localRotation;
             top = new GameObject("stalk top").transform; top.SetParent(v.transform, false); for (int i = 0; i < 3; i++) { var l = Leaf(top, 1.05f); l.localRotation = Quaternion.Euler(0, i * 120, 0); } Shape(0, true);
         }
-        Transform Leaf(Transform parent, float size) { var p = Art.Make("leaf", parent, Art.ToyClean); p.T.localScale = Vector3.one * size; var f = p["body"] ? p["body"].GetComponent<MeshFilter>() : p.T.GetComponentInChildren<MeshFilter>(); if (f) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh; return p.T; }
+        Transform Leaf(Transform parent, float size) { var p = Art.Make("leaf", parent, Art.ToyClean); p.T.localScale = Vector3.one * size; var f = p["body"] ? p["body"].GetComponent<MeshFilter>() : p.T.GetComponentInChildren<MeshFilter>(); if (f) { f.gameObject.layer = On.Slim; f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh; } return p.T; }
         void Take(Bit what, int n, int kind) { G.S.stalkQueue += n; V.Sound.At("stalk_drink", mouth, .6f); mouthWob = 1; V.Fx.SteamAt(mouth, 2, .5f, Vector3.up); }
 
         public override string Ask() { if (G.S.puffs > 0) return $"Feed {G.S.puffs} puff" + (G.S.puffs == 1 ? "" : "s"); return height > 4 && !V.OnStalk && G.Level(P.Coal) + G.S.size > 1 ? "Ride to the top" : null; }
-        public override void Use() { if (G.S.puffs > 0) Feed(); else if (!riding) { riding = true; rideT = 0; V.Hero.Riding = V.Hero.Busy = true; V.Sound.Play("steam_hop", .8f, .7f); } }
+        public override void Use() { if (G.S.puffs > 0) Feed(); else if (!riding) { riding = true; rideT = 0; view = Outlook(); rideTo = view + Right; turned = top.eulerAngles.y; V.Hero.Riding = V.Hero.Busy = true; V.Sound.Play("steam_hop", .8f, .7f); } }
         void Feed() { int n = G.S.puffs; if (n <= 0) return; G.S.puffs = 0; int shown = Mathf.Min(14, n); for (int i = 0; i < shown; i++) V.Loose.Throw(Bit.Puff, V.Hero.Chest + Vector3.up * .6f, (mouth - V.Hero.Chest).normalized * 4 + Vector3.up * Random.Range(3f, 6f) + Random.insideUnitSphere, n / shown + (i < n % shown ? 1 : 0), 0, i * .05f, V.PlanterGoal); G.Touch(); V.Guide.Saw("fed"); }
 
         public override void Tick(float dt)
@@ -89,8 +89,21 @@ namespace HotMitts
 
         void Ride(float dt)
         {
-            float len = Mathf.Clamp(height * .045f, .9f, 2.4f); rideT += dt / len; float k = Ease.InOut(rideT), a = k * height * .18f + 2.2f; var p = foot + new Vector3(Mathf.Sin(a) * 2.3f, Mathf.Lerp(-.6f, height + 1.4f, k), Mathf.Cos(a) * 2.3f); V.Hero.Put(p, a * Mathf.Rad2Deg + 90); V.Hero.Ground_ = false; V.Hero.Speed = Vector3.up * 8; if (G.NeedsSignal || V.Ice.Alive <= 0 && !G.S.finished) { var sun = (V.Wild.Sun.At - p).Flat(); V.Eye.Yaw = Mathf.LerpAngle(V.Eye.Yaw, Mathf.Atan2(sun.x, sun.z) * Mathf.Rad2Deg, Ease.Towards(3.5f, dt)); } V.Fx.SteamAt(p + Vector3.down * .4f, 1, .9f, Vector3.down * 2); if (rideT < 1) return; riding = false; V.Hero.Riding = V.Hero.Busy = false; V.Hero.Put(top.position + Vector3.up * 1.2f + Quaternion.Euler(0, 240, 0) * Vector3.forward * (1.6f * top.localScale.x), 0); V.Hero.HasDandelion = true; V.Guide.Saw("top");
+            float len = Mathf.Clamp(height * .045f, .9f, 2.4f); rideT += dt / len; float k = Ease.InOut(rideT), a = rideTo * Mathf.Deg2Rad - (1 - k) * height * .18f, r = Mathf.Lerp(2.3f, Beside_, k); var p = foot + new Vector3(Mathf.Sin(a) * r, Mathf.Lerp(-.6f, height + 1.4f, k), Mathf.Cos(a) * r); top.rotation = Quaternion.Euler(0, Mathf.LerpAngle(turned, Leafward(turned), k), 0); V.Hero.Put(p, a * Mathf.Rad2Deg + 90); V.Hero.Ground_ = false; V.Hero.Speed = Vector3.up * 8; V.Eye.Yaw = Mathf.LerpAngle(V.Eye.Yaw, view, Ease.Towards(3.5f, dt)); V.Eye.Pitch = Mathf.Lerp(V.Eye.Pitch, Asked ? 5 : 17, Ease.Towards(2.5f, dt)); V.Fx.SteamAt(p + Vector3.down * .4f, 1, .9f, Vector3.down * 2); if (rideT < 1) return; riding = false; V.Hero.Riding = V.Hero.Busy = false; V.Hero.Put(top.position + Vector3.up * 1.2f + Quaternion.Euler(0, rideTo, 0) * Vector3.forward * Beside_, view); V.Hero.HasDandelion = true; V.Guide.Saw("top");
         }
+
+        // ---- on the top: beside the bud, with the valley in front of him
+        float Beside_ => 1.6f * top.localScale.x; bool Asked => G.NeedsSignal || V.Ice.Alive <= 0 && !G.S.finished;
+        /// <summary>Which way to look from up there: at the Sun if he is to be tooted at, otherwise to where the next work is, or to the ice that needs the smallest turn.</summary>
+        float Outlook()
+        {
+            float Yaw(Vector3 p) { var d = (p - foot).Flat(); return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; } if (Asked) return Yaw(V.Wild.Sun.At); if (V.Guide.GoalAt is Vector3 goal && (goal - foot).Flat().magnitude is > 24 and < 130) return Yaw(goal);
+            float best = 999, way = Yaw(Vector3.zero); for (int h = 0; h < Plan.Heaps.Count; h++) { var q = Ground.On(Plan.Heaps[h].At); float off = Mathf.Abs(Mathf.DeltaAngle(V.Eye.Yaw, Yaw(q))); if (V.Ice.HeapLeft[h] > 0 && (q - foot).Flat().magnitude > 24 && off < best) { best = off; way = Yaw(q); } } return way;
+        }
+        /// <summary>His place on one of the three leaves lies to the right of the bud for somebody who looks that way: there it covers neither him nor the valley. So the crown turns a leaf to that side while he rides up.</summary>
+        const float Right = 105; float Leafward(float from) => from + Mathf.DeltaAngle(0, (rideTo - from) * 3) / 3;
+        /// <summary>Puts him up there after a scene, with the view down into the valley.</summary>
+        public void Rest() { float yaw = Outlook(); rideTo = yaw + Right; top.rotation = Quaternion.Euler(0, Leafward(top.eulerAngles.y), 0); Physics.SyncTransforms(); V.Hero.Put(top.position + Vector3.up * .5f + Quaternion.Euler(0, rideTo, 0) * Vector3.forward * Beside_, yaw); V.Hero.HasDandelion = true; V.Eye.Snap(V.Hero.Chest + Vector3.up * .95f, yaw, 17); }
 
         public void Toot(Vector3 p) { if (V.OnStalk && p.y > foot.y + height - 2.5f) V.Guide.Signal(); }
 
@@ -99,12 +112,14 @@ namespace HotMitts
 
         void Shape(float dt, bool now)
         {
-            int n = Mathf.CeilToInt(height / 2); while (stems.Count < n) { var p = Art.Make("stem", V.transform, Art.ToyClean); stems.Add(p.T); if (stems.Count < 33) { var c = p.Go.AddComponent<CapsuleCollider>(); c.radius = .5f; c.height = 2.4f; c.center = Vector3.up; } } if (!holds) act = Mathf.MoveTowards(act, 0, dt * .8f); float room = Ease.InOut(act), sway = Mathf.Min(1.2f, height * .02f) * (1 - .8f * room); float t = V.Clock; Vector3 Bend(float y) { float k = y / Mathf.Max(12, height); k *= k; return new Vector3(Mathf.Sin(t * .6f) * sway * k, 0, Mathf.Cos(t * .47f) * sway * k * .7f); }
+            int n = Mathf.CeilToInt(height / 2); while (stems.Count < n) { var p = Art.Make("stem", V.transform, Art.ToyClean); stems.Add(p.T); if (stems.Count < 33) { var c = p.Go.AddComponent<CapsuleCollider>(); p.Go.layer = On.Slim; c.radius = .5f; c.height = 2.4f; c.center = Vector3.up; } } if (!holds) act = Mathf.MoveTowards(act, 0, dt * .8f); float room = Ease.InOut(act), sway = Mathf.Min(1.2f, height * .02f) * (1 - .8f * room) * (V.UI && V.UI.LessMotion ? .3f : 1); float t = V.Clock; var was = swing; swing = new Vector3(Mathf.Sin(t * .6f), 0, Mathf.Cos(t * .47f) * .7f) * sway; float Give(float y) { float k = y / Mathf.Max(12, height); return k * k; } Vector3 Bend(float y) => swing * Give(y);
             for (int i = 0; i < stems.Count; i++) { float y = height - (stems.Count - i) * 2; float thick = Mathf.Lerp(1.0f, .62f, Mathf.Clamp01(y / Mathf.Max(8, height))) * Mathf.Lerp(.55f, 1, Mathf.Clamp01(height / 14)); float g = gulp > 0 ? 1 + .22f * Mathf.Exp(-Mathf.Pow((y + 1 - (1 - gulp) * (height + 4)) * .5f, 2)) : 1; stems[i].position = foot + Vector3.up * y + Bend(y); stems[i].localScale = new Vector3(thick * g, 1, thick * g); }
             int m = Mathf.Max(0, Mathf.FloorToInt((height - 2.6f) / Step)); while (leaves.Count < m) { leaves.Add(Leaf(V.transform, 1)); leafAge.Add(now ? 1 : 0); }
             for (int i = 0; i < leaves.Count; i++) { leafAge[i] = Mathf.Min(1, leafAge[i] + dt * 1.2f); float y = 1.6f + i * Step; float k = Ease.OutElastic(leafAge[i]); leaves[i].position = foot + Vector3.up * y + Bend(y); leaves[i].rotation = Quaternion.Euler(0, 150 + i * Turn, 0); leaves[i].localScale = Vector3.one * Mathf.Max(.01f, k); }
-            var was = top.position; top.position = foot + Vector3.up * (height - .05f) + Bend(height); var hero = V.Hero; if (!now && !holds && hero && hero.Ground_ && V.Playing && (hero.Feet - was).Flat().sqrMagnitude < 12 && Mathf.Abs(hero.Feet.y - was.y) < 1.3f) hero.Body.Move((top.position - was).Flat()); // whoever stands at the very top sways along and does not slide off
-            top.localScale = Vector3.one * Mathf.Lerp(.5f, 1, Mathf.Clamp01((height - 3) / 9)); bud.T.position = foot + Vector3.up * (height + .05f) + Bend(height); float size = Mathf.Lerp(.55f, 1.25f, height / 50); size = Mathf.Lerp(size, Mathf.Min(size, .62f), room); bud.T.localScale = Vector3.one * size * (1 + gulp * .12f * Mathf.Sin(gulp * 20)); float o = Mathf.Max(Open, .10f + .06f * Mathf.Sin(t * 1.1f)); for (int i = 0; i < 8; i++) { var p = bud["petal_" + i]; if (p) p.localRotation = petals[i] * Quaternion.Euler(Mathf.Lerp(0, 105, o), 0, 0); }
+
+            // whoever stands on a leaf sways along and does not slide off
+            var hero = V.Hero; if (!now && !holds && !riding && hero && hero.Ground_ && V.Playing && V.OnStalk) hero.Body.Move((swing - was) * Give(Mathf.Clamp(hero.Feet.y - foot.y, 0, height)));
+            top.position = foot + Vector3.up * (height - .05f) + Bend(height); top.localScale = Vector3.one * Mathf.Lerp(.5f, 1, Mathf.Clamp01((height - 3) / 9)); bud.T.position = foot + Vector3.up * (height + .05f) + Bend(height); float size = Mathf.Lerp(.55f, 1.25f, height / 50); size = Mathf.Lerp(size, Mathf.Min(size, .62f), room); bud.T.localScale = Vector3.one * size * (1 + gulp * .12f * Mathf.Sin(gulp * 20)); float o = Mathf.Max(Open, .10f + .06f * Mathf.Sin(t * 1.1f)); for (int i = 0; i < 8; i++) { var p = bud["petal_" + i]; if (p) p.localRotation = petals[i] * Quaternion.Euler(Mathf.Lerp(0, 105, o), 0, 0); }
         }
     }
 

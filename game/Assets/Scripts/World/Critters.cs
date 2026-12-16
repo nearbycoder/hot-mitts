@@ -112,7 +112,7 @@ namespace HotMitts
 
         // ---- bunnies ------------------------------------------------------------------------------------------------
 
-        bool Meadow(Vector3 p) => p.XZ().magnitude is > 17.5f and < 112 && p.y > Plan.WaterY + .35f && v.Ground.ThawAt(p) > .55f && !v.Ground.PavedAt(p) && !v.Ice.Covered(p.x, p.z) && !Physics.CheckSphere(p + Vector3.up * .5f, .38f, 1 << On.Props, QueryTriggerInteraction.Ignore);
+        bool Meadow(Vector3 p) => p.XZ().magnitude is > 17.5f and < 112 && p.y > Plan.WaterY + .35f && v.Ground.ThawAt(p) > .55f && !v.Ground.PavedAt(p) && !v.Ice.Covered(p.x, p.z) && !Physics.CheckSphere(p + Vector3.up * .5f, .38f, On.Things, QueryTriggerInteraction.Ignore);
         void Bunnies(float dt)
         {
             bool season = v.ThawShown > .33f; foreach (var b in bunnies)

@@ -21,7 +21,7 @@ Shader "Mitts/Ice"
         ENDHLSL
         Pass
         {
-            Name "Forward" Tags { "LightMode"="UniversalForward" }
+            Name "Forward" Tags { "LightMode"="UniversalForward" } AlphaToMask On
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -42,7 +42,7 @@ Shader "Mitts/Ice"
             }
             float4 frag(V i) : SV_Target
             {
-                SeeThrough(i.ws, i.cs);
+                float shown = Dissolved(min(Shown(i.ws, 2.7), Lens(i.ws, 1.0, 3.4)), i.cs);
                 float3 n = normalize(i.n.xyz), v = normalize(_WorldSpaceCameraPos - i.ws); float nv = saturate(dot(n, v));
                 int kind = (int)(i.e.x * 3 + .5); float damage = i.e.y, rnd = frac(i.e.z * 7.97), tone = floor(i.e.z * 7.97) / 3.5 - 1, open = i.c.a;     // tone: every heap leans a little towards mint or lilac
                 // flat faces: pick the plane they lie in
@@ -82,9 +82,10 @@ Shader "Mitts/Ice"
                     c += float3(.5, .16, .03) * damage * .35;
                 }
                 if (_Chip > .5) c += i.e.w * float3(1.3, 1.15, .95); else if (i.e.w > .001) c = lerp(c, lerp(float3(1.25, .24, .04), float3(1.60, .48, .12), saturate(high * .7 + bevel * .5 + veins * .3)), saturate(i.e.w));   // a hit flashes hot, so that it shows on white ice too
+
                 // a lamp is still burning behind this ice: amber, strongest in the veins, and it gets through the fog better than anything else
                 float lamp = i.n.w * (.9 + .1 * sin(_Season.y * 1.3 + i.ws.x * .21 + i.ws.z * .17)) * (1 - _Season.x * .45); float3 amber = lerp(float3(.95, .26, .04), float3(1.75, .95, .26), lamp * lamp); lamp = saturate(lamp * (.62 + veins * .75 + bevel * .25)) * (1 - cap * .6);
-                c = lerp(c, amber * (.42 + veins * .95 + high * .25) * facet, lamp * .85); return float4(lerp(Fogged(c, i.ws), amber * (.5 + veins * .6), lamp * .42), 1);
+                c = lerp(c, amber * (.42 + veins * .95 + high * .25) * facet, lamp * .85); return float4(lerp(Fogged(c, i.ws), amber * (.5 + veins * .6), lamp * .42), shown);
             }
             ENDHLSL
         }
