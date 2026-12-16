@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Hot Mitts: punch winter in the face</title>
+  <meta name="description" content="Coalby is a small stove with two very large oven mitts, and his valley has frozen solid. A free third-person upgrade game about punching ice until it is summer. Play it in the browser, or take it home for Windows, Mac, Linux, Android and iOS.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c1a45">
+  <link rel="canonical" href="https://nearbycoder.github.io/hot-mitts/">
+  <link rel="icon" href="./play/icons/favicon-64.png">
+  <link rel="apple-touch-icon" href="./play/icons/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Hot Mitts">
+  <meta property="og:description" content="The Sun has overslept. Punch winter until he wakes up.">
+  <meta property="og:url" content="https://nearbycoder.github.io/hot-mitts/">
+  <meta property="og:image" content="https://nearbycoder.github.io/hot-mitts/pictures/card.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="./fonts/grandstander.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the page</a>
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <div id="meter" aria-hidden="true"><svg viewBox="0 0 24 1000" preserveAspectRatio="none"><path d="M12 0V1000" class="chalk"/><path d="M12 0V1000" class="thread" pathLength="1"/></svg><b id="degrees">0 %</b></div>
+
+  <header id="top">
+    <a href="#hero" class="home" aria-label="Hot Mitts, to the top"><img src="./pictures/logo-small.webp" width="150" height="67" alt=""></a>
+    <nav aria-label="Page">
+      <a href="#loop">How it plays</a>
+      <a href="#quilt">The quilt</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/nearbycoder/hot-mitts">Source</a>
+    </nav>
+    <a class="button small" href="./play/">Play</a>
+  </header>
+
+  <section id="hero">
+    <video id="film" autoplay muted loop playsinline poster="./pictures/hero.webp" aria-label="Coalby the stove punches through heaps of ice in a snowy valley">
+      <source src="./pictures/hero.webm" type="video/webm">
+      <source src="./pictures/hero.mp4" type="video/mp4">
+    </video>
+    <div class="words">
+      <h1><img src="./pictures/logo.webp" width="1200" height="533" alt="Hot Mitts"></h1>
+      <p class="pitch">The Sun has overslept. Punch winter until he wakes up.</p>
+      <p class="actions">
+        <a class="button" href="./play/">Play in the browser</a>
+        <a class="button plain" href="#download" id="get">Download</a>
+        <a class="watch" href="./pictures/trailer.mp4" id="watch"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7 4.6v14.8a1.2 1.2 0 0 0 1.9 1l10.6-7.4a1.2 1.2 0 0 0 0-2L8.9 3.6a1.2 1.2 0 0 0-1.9 1z" fill="currentColor"/></svg>Watch the trailer</a>
+      </p>
+      <p class="small-print">Free, no account, nothing to buy. Keyboard and mouse, gamepad or touch. In the browser it loads about 42 MB.</p>
+    </div>
+  </section>
+
+  <main id="main">
+    <section id="story" class="narrow">
+      <h2>One warm thing left in Dapplebrook</h2>
+      <p>Every few hundred years the Sun sleeps through his alarm. This time the whole valley froze solid, with the neighbours, the windmill and the duck pond inside. Only Coalby still has a fire going. He is a small potbelly stove with two very large oven mitts, so he does what any stove would do.</p>
+    </section>
+
+    <section id="thaw" aria-labelledby="thaw-title">
+      <div class="compare" style="--at: 50%">
+        <img src="./pictures/spring.webp" width="1920" height="1080" loading="lazy" alt="The same valley in spring: green hills, flowers, cottages and a tall flowering stalk">
+        <img src="./pictures/winter.webp" width="1920" height="1080" loading="lazy" class="over" alt="The valley in winter: a village square between heaps of blue ice">
+        <input type="range" min="0" max="100" value="50" step="0.1" aria-label="Thaw the picture">
+        <span class="seam" aria-hidden="true"><img src="./pictures/mitt.webp" width="96" height="96" alt=""></span>
+      </div>
+      <div class="narrow">
+        <h2 id="thaw-title">The valley is the progress bar</h2>
+        <p>There are twelve thousand blocks of ice. Where you clear them, snow turns to mud, mud to grass, and grass to flowers. The blizzard calms down, the stream starts to run, and the band picks up another instrument.</p>
+      </div>
+    </section>
+
+    <section id="loop" aria-labelledby="loop-title">
+      <h2 id="loop-title">Everything you break makes you better at breaking</h2>
+      <ol class="loop">
+        <li><img src="./pictures/ice.webp" width="192" height="192" loading="lazy" alt=""><h3>Punch ice</h3><p>One small cube at first. It chimes, cracks and bursts into chips.</p></li>
+        <li><img src="./pictures/kettle.webp" width="192" height="192" loading="lazy" alt=""><h3>Boil the chips</h3><p>The Kettle turns them into puffs: fat little steam balls with sleepy faces.</p></li>
+        <li><img src="./pictures/puff.webp" width="192" height="192" loading="lazy" alt=""><h3>Feed the Sunstalk</h3><p>It drinks puffs, grows a leaf you can climb, and drops sunseeds.</p></li>
+        <li><img src="./pictures/seed.webp" width="192" height="192" loading="lazy" alt=""><h3>Sew a patch</h3><p>Every upgrade is a patch on a quilt. Put it on and go further out.</p></li>
+      </ol>
+      <p class="narrow">You cool down away from the hearth, so every trip is a small bet: one more heap, or home while the belly still glows. Ten minutes in, you break five blocks with one punch. An hour in, you throw a small sun at a glacier.</p>
+    </section>
+
+    <section id="quilt" aria-labelledby="quilt-title">
+      <div class="side">
+        <h2 id="quilt-title">44 patches, one quilt</h2>
+        <p>Mitts, tricks, kitchen helpers and contraptions. Free a neighbour from the ice and they give you thread for the next border.</p>
+        <div id="label" aria-live="polite"><h3>Stuffing</h3><p>Punch twice as hard. Mitts get plumper.</p></div>
+      </div>
+      <div id="patches" role="group" aria-label="The patches. The arrow keys go from one to the next."></div>
+    </section>
+
+    <section id="helpers" aria-labelledby="helpers-title">
+      <h2 id="helpers-title">The kitchen woke up too</h2>
+      <ul class="helpers">
+        <li><img src="./pictures/toastie.webp" width="320" height="320" loading="lazy" alt="Toastie, a mint green toaster with round eyes"><h3>Toastie</h3><p>Hops up to the ice and pops it with toast.</p></li>
+        <li><img src="./pictures/cuppa.webp" width="320" height="320" loading="lazy" alt="Cuppa, a flowery teacup on two feet"><h3>Cuppa</h3><p>Carries chips to the Kettle. Spills almost nothing.</p></li>
+        <li><img src="./pictures/moka.webp" width="320" height="320" loading="lazy" alt="Moka, a stern copper coffee pot with a moustache"><h3>Moka</h3><p>Boils chips where they lie. Very serious about it.</p></li>
+        <li><img src="./pictures/picnic.webp" width="320" height="320" loading="lazy" alt="Picnic, a wicker basket on legs with a chequered cloth"><h3>Picnic</h3><p>Takes puffs to the Sunstalk, under a chequered cloth.</p></li>
+      </ul>
+      <p class="narrow">They nap when their warmth runs out. A hug wakes them up again.</p>
+    </section>
+
+    <section id="pictures" aria-labelledby="pictures-title">
+      <h2 id="pictures-title">From the valley</h2>
+      <div class="pictures">
+        <figure><img src="./pictures/shot-1.webp" width="1280" height="720" loading="lazy" alt="Coalby throws a punch at a heap of violet ice while a ball of fire bursts behind it and shards fly"><figcaption>Fire first, then mitts. Then stand back a little.</figcaption></figure>
+        <figure><img src="./pictures/shot-2.webp" width="1280" height="720" loading="lazy" alt="The game in play: a green meadow, and a tall heap of blue ice with the sails of a windmill poking out of the top"><figcaption>That heap is the windmill. He will get to it.</figcaption></figure>
+        <figure><img src="./pictures/shot-3.webp" width="1280" height="720" loading="lazy" alt="The quilt: four fields of patches called Mitts, Tricks, Helpers and Contraptions, with the Thermos patch picked out"><figcaption>The quilt. Every sunseed ends up here sooner or later.</figcaption></figure>
+        <figure><img src="./pictures/shot-4.webp" width="1280" height="720" loading="lazy" alt="Five toasters on little red feet hop in front of cracked ice and pop slices of toast at it, while Coalby cheers them on"><figcaption>The toasters have found something to do.</figcaption></figure>
+        <figure><img src="./pictures/shot-5.webp" width="1280" height="720" loading="lazy" alt="A puzzle called Birds on a Wire: five little birds in winter clothes sit on a wire and wait for a tune to be sung back"><figcaption>Frozen neighbours wake up to a small puzzle. This one sings.</figcaption></figure>
+        <figure><img src="./pictures/shot-6.webp" width="1280" height="720" loading="lazy" alt="Coalby holds both mitts up in front of the smiling Sun, with teacups, coffee pots, toasters and baskets all round the fire and neighbours floating down on dandelions"><figcaption>Everybody came to the party.</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="modes" aria-labelledby="modes-title">
+      <h2 id="modes-title">Three ways to a warm valley</h2>
+      <ul class="modes">
+        <li><h3>Cosy</h3><p>The whole story, from one ice cube to the last glacier. Two hours or so, saved as you go.</p></li>
+        <li><h3>High Summer</h3><p>Every patch from the start. Clear the valley as fast as you can. There is a badge for doing it in under 12 minutes.</p></li>
+        <li><h3>The Long Night</h3><p>One spare dandelion, twelve nights, and a hearth that keeps asking for more. If the fire goes out, winter wins.</p></li>
+      </ul>
+    </section>
+
+    <section id="download" aria-labelledby="download-title">
+      <h2 id="download-title">Take it home</h2>
+      <p class="narrow">The same game everywhere. The browser version needs nothing at all.</p>
+      <ul class="downloads">
+        <li class="play"><a href="./play/"><h3>Browser</h3><p>Chrome, Edge, Firefox or Safari, on a computer, tablet or phone. On a phone, hold it sideways.</p><span>Play now, about 42 MB</span></a></li>
+        <li><a data-file="HotMitts-Windows.zip" href="https://github.com/nearbycoder/hot-mitts/releases/latest/download/HotMitts-Windows.zip"><h3>Windows</h3><p>Unzip, start HotMitts.exe. Windows may warn about a new app: choose More info, then Run anyway.</p><span>.zip</span></a></li>
+        <li><a data-file="HotMitts-macOS.zip" href="https://github.com/nearbycoder/hot-mitts/releases/latest/download/HotMitts-macOS.zip"><h3>Mac</h3><p>For Macs with Apple silicon (M1 or newer). The app is not signed by Apple: the first time, open it from System Settings, Privacy &amp; Security. On an Intel Mac, play in the browser.</p><span>.zip</span></a></li>
+        <li><a data-file="HotMitts-Linux.tar.gz" href="https://github.com/nearbycoder/hot-mitts/releases/latest/download/HotMitts-Linux.tar.gz"><h3>Linux</h3><p>64-bit. Unpack and run HotMitts.x86_64.</p><span>.tar.gz</span></a></li>
+        <li><a data-file="HotMitts-Android.apk" href="https://github.com/nearbycoder/hot-mitts/releases/latest/download/HotMitts-Android.apk"><h3>Android</h3><p>Open the file on your phone and allow your browser to install apps.</p><span>.apk</span></a></li>
+        <li><a data-file="HotMitts-iOS-unsigned.ipa" href="https://github.com/nearbycoder/hot-mitts/releases/latest/download/HotMitts-iOS-unsigned.ipa"><h3>iPhone and iPad</h3><p>Unsigned, for people who sideload with their own Apple ID. Everyone else: open it in Safari, add it to the Home Screen and play it from there. Safari itself may forget a saved valley after a week without a visit.</p><span>.ipa</span></a></li>
+      </ul>
+      <p class="small-print"><a href="https://github.com/nearbycoder/hot-mitts/releases/latest">All files and checksums</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <img src="./pictures/coalby.webp" width="220" height="220" loading="lazy" alt="Coalby waves with one mitt">
+    <p>Made with Unity 7. Every model, sound and tune is made by code that lives in <a href="https://github.com/nearbycoder/hot-mitts">the repository</a>.</p>
+    <p><a class="button" href="./play/">Put the mitts on</a></p>
+  </footer>
+
+  <dialog id="cinema" aria-label="Trailer">
+    <video controls playsinline preload="none" width="1920" height="1080" poster="./pictures/card.jpg"><source src="./pictures/trailer.mp4" type="video/mp4"></video>
+    <form method="dialog"><button class="button small">Close</button></form>
+  </dialog>
+
+  <script src="./site.js"></script>
+</body>
+</html>
