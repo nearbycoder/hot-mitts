@@ -1,0 +1,91 @@
+// Everything with painted corners: Coalby, helpers, houses, trees, machines.
+Shader "Mitts/Toy"
+{
+    Properties
+    {
+        _Tint ("Tint", Color) = (1,1,1,1)
+        _Glow ("Glow strength", Float) = 2.2
+        _Gloss ("Gloss", Range(0,1)) = .25
+        _Snow ("Takes snow", Range(0,1)) = 1
+        _Frost ("Frozen", Range(0,1)) = 0
+        _Flash ("Flash", Color) = (0,0,0,0)
+        _Fade ("Dissolves before the hero", Range(0,1)) = 1
+        _Sway ("Sways in the wind", Float) = 0
+        _Fog ("Fades into the fog", Range(0,1)) = 1
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
+        HLSLINCLUDE
+        #include "Mitts.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+            float4 _Tint, _Flash; float _Glow, _Gloss, _Snow, _Frost, _Fade, _Sway, _Cull, _Fog;
+        CBUFFER_END
+        UNITY_INSTANCING_BUFFER_START(Inst)
+            UNITY_DEFINE_INSTANCED_PROP(float4, _Each)      // rgb tint, a: glow added
+        UNITY_INSTANCING_BUFFER_END(Inst)
+        float3 Swayed(float3 p, float3 origin)
+        {
+            float k = max(0, p.y - origin.y); k = k * k * _Sway * .012;
+            float t = _Season.y * 1.3 + origin.x * .13 + origin.z * .17;
+            p.xz += _Wind.xy * _Wind.z * k * (.6 + .4 * sin(t) + .25 * sin(t * 2.7 + p.y));
+            return p;
+        }
+        ENDHLSL
+        Pass
+        {
+            Name "Forward" Tags { "LightMode"="UniversalForward" } Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            struct In { float4 p : POSITION; float3 n : NORMAL; float4 c : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 cs : SV_POSITION; float3 n : TEXCOORD0; float3 ws : TEXCOORD1; float4 c : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            V vert(In i)
+            {
+                V o; UNITY_SETUP_INSTANCE_ID(i); UNITY_TRANSFER_INSTANCE_ID(i, o);
+                o.ws = TransformObjectToWorld(i.p.xyz); if (_Sway > 0) o.ws = Swayed(o.ws, TransformObjectToWorld(float3(0, 0, 0)));
+                o.n = TransformObjectToWorldNormal(i.n); o.c = float4(Unpaint(i.c.rgb), i.c.a); o.cs = TransformWorldToHClip(o.ws); return o;
+            }
+            float4 frag(V i, bool front : SV_IsFrontFace) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(i);
+                if (_Fade > 0) SeeThrough(i.ws, i.cs);
+                float4 each = float4(1, 1, 1, 0);
+            #ifdef UNITY_INSTANCING_ENABLED
+                each = UNITY_ACCESS_INSTANCED_PROP(Inst, _Each);
+            #endif
+                float3 n = normalize(i.n); n = front ? n : -n; float3 v = normalize(_WorldSpaceCameraPos - i.ws);
+                float3 base = i.c.rgb * _Tint.rgb * each.rgb; float glow = i.c.a;
+                // snow lies on what faces the sky, until the place thaws
+                float cover = 0;
+                if (_Snow > 0) { Melt m = MeltAt(i.ws.xz); float g = Noise(i.ws.xz * .21 + i.ws.y * .07).r; cover = smoothstep(.45, .62, n.y * .8 + g * .45 - m.thaw * 1.3) * _Snow; base = lerp(base, float3(.86, .92, 1), cover); glow *= 1 - cover; }
+                float nv = saturate(dot(n, v)), shade; float3 sun = SunLight(i.ws, n, .35, shade);
+                float3 c = base * (SkyLight(n) + sun + HeatLight(i.ws, n, .45));
+                float3 h = normalize(v + _MainLightPosition.xyz); float sp = pow(saturate(dot(n, h)), lerp(12, 90, _Gloss)) * _Gloss * shade;
+                c += sp * _MainLightColor.rgb * .9 + pow(1 - nv, 3.5) * _SkyUp.rgb * (.22 + .5 * _Gloss) * (1 - cover * .6);
+                // frozen: pale, glassy and blue at the edges
+                if (_Frost > 0) { float g = Noise(i.ws.xy * .6 + i.ws.z * .4).g; float3 ice = lerp(float3(.30, .62, .86), float3(.86, .97, 1), pow(1 - nv, 2)) * (SkyLight(n) + sun * .8) + g * .25; c = lerp(c, lerp(c * float3(.55, .8, 1.05), ice, .65), _Frost); glow *= 1 - _Frost; }
+                c = lerp(c, base * (_Glow + each.a * 3), saturate(glow)) + each.a * base;
+                c = lerp(c, _Flash.rgb, _Flash.a);
+                return float4(lerp(c, Fogged(c, i.ws), _Fog), 1);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "ShadowCaster" Tags { "LightMode"="ShadowCaster" } ColorMask 0 Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            struct V { float4 cs : SV_POSITION; };
+            V vert(ShadowIn i) { V o; UNITY_SETUP_INSTANCE_ID(i); float3 ws = TransformObjectToWorld(i.positionOS.xyz); if (_Sway > 0) ws = Swayed(ws, TransformObjectToWorld(float3(0, 0, 0))); o.cs = ShadowClip(ws, TransformObjectToWorldNormal(i.normalOS)); return o; }
+            half4 frag(V i) : SV_Target { return 0; }
+            ENDHLSL
+        }
+    }
+}

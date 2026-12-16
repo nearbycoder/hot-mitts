@@ -1,0 +1,7 @@
+{
+    "name": "HotMitts",
+    "rootNamespace": "HotMitts",
+    "references": ["Unity.InputSystem", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

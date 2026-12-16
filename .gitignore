@@ -1,0 +1,35 @@
+# Unity
+/game/[Ll]ibrary/
+/game/[Tt]emp/
+/game/[Oo]bj/
+/game/[Ll]ogs/
+/game/[Uu]ser[Ss]ettings/
+/game/Screenshots/
+/game/*.csproj
+/game/NuGet.config
+/game/global.json
+/game/Assets/**/*.gen.csproj
+/game/Assets/**/*.gen.csproj.meta
+/game/Assets/**/*.gen.props
+/game/Assets/**/*.gen.props.meta
+/game/*.slnx
+/game/*.sln
+*.pidb
+*.pdb.meta
+*.mdb.meta
+
+# Build output and working files
+/build/
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+
+# Secrets
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.env

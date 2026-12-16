@@ -1,0 +1,9 @@
+HOT MITTS, browser version
+
+Browsers do not run the game straight from a folder. Put this folder on any web server, or start a small one here:
+
+    python3 -m http.server 8000
+
+and open http://localhost:8000
+
+The server does not have to do anything special. The files ending in .pack are already packed and are unpacked by the page itself.
