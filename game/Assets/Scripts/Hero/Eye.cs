@@ -16,7 +16,7 @@ namespace HotMitts
         /// <summary>How fast something carries him upwards, in metres a second, said anew in every frame: the camera keeps pace and looks ahead of him.</summary>
         public float Rising;
         /// <summary>Seconds until the view may look up at something by itself again.</summary>
-        public float Rest; Vector3 wonder; float wonderT, awe, aweV, back, hand;
+        public float Rest; Vector3 wonder; float wonderT, awe, aweV, back, hand; bool fist;
         /// <summary>The player has turned the view himself a moment ago.</summary>
         public bool Steered => hand > 4;
         /// <summary>Everything big that may have to make way for the view.</summary>
@@ -35,7 +35,7 @@ namespace HotMitts
         public void Snap(Vector3 target, float yaw, float pitch = 10) { Yaw = yaw; Pitch = pitch; at = target; fall = 0; vel = Vector3.zero; blend = 0; Borrowed = false; Place(0); }
 
         /// <summary>Something tall worth a look, for so many seconds. If it is in front of him and nobody touches the view, the camera leans back until its top is in the picture. his: he made it happen himself; whatever happens by itself gets this only now and then.</summary>
-        public void Marvel(Vector3 top, float seconds, bool his) { if (Less || !his && Rest > 0) return; wonder = top; wonderT = seconds; }
+        public void Marvel(Vector3 top, float seconds, bool his) { if (Less || !his && Rest > 0) return; wonder = top; wonderT = seconds; fist = his && Controls.Punch; }
 
         /// <summary>Straight to the picture of a scene, without gliding there.</summary>
         public void Cut(Vector3 at, Vector3 look, float wide) { Borrowed = true; blend = 1; SceneAt = at; SceneLook = look; SceneFov = fov = wide; }
@@ -54,7 +54,7 @@ namespace HotMitts
 
         void Wonder(float dt)
         {
-            Rest -= dt; wonderT -= dt; if (Steered || Controls.Punch || Borrowed) wonderT = 0; float want = 0; if (wonderT > 0) { var d = wonder - T.position; if (Mathf.Abs(Mathf.DeltaAngle(Yaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg)) < 34) want = Mathf.Clamp(Mathf.Atan2(d.y, d.Flat().magnitude) * Mathf.Rad2Deg - 26 + Pitch, 0, 22); if (want > 3) Rest = 45; }
+            Rest -= dt; wonderT -= dt; fist &= Controls.Punch; if (Steered || Controls.Punch && !fist || Borrowed) wonderT = 0; float want = 0; if (wonderT > 0) { var d = wonder - T.position; if (Mathf.Abs(Mathf.DeltaAngle(Yaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg)) < 34) want = Mathf.Clamp(Mathf.Atan2(d.y, d.Flat().magnitude) * Mathf.Rad2Deg - 26 + Pitch, 0, 22); if (want > 3) Rest = 45; }
             awe = Mathf.SmoothDamp(awe, want, ref aweV, want > awe ? .30f : .45f, 99, dt); back = Mathf.Lerp(back, awe * .15f, Ease.Towards(5, dt));
         }
 

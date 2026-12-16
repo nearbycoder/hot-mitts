@@ -64,7 +64,7 @@ Shader "Mitts/Ground"
                 float3 n = normalize(i.n); float2 slope = 0;
                 // what lies below the snow
                 float3 earth = lerp(float3(.155, .092, .052), float3(.245, .155, .090), mid.r) * (.70 + .35 * fine.r + .30 * fine.b);
-                float3 grass = lerp(float3(.085, .235, .040), float3(.235, .400, .060), saturate(big.r * .9 + mid.r * .35)); grass = lerp(grass, float3(.36, .46, .09), smoothstep(.55, .9, big.a) * .6) * (.58 + .42 * fine.r + blade * .42);
+                float3 grass = lerp(float3(.078, .228, .055), float3(.195, .372, .085), saturate(big.r * .9 + mid.r * .35)); grass = lerp(grass, float3(.285, .415, .12), smoothstep(.55, .9, big.a) * .6) * (.58 + .42 * fine.r + blade * .42);
                 float3 c = lerp(earth, grass, bloom);
                 float3 stone = lerp(float3(.20, .20, .27), float3(.36, .34, .40), fine.r * .7 + mid.a * .5); c = lerp(c, stone, smoothstep(.35, .6, rock + (fine.r - .5) * .4));
                 float path = smoothstep(.42, .58, m.path + (fine.r - .5) * .22); float gloss = 0;

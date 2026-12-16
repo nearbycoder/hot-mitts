@@ -148,7 +148,7 @@ namespace HotMitts
         void Sounds(float dt)
         {
             if (Playing && !UI.Table.Open && !Guide.Acting && (G.S.mode != Mode.LongNight || G.S.finished) && (musicWait -= dt) < 0) { musicWait = 2; Music.Set("valley", ThawShown); }
-            float t = ThawShown, up = Mathf.Clamp01((Hero.Feet.y - 10) / 40); Sound.Loop("wind_loop", Mathf.Lerp(.50f, 0, Ease.Smooth(.12f, .55f, t)) + up * .3f); Sound.Loop("breeze_loop", .22f * Ease.Smooth(.35f, .7f, t)); Sound.Loop("rain_loop", .22f * Look.Now.Wet * (Look.Now.Wet > .45f ? 1 : 0)); Sound.Loop("birds_loop", .28f * Ease.Smooth(.6f, .85f, t)); float d = Hero.Feet.Flat().magnitude; Sound.Loop("hearth_loop", .5f * Mathf.Clamp01(1 - d / 17) * (1 - .7f * Village.Banked)); Sound.Loop("float_loop", Hero.Gliding ? .4f : 0); Sound.Tick(dt); Music.Tick(dt);
+            float t = ThawShown, up = Mathf.Clamp01((Hero.Feet.y - 10) / 40); Sound.Loop("wind_loop", Mathf.Lerp(.50f, 0, Ease.Smooth(.12f, .55f, t)) + up * .3f); Sound.Loop("breeze_loop", .22f * Ease.Smooth(.35f, .7f, t)); Sound.Loop("rain_loop", .22f * Look.Now.Wet * (Look.Now.Wet > .45f ? 1 : 0)); Sound.Loop("birds_loop", .28f * Ease.Smooth(.6f, .85f, t)); float d = Hero.Feet.Flat().magnitude; Sound.Loop("hearth_loop", .5f * Mathf.Clamp01(1 - d / 17) * (1 - .7f * Village.Banked) * Mathf.Clamp01(Village.HearthPower * 2)); Sound.Loop("float_loop", Hero.Gliding ? .4f : 0); Sound.Tick(dt); Music.Tick(dt);
         }
 
         void Ask()

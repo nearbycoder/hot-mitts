@@ -12,7 +12,7 @@ namespace HotMitts
         /// <summary>Counts up with every new goal. The text of one goal can change a little while it lasts.</summary>
         public int GoalTurn;
         /// <summary>The GoalTurn of the last goal that has truly been reached. A goal can also give way to a better one, or be over without having been done: nobody gets a tick for that.</summary>
-        public int GoalMet;
+        public int GoalMet; readonly HashSet<int> ticked = new HashSet<int>(); public bool WasMet(int turn) => ticked.Contains(turn);
         public Finale Finale;
         /// <summary>A scene is running: the music and the clocks wait.</summary>
         public bool Acting => Finale && Finale.On;
@@ -72,7 +72,7 @@ namespace HotMitts
 
         // ---- the bigger goals --------------------------------------------------------------------------
 
-        P save; Neighbour friend; Hamper hamper; Keepsake keepsake; Geyser geyser; int box, heap = -1, sizeWas, ownedWas, geysersWas, used, toy; bool puffed, stood; float toyLeft; Vector3? ice; float since; string lastIcon = "";
+        P save; Neighbour friend; Hamper hamper; Keepsake keepsake; Geyser geyser; int box, heap = -1, sizeWas, ownedWas, levelWas, geysersWas, used, toy; bool puffed, stood; float toyLeft; Aim toyAim; Vector3? ice; float since; string lastIcon = "";
         bool Summer => S.mode == Mode.HighSummer; public bool Top => v.OnStalk && Hero.Feet.y > v.Village.Stalk.TopAt.y - 2.5f;
 
         void Big()
@@ -87,8 +87,8 @@ namespace HotMitts
 
             // ---- the quilt
             Add("quilt", () => G.CanGrow && v.Night.Spares(Coin.Spool, G.NextSizePrice) ? 110 : 0, () => "Enough thread. Sew the next border onto the Quilt", () => S.size > sizeWas, () => AtQuilt, null, () => sizeWas = S.size);
-            Add("quilt", () => Pick(true, out save) ? G.Level(save) == 0 ? 92 : 76 : 0, () => $"You can pay for {Patches.Get(save).Name}. Sew it on", () => G.Owned > ownedWas, () => AtQuilt, null, () => { ownedWas = G.Owned; Pick(true, out save); });
-            Add("seed", () => !(v.Night.On && !v.Night.Fed && v.Night.Wants == Coin.Seed) && Pick(false, out var p) ? 58 + 16 * Mathf.Clamp01(S.seeds / (float)Cost(p)) : 0, () => $"Save {Night.Words(Coin.Seed, Cost(save))} for {Patches.Get(save).Name}", () => S.seeds >= Cost(save) || G.Owned > ownedWas, () => AtWork, () => Mathf.Min(1, S.seeds / (float)Mathf.Max(1, Cost(save))), () => { ownedWas = G.Owned; Pick(false, out save); });
+            Add("quilt", () => Pick(true, out var p) ? G.Level(p) == 0 ? 92 : 76 : 0, () => $"You can pay for {Patches.Get(save).Name}. Sew it on", () => G.Owned > ownedWas, () => AtQuilt, null, () => { ownedWas = G.Owned; Pick(true, out save); });
+            Add("seed", () => !(v.Night.On && !v.Night.Fed && v.Night.Wants == Coin.Seed) && Pick(false, out var p) ? 58 + 16 * Mathf.Clamp01(S.seeds / (float)Cost(p)) : 0, () => $"Save {Night.Words(Coin.Seed, Cost(save))} for {Patches.Get(save).Name}", () => S.seeds >= Cost(save) || G.Level(save) > levelWas, () => AtWork, () => Mathf.Min(1, S.seeds / (float)Mathf.Max(1, Cost(save))), () => { Pick(false, out save); levelWas = G.Level(save); });
 
             // ---- new toys want to be played with
             Add("u_boil", () => Untried(P.FlashBoil, 1), () => $"Try Flash Boil: {Press(Act.Flash)} with chips in the basket", () => (used & 1) != 0, null, null, () => Toy(1, 70));
@@ -138,7 +138,7 @@ namespace HotMitts
         /// <summary>A new trick stays on the display until it has been used, or until its time is up. The save remembers which ones are no longer new, next to the tips.</summary>
         float Untried(P p, int bit) => G.Has(p) && (S.tips & bit << 16) == 0 && !Summer && !S.finished && G.Level(p) == 1 ? 96 : 0;
         void Used(int bit) { used |= bit; S.tips |= bit << 16; }
-        void Toy(int bit, float seconds) { if (toy == bit) return; toy = bit; toyLeft = seconds; }
+        void Toy(int bit, float seconds) { toyAim = now; if (toy == bit) return; toy = bit; toyLeft = seconds; }
         /// <summary>The fire of the Long Night. The first one comes before everything else, so that nobody sews its three sunseeds onto the quilt. Later it is the first thing to pay for, and the last thing to forget.</summary>
         float Hungry() { var n = v.Night; return !n.On || n.Fed ? 0 : n.Enough ? n.Left < n.Length * .6f ? 150 : 130 : n.Left < 150 ? 140 : S.night == 0 ? 125 : 62 + 20 * Mathf.Min(1, G.Purse(n.Wants) / (float)n.Need); }
 
@@ -183,7 +183,7 @@ namespace HotMitts
         }
         /// <summary>The goal has been reached. Comes before Scout, which looks for the next hamper or neighbour and forgets the one that the goal is about.</summary>
         bool Met() { if (now == null || now.Want == null || !now.Done()) return false; Reached(); since = 0; lastIcon = now.Icon; now = null; return true; }
-        void Reached() { GoalMet = GoalTurn; GoalPart = GoalPart >= 0 ? 1 : -1; v.Sound.Play("objective", .5f, 1.05f); gap = .9f; }
+        void Reached() { ticked.Add(GoalMet = GoalTurn); GoalPart = GoalPart >= 0 ? 1 : -1; v.Sound.Play("objective", .5f, 1.05f); gap = .9f; }
         /// <summary>After a scene, before its curtain opens: what the scene was about is no longer on the display.</summary>
         void After() { if (now == null || !now.Done()) return; now = null; Goal = null; GoalAt = null; gap = 0; Scout(); Choose(); }
         void Take(Aim a) { if (a == now) return; now = a; held = idle = 0; a.Start?.Invoke(); key = int.MinValue; GoalTurn++; GoalIcon = a.Icon; Refresh(); }
@@ -248,7 +248,7 @@ namespace HotMitts
         public void Tick(float dt)
         {
             if (S.seconds < 1 && S.mode == Mode.Cosy && S.step == 0 && !S.placed && !begun) { begun = true; Finale.Begin(); } Finale.Tick(dt); if (Acting) { acted = true; tipWait = Mathf.Max(tipWait, 7); return; } if (acted) { acted = false; After(); }
-            if (toy != 0 && (toyLeft -= dt) < 0) { S.tips |= toy << 16; toy = 0; } held += dt; idle += dt; since += dt; stepped += dt; gap -= dt; if (snoreWait > 0 && (snoreWait -= dt) <= 0) { snoreWait = -1; v.Sound.Play("sun_snore", .7f); v.UI.Say(Snores[snore++ % Snores.Length], 3); }
+            if (toy != 0 && now == toyAim && !v.UI.Busy && (toyLeft -= dt) < 0) { S.tips |= toy << 16; toy = 0; } held += dt; idle += dt; since += dt; stepped += dt; gap -= dt; if (snoreWait > 0 && (snoreWait -= dt) <= 0) { snoreWait = -1; v.Sound.Play("sun_snore", .7f); v.UI.Say(Snores[snore++ % Snores.Length], 3); }
             if (Learning) { walked += Mathf.Min(1, (Hero.Feet - at).Flat().magnitude); at = Hero.Feet; turned += Mathf.Abs(Mathf.DeltaAngle(v.Eye.Yaw, lastYaw)); lastYaw = v.Eye.Yaw; cold |= Hero.Warmth < G.WarmthMax * .45f; gasped |= Hero.Breath < G.BreathMax * .3f; } stood |= Top;
             Waiting(dt); if (Summer && !gone && !S.finished) Race(); if ((look -= dt) < 0) { look = .4f; bool met = Met(); Scout(); if (!met) Choose(); } Refresh(); TipTick(dt);
             if ((badgeWait -= dt) < 0) { badgeWait = 1; var mine = App.Me.Profile.badges; foreach (var b in Badges.All) if (b.Got != null && !mine.Contains(b.Id) && b.Got(v)) { App.Me.Badge(b.Id); break; } }

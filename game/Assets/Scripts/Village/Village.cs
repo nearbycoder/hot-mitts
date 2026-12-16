@@ -143,7 +143,7 @@ namespace HotMitts
     public class QuiltStand : Thing
     {
         /// <summary>The title's camera stands right behind the frame and would show the back of its cloth in the corner.</summary>
-        public bool Away { set => p.T.gameObject.SetActive(!value); }
+        public bool Away { set { p.T.gameObject.SetActive(!value); if (!value && V.Crew) V.Crew.Way.Stir(At, 2.5f); /* helpers walk round it again */ } }
         readonly Puppet p; float t; readonly Vector3 bar; public QuiltStand(Valley v) { V = v; p = Village.Stand("quilt_stand", Plan.Quilt); bar = p["needlebar"] ? p["needlebar"].localPosition : default; At = p.T.position; Reach = 4.2f; v.G.Sewn += _ => t = 1.2f; }
         public override string Ask() => "Open the Quilt"; public override void Use() => V.UI.OpenQuilt();
         public override void Tick(float dt) { t -= dt; float w = V.Clock; if (p["cloth"]) p["cloth"].localRotation = Quaternion.Euler(Mathf.Sin(w * 1.3f) * 2.4f, 0, 0); if (p["wheel"] && t > 0) p["wheel"].Rotate(900 * dt, 0, 0); if (p["needlebar"]) p["needlebar"].localPosition = bar + Vector3.up * (t > 0 ? .06f * Mathf.Abs(Mathf.Sin(w * 38)) : 0); }

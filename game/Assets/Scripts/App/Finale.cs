@@ -60,7 +60,7 @@ namespace HotMitts
             if (!On && rest != null) { var q = rest; rest = null; Run(q, null, null, false); } if (!On) return; dt = step; age += dt; v.Hero.Riding = true; if (open) { film.Tick(dt); if (age > .7f && (Controls.Down(Act.Use) || Controls.Down(Act.Jump))) { if (film.Asked) { Leave(); return; } film.Ask(); } } for (int i = rockets.Count - 1; i >= 0; i--) Rocket(i); if (!play.MoveNext()) Leave();
         }
         // going back to the title in the middle of a scene skips it; what was to come after it waits until somebody plays again
-        void Update() { if (!On || v.Playing) return; rest = after; after = null; Leave(); if (rest == null && Owes) rest = Party(); }
+        void Update() { if (!On || v.Playing) return; rest = after; after = null; Leave(); v.Wild.Dance(false); v.Village.Stalk.Open = 0; if (rest == null && Owes) rest = Party(); }
 
         /// <summary>Ends the scene now, as if somebody had skipped it.</summary>
         public void Leave()

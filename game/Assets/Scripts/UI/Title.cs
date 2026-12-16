@@ -20,10 +20,10 @@ namespace HotMitts
         /// <summary>at once: no flight from where the camera is now.</summary>
         public void Begin(bool atOnce)
         {
-            on = true; time = 0; wait = .6f; if (!lit || !TitlePage.Knocked) v.Village.Bank(); Place(); stand = Spot; turn = stand + 150; if (!parked) { parked = true; home = v.Hero.Feet; homeYaw = v.Hero.Facing; } v.Hero.Body.enabled = false; var r = v.Hero.Rig; r.Plump = 1 + .13f * v.G.Level(P.Stuffing); r.Golden = v.G.Has(P.GoldenMitts); r.Load = v.G.S.chips / (float)v.G.BasketRoom; r.Net = v.G.S.puffs / (float)v.G.NetRoom; Put(); v.Village.Quilt.Away = true; v.Eye.Borrowed = true; if (atOnce) v.Eye.T.SetPositionAndRotation(v.Eye.SceneAt, Quaternion.LookRotation(v.Eye.SceneLook - v.Eye.SceneAt));
+            on = true; time = 0; wait = .6f; if (!lit || !TitlePage.Knocked) v.Village.Bank(); Place(); stand = Spot; turn = stand + 150; if (!parked) { parked = true; home = v.Hero.Feet; homeYaw = v.Hero.Facing; } v.Hero.Body.enabled = false; var r = v.Hero.Rig; r.Plump = 1 + .13f * v.G.Level(P.Stuffing); r.Golden = v.G.Has(P.GoldenMitts); r.Load = v.G.S.chips / (float)v.G.BasketRoom; r.Net = v.G.S.puffs / (float)v.G.NetRoom; r.Float = r.Flop = r.Throwing = false; r.Cold = r.Frozen = r.MittGlow = 0; r.Heat = 1; v.Hero.LetGo(); Put(); v.Village.Quilt.Away = true; v.Eye.Borrowed = true; if (atOnce) v.Eye.T.SetPositionAndRotation(v.Eye.SceneAt, Quaternion.LookRotation(v.Eye.SceneLook - v.Eye.SceneAt));
         }
         /// <summary>Gives the camera back and puts Coalby where he was.</summary>
-        public void End() { if (!on) return; on = false; v.Village.Quilt.Away = false; v.Eye.Borrowed = false; if (parked) v.Hero.Put(home, homeYaw); parked = false; v.Eye.Yaw = homeYaw; }
+        public void End() { if (!on) return; on = false; v.Hero.Rig.Cheer = 0; v.Village.Quilt.Away = false; v.Eye.Borrowed = false; if (parked) v.Hero.Put(home, homeYaw); parked = false; v.Eye.Yaw = homeYaw; }
 
         /// <summary>A slow swing around the hearth, a little nearer, a little further, up and down, and never so far that the Sun loses his face at the edge. The fire stands in the middle of what the menu leaves free; a narrow picture turns a little further to him.</summary>
         void Place()
@@ -47,11 +47,11 @@ namespace HotMitts
 
         public void Tick(float dt)
         {
-            if (!on || v.Playing) return; if (v.Village.Banked >= 1 && !v.UI.Menus.Veiled) { wait = TitlePage.Knocked ? wait - dt : 0; if (TitlePage.Knocked && wait <= 0) Light(); } time += dt * (v.UI.LessMotion ? .4f : 1); Place(); v.Eye.Want = 7.4f;
+            if (!on || v.Playing) return; if (v.Village.Banked >= 1 && !v.UI.Menus.Veiled) { wait = TitlePage.Knocked ? wait - dt : 0; if (TitlePage.Knocked && wait <= 0) Light(); } time += dt * (v.UI.LessMotion ? .4f : 1); Place(); v.Eye.Borrowed = true; v.Eye.Want = 7.4f;
             float off = Mathf.DeltaAngle(stand, Spot); if (Mathf.Abs(off) > 12) walking = true; else if (Mathf.Abs(off) < 3) walking = false; speed = Mathf.MoveTowards(speed, walking ? 1.9f : 0, dt * 5); stand += Mathf.Sign(off) * speed / 3.5f * Mathf.Rad2Deg * dt;
             // walking he looks ahead, standing he looks at you, and now and then a little at the fire
             var to = v.Eye.T.position - v.Hero.Feet; float cam = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, fire = stand + 180, want = walking ? stand + Mathf.Sign(off) * 90 : Mathf.LerpAngle(fire, cam, .84f + .15f * Mathf.Sin(time * .37f)); turn = Mathf.LerpAngle(turn, want, Ease.Towards(3.2f, dt)); Put();
-            var rig = v.Hero.Rig; if (!walking && Mathf.Sin(time * .31f + 1) > -.35f) rig.LookAt(new Vector2(Mathf.Clamp(Mathf.DeltaAngle(turn, cam) / 45, -1, 1), .25f)); fun -= dt; if (fun < 0 && !walking) { fun = UnityEngine.Random.Range(7f, 13f); if (UnityEngine.Random.value < .5f) { rig.Toot(); v.Fx.SteamAt(rig.Chimney, 4, .35f, Vector3.up * 1.4f); } else { rig.Hop(1.1f); rig.Cheer = 1; } } if (rig.Cheer > 0) rig.Cheer = Mathf.Max(0, rig.Cheer - dt * .8f); rig.Tick(Vector3.forward * (speed / 6.6f), speed, 6.6f, true, 0, 0, dt); rig.Skin();
+            var rig = v.Hero.Rig; rig.Less = v.UI.LessMotion; if (!walking && Mathf.Sin(time * .31f + 1) > -.35f) rig.LookAt(new Vector2(Mathf.Clamp(Mathf.DeltaAngle(turn, cam) / 45, -1, 1), .25f)); fun -= dt; if (fun < 0 && !walking) { fun = UnityEngine.Random.Range(7f, 13f); if (UnityEngine.Random.value < .5f) { rig.Toot(); v.Fx.SteamAt(rig.Chimney, 4, .35f, Vector3.up * 1.4f); } else { rig.Hop(1.1f); rig.Cheer = 1; } } if (rig.Cheer > 0) rig.Cheer = Mathf.Max(0, rig.Cheer - dt * .8f); rig.Tick(Vector3.forward * (speed / 6.6f), speed, 6.6f, true, 0, 0, dt); rig.Skin();
         }
     }
 

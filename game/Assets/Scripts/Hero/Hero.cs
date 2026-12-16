@@ -19,6 +19,8 @@ namespace HotMitts
 
         /// <summary>The dandelion that fetches him when he is frozen: 0 still high above, 1 it has him, 2 it has let go and is gone. Below 0: none.</summary>
         public float Seed = -1;
+        /// <summary>The dandelion out of his hands, for pictures without a player: in play Show decides.</summary>
+        public void LetGo() => dandelion?.Go.SetActive(false);
         public void Put(Vector3 p, float yaw) { Body.enabled = false; transform.position = p; Body.enabled = true; Speed = Vector3.zero; Facing = yaw; transform.rotation = Quaternion.Euler(0, yaw, 0); Gliding = Flopping = climbing = false; airTop = p.y; }
         /// <summary>Steam Hops that are left before he has to land.</summary>
         public int HopsLeft => Mathf.Max(0, G.Hops - hops); public bool InHome => (transform.position.Flat()).magnitude < v.HomeRadius;

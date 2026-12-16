@@ -364,7 +364,7 @@ namespace HotMitts
             if (leave < 0 && goal != null)
             {
                 // only a goal that has been reached gets its tick and comes off the thread. One that gives way to another slides back to where it came from, and after a scene it is simply gone
-                if (g.GoalMet == turn) { leave = 0; met = true; if (Kit.HasIcon("u_check")) Kit.Show(picture, "u_check"); cloth.Colour = More.Hex("c9f2cf"); fill.style.width = Length.Percent(100); picture.Bounce(.4f); }
+                if (g.WasMet(turn)) { leave = 0; met = true; if (Kit.HasIcon("u_check")) Kit.Show(picture, "u_check"); cloth.Colour = More.Hex("c9f2cf"); fill.style.width = Length.Percent(100); picture.Bounce(.4f); }
                 else if (g.Goal != null && g.GoalTurn == turn) { if (g.Goal != goal) text.Say(goal = g.Goal); if (g.GoalIcon != icon) Kit.Show(picture, icon = g.GoalIcon); }
                 else if (hold) { goal = null; this.Show(false); } else { leave = 0; met = false; needle.Show(false); }
             }

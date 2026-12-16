@@ -43,7 +43,7 @@ public static class DevFilm
     {
         int h = Whole(0); float yaw = Face(h); var q = Plan.Heaps[h].At; var f = q.normalized; var at = q - f * (Plan.Heaps[h].R + 3); H.Put(On_(at.x, at.y, .1f), yaw); V.Eye.Yaw = yaw; V.Eye.Pitch = 8; G.S.chips = 0; G.S.patches[(int)P.Stuffing] = Mathf.Max(3, G.Level(P.Stuffing)); G.S.patches[(int)P.Crackle] = Mathf.Max(1, G.Level(P.Crackle)); G.Touch();
         for (int i = 0; i < 200 && V.Ice.Closest(H.Chest, 1.9f) < 0; i++) { Hands(false, 0, 1); yield return -1f; } for (int i = 0; i < 12; i++) { Hands(); yield return -1f; }
-        Vector3 eye = default; while (true) { bool near = V.Ice.Closest(H.Chest, 2.1f) >= 0; Hands(true, 0, near ? 0 : .8f); float a = yaw + 122 + Clock * 5; var c = eye = Clock < .04f ? H.Chest : Vector3.Lerp(eye, H.Chest, .08f); Cam(c + Turn(Vector3.forward, a) * (5.2f + Clock * .12f) + Vector3.up * (.9f + Clock * .16f), c + Turn(Vector3.forward, yaw) * 2.1f + Vector3.up * .45f, 52); yield return 0f; }
+        Vector3 eye = default; while (true) { bool near = V.Ice.Closest(H.Chest, 2.1f) >= 0; Hands(true, 0, near ? 0 : .8f); float a = yaw + 100 + Clock * 5; var c = eye = Clock < .04f ? H.Chest : Vector3.Lerp(eye, H.Chest, .08f); Cam(c + Turn(Vector3.forward, a) * (5f + Clock * .12f) + Vector3.up * (1.15f + Clock * .16f), c + Turn(Vector3.forward, yaw) * 2.1f + Vector3.up * .45f, 52); yield return 0f; }
     }
 
     static IEnumerator Kettle()
@@ -87,8 +87,8 @@ public static class DevFilm
         // everybody at work around Coalby, seen from the side of the ice
         int h = Full(); float yaw = Face(h); var q = Plan.Heaps[h].At; var f = q.normalized; var at = q - f * (Plan.Heaps[h].R + 7.5f); foreach (var p in new[] { P.Toastie, P.Cuppa, P.Moka, P.Crackle }) G.S.patches[(int)p] = Patches.Get(p).Levels; G.Touch(); Vector3 c = On_(at.x, at.y, .1f); H.Put(c, yaw); V.Eye.Yaw = yaw; Room(h, c + Turn(new Vector3(7, 0, 2), yaw), 3);
         for (int i = 0; i < 700; i++) { foreach (var m in V.Crew.All) { if (!m.Awake) m.Wake(); if (i % 240 == 100 && m is Toastie t) t.Call(); } Hands(); yield return -1f; }
-        Vector3 Middle() { var sum = H.Chest; int n = 1; foreach (var m in V.Crew.All) if (m is Toastie && m.Awake && (m.At - H.Feet).magnitude < 9) { sum += m.At + Vector3.up * .5f; n++; } return sum / n; }
-        c = Middle(); while (true) { Hands(); if (Mathf.Repeat(Clock, 1.6f) < .04f) H.Rig.Hop(1.6f); c = Vector3.Lerp(c, Middle(), .03f); Cam(c + Turn(Vector3.forward, yaw + 76 + Clock * 7) * (7.4f - Clock * .2f) + Vector3.up * (1.1f + Clock * .14f), c + Turn(new Vector3(0, .35f, .5f), yaw), 50); yield return 0f; }
+        Vector3 Middle() { var sum = H.Chest; int n = 1; foreach (var m in V.Crew.All) if (m is Toastie && m.Awake && (m.At - H.Feet).magnitude < 9) { sum += m.At + Vector3.up * .5f; n++; } return Vector3.Lerp(H.Chest, sum / n, .55f); }
+        c = Middle(); H.Put(H.Feet, yaw + 62); while (true) { Hands(); if (Mathf.Repeat(Clock, 1.6f) < .04f) H.Rig.Hop(1.6f); c = Vector3.Lerp(c, Middle(), .03f); Cam(c + Turn(Vector3.forward, yaw + 76 + Clock * 7) * (7.6f - Clock * .2f) + Vector3.up * (2.5f + Clock * .1f), c + Turn(new Vector3(0, .15f, .3f), yaw), 52); yield return 0f; }
     }
 
     static IEnumerator Square() { H.Put(On_(2.5f, -5.5f, .1f), 200); for (int i = 0; i < 60; i++) { Hands(); yield return -1f; } while (true) { Hands(); float a = 200 + Clock * 5; Cam(new Vector3(Mathf.Sin(a * Mathf.Deg2Rad) * 21, 5.4f, Mathf.Cos(a * Mathf.Deg2Rad) * 21), new Vector3(1, 4.4f, 2), 52); yield return 0f; } }
