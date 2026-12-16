@@ -36,6 +36,10 @@ namespace HotMitts
 
         /// <summary>Beats a minute of the dance, and where it is now. Set Beat to 0 on the first beat of the music.</summary>
         public float Tempo = 112, Beat; public bool Dancing { get; private set; } public int Dancers { get; private set; } public float RingTurn { get; private set; }
+        /// <summary>Where the camera looks in from when the dance begins, as an angle round the hearth: both rings have a gap there, so that nobody hides Coalby.</summary>
+        public const float Front = 207;
+        /// <summary>The place of number k in the ring of the neighbours, before it starts to turn. The camera begins just outside of this ring, at 215: the gap is there, and two or three leave a wide one. One alone stands to the side, where the fire does not hide him.</summary>
+        public float PlaceOf(int k) => 215 + (Dancers < 2 ? 118 : Dancers < 4 ? 80 + 200f / (Dancers - 1) * k : 360f / Dancers * (k + .5f));
         /// <summary>All thawed neighbours come to the hearth and dance around it, until they are sent home again.</summary>
         public void Dance(bool on) { if (Dancing == on) return; Dancing = on; Beat = 0; RingTurn = 0; Dancers = FreeCount; int k = 0; foreach (var f in Folks) if (f.N.Free) f.Dance(k++, Dancers, on); }
         /// <summary>So many of the dancers go up under their dandelions and come down again.</summary>

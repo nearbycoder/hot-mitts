@@ -26,7 +26,7 @@ namespace HotMitts
             new("hampers", "Button Box", "Open every hamper.", v => Count(v.G.S.hampers) >= Plan.Hampers.Count),
             new("neighbours", "Full House", "Thaw out all sixteen neighbours.", v => Count(v.G.S.neighbours) >= 16),
             new("keepsakes", "Full Mantelpiece", "Find all eighteen keepsakes.", v => v.G.S.mode != Mode.HighSummer && Count(v.G.S.keepsakes) >= (int)K.Count),
-            new("quilt", "Big Enough for Two", "Sew the quilt to its full size.", v => v.G.S.mode != Mode.HighSummer && v.G.S.size >= Game.MaxSize),
+            new("quilt", "Big Enough for Two", "Sew the Quilt to its full size.", v => v.G.S.mode != Mode.HighSummer && v.G.S.size >= Game.MaxSize),
             new("patches", "Not a Hole Left", "Sew on every patch there is.", v => v.G.S.mode != Mode.HighSummer && Array.TrueForAll(Patches.All, p => v.G.Level(p.Id) >= p.Levels)),
             new("finds", "Lost and Found", "Knock 12 odd things out of the ice.", v => v.G.S.tally.finds >= 12),
             new("cleared", "Good Morning", "Wake the Sun.", null),

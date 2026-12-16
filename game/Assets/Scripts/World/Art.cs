@@ -111,7 +111,8 @@ namespace HotMitts
 
         static MaterialPropertyBlock alike;
         /// <summary>Lets equal parts be drawn together in one go. Their material must allow instancing; the block keeps them out of the pipeline's own batching, which draws one by one.</summary>
-        public static Puppet Alike(Puppet p) { if (alike == null) { alike = new MaterialPropertyBlock(); alike.SetVector("_Each", new Vector4(1, 1, 1, 0)); } foreach (var s in p.Skins.Values) s.SetPropertyBlock(alike); return p; }
+        public static Puppet Alike(Puppet p) { foreach (var s in p.Skins.Values) Alike(s); return p; }
+        public static void Alike(MeshRenderer s) { if (alike == null) { alike = new MaterialPropertyBlock(); alike.SetVector("_Each", new Vector4(1, 1, 1, 0)); } s.SetPropertyBlock(alike); }
 
         // ---- simple shapes -------------------------------------------------------------------------
 
@@ -158,6 +159,21 @@ namespace HotMitts
                 px[y * N + x] = new Color32((byte)(Mathf.Clamp01((soft - .484f) * 1.75f + .5f) * 255), (byte)(line * line * 255), (byte)(rnd.Value * 255), (byte)(Mathf.Clamp01((blotch - .5f) * 1.6f + .5f) * 255));
             }
             var t = new Texture2D(N, N, TextureFormat.RGBA32, true, true) { name = "noise", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 2 }; t.SetPixels32(px); t.Apply(true, true); return t;
+        }
+
+        /// <summary>Wind-blown snow, for the ground by day. rg: how steep it is (.5: flat), b: how high. Crests that wander across the wind, with a gentle side and a steep one. Made of whole waves, so that it tiles. The wind blows along x.</summary>
+        public static Texture2D Drift()
+        {
+            const int N = 256; var rnd = new Rnd(3); var wave = new float[N]; for (int i = 0; i < N; i++) wave[i] = Mathf.Cos(2 * Mathf.PI * i / N);
+            float[] Waves(int n, float low, float high, float wide)     // n waves; low..high: how many of them fit into the picture; wide: how much longer they are than apart
+            {
+                var h = new float[N * N]; float power = 0; for (int most = (int)high + 1; n > 0;) { int a = Mathf.FloorToInt(rnd.Range(-most, most + 1f)), b = Mathf.FloorToInt(rnd.Range(-most, most + 1f)), at = (int)(rnd.Value * N); float q = Mathf.Sqrt(a * a + b * b * wide * wide); if (q < low || q > high) continue; n--; power += .5f / (q * q); for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) h[y * N + x] += wave[(a * x + b * y + at) & N - 1] / q; }
+                power = 1 / Mathf.Sqrt(power); for (int i = 0; i < h.Length; i++) h[i] *= power; return h;
+            }
+            float[] line = Waves(20, 2, 4.5f, 1.6f), small = Waves(26, 9, 22, 2.2f), land = Waves(14, 1.5f, 5, 1.2f), raw = new float[N * N], all = new float[N * N]; for (int i = 0; i < raw.Length; i++) raw[i] = .45f * land[i] + .6f * (1.1f - Mathf.Sqrt(line[i] * line[i] + .04f)) + small[i] * .033f;
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float q = x + 4 * raw[y * N + x] + N; int k = (int)q; all[y * N + x] = Mathf.Lerp(raw[y * N + (k & N - 1)], raw[y * N + (k + 1 & N - 1)], q - k); }
+            var px = new Color32[N * N]; byte Part(float v) => (byte)(Mathf.Clamp01(v) * 255); for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) px[y * N + x] = new Color32(Part(.5f + 1.1f * (all[y * N + (x + 1 & N - 1)] - all[y * N + (x - 1 & N - 1)])), Part(.5f + 1.1f * (all[(y + 1 & N - 1) * N + x] - all[(y - 1 & N - 1) * N + x])), Part(.5f + all[y * N + x] * .28f), 255);
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, true, true) { name = "drift", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 }; t.SetPixels32(px); t.Apply(true, true); return t;
         }
     }
 }

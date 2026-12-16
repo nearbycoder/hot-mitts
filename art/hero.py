@@ -77,11 +77,25 @@ def mitt(side=1, main="red", trim="cream", patch="sun", patch_shape=None):
         if k > 9:
             back.append(path[k] - n * girth[k] * 1.02)
     m.append(tube(out + back[::-1], .027, shade(main, -.30), seg=6).round())
-    # the cuff, with two ribbons, a lining that closes it and a loop to hang it up
-    m.append(lathe([(.30, -.14), (.43, -.14), (.50, -.08), (.515, .04), (.50, .17), (.44, .22), (.36, .21), (.33, .12), (.30, .0)], trim, seg=28).scale(1, .86, 1).turn(x=90).move(0, .40, 0).round(75))
+    # the cuff, with two ribbons, and a loop to hang it up
+    m.append(lathe([(.385, -.06), (.40, -.125), (.425, -.142), (.460, -.134), (.50, -.08), (.515, .04), (.50, .17), (.44, .22), (.36, .21), (.33, .12), (.30, .0)], trim, seg=28).scale(1, .86, 1).turn(x=90).move(0, .40, 0).round(75))
     for z, c in ((-.03, shade(main, -.05)), (.09, patch)):
         m.append(lathe([(.500, z - .03), (.527, z - .012), (.527, z + .022), (.500, z + .04)], c, seg=28).scale(1, .86, 1).turn(x=90).move(0, .40, 0))
-    m.append(lathe([(.0, -.045), (.14, -.052), (.25, -.070), (.315, -.095)], shade("red_dark", -.10), seg=20).fade(shade("red_dark", -.50), 2, -.09, -.045).scale(1, .86, 1).turn(x=90).move(0, .40, 0).round())
+    # from behind the player looks at its end all the time: no dark hole but a cushion of the same cloth, quilted, with a ring of stitches
+    flush = lambda shape: shape.scale(1, .86, 1).turn(x=90).move(0, .40, 0)
+    end = flush(lathe([(.0, -.172), (.13, -.168), (.24, -.156), (.32, -.140), (.375, -.120), (.41, -.090)], main, seg=28)).round()
+    pad = BVHTree.FromBMesh(end.bm)
+    on = lambda x, z: (lambda h: h[0] + h[1] * .002)(pad.ray_cast(Vector((x, 2, z)), Vector((0, -1, 0))))
+    end.fade(shade(main, -.17), 2, .02, -.34).fade(shade(main, .16), 2, .10, .34)
+    m.append(end)
+    for s in (1, -1):
+        for i in range(-3, 3):
+            run = [(x, s * x + (i + .5) * .235) for x in [-.4 + .8 * k / 40 for k in range(41)]]
+            run = [on(x, z) for x, z in run if x ** 2 + (z / .86) ** 2 < .300 ** 2]
+            if len(run) > 2:
+                m.append(tube(run, .0150, shade(main, -.36), seg=3))
+    for k in range(22):
+        m.append(tube([on(math.cos(a) * .346, math.sin(a) * .346 * .86) for a in [2 * math.pi * (k + d) / 22 for d in (-.29, 0, .29)]], .0125, trim, seg=4))
     m.append(tube([(0, .56, .34), (0, .70, .42), (0, .79, .36), (0, .74, .25), (0, .58, .27)], .03, shade(patch, -.1), seg=7, smooth_path=2))
     # a patch on the back of the hand, its points bent down to the cloth, and a heart in the palm
     top = skin.ray_cast(Vector((0, -.16, 2)), Vector((0, 0, -1)))[0].z

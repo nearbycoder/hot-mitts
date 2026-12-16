@@ -171,13 +171,14 @@ namespace HotMitts
             "Ice is just water that has made up its mind.", "Cold? Walk home. The hearth asks no questions.", "Ten chips make one puff. Nobody knows why it is ten.", "The Kettle is not angry. That is just how kettles look.", "A hug wakes a sleeping toaster. It also works on people.",
             "Hold the mitt button. Your thumb will thank you.", "Crystals with somebody inside are worth a second look.", "The Sunstalk has never turned down a drink.", "Punching winter in the face is considered polite in Dapplebrook.", "The highest leaf has the best view and the worst railing.",
             "If you freeze, a dandelion takes you home. It expects no tip.", "Toot when you are lost. Toot when you are not. It is a good whistle.", "A bigger basket is never a bad idea. Ask any basket.", "The Sun went to bed in autumn and said: five more minutes.", "Blue ice is tougher than white ice. Violet ice knows it.",
-            "Every patch on the quilt was somebody's favourite shirt.", "Puffs are steam with a face. Try not to get attached.", "Geysers have lids for a reason. Take them off anyway.", "The garden gnome saw everything and will say nothing.", "Stoves do not get tired. They get a little less hot.",
+            "Every patch on the Quilt was somebody's favourite shirt.", "Puffs are steam with a face. Try not to get attached.", "Geysers have lids for a reason. Take them off anyway.", "The garden gnome saw everything and will say nothing.", "Stoves do not get tired. They get a little less hot.",
         };
 
         public Loading(Menus menus)
         {
             this.menus = menus; this.Fill().Solid(); this.Show(false); style.overflow = Overflow.Hidden; sheet = Kit.Box().Fill(); sheet.style.alignItems = Align.Center; sheet.style.justifyContent = Justify.Center; sheet.style.backgroundImage = Cloth; sheet.style.backgroundRepeat = new BackgroundRepeat(Repeat.Repeat, Repeat.Repeat); sheet.style.backgroundSize = new BackgroundSize(400, 400); sheet.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center); Add(sheet);
-            sheet.Add(Kit.Box().With(light = Bits.Glow(new Color(1, .52f, .2f, .5f), 900).At(150 - 450, 200 - 450), face = new FeltCoalby())); sheet.Add((ribbon = new Ribbon()).Size(660, 92).Gap(0, 34)); sheet.Add((tip = Kit.Text("", 27, Kit.Cream).Middle().Wrap(900)).Gap(30, 22, 30)); tip.style.height = 76; sheet.Add(number = Kit.Text("", 20, Kit.Honey, true)); number.style.opacity = .8f;
+            sheet.Add(Kit.Box().With(light = Bits.Glow(new Color(1, .52f, .2f, .5f), 900).At(150 - 450, 200 - 450), face = new FeltCoalby())); sheet.Add((ribbon = new Ribbon()).Size(660, 92).Gap(0, 34)); // a label of plain linen, sewn on over the seams of the quilt, so that they do not run through the words
+            var label = new Cloth(Kit.Linen, 20, 6, Kit.Brown.Alpha(.5f), 8); label.style.alignItems = Align.Center; label.style.justifyContent = Justify.Center; label.Pad(38, 17); label.Add((tip = Kit.Text("", 27, Kit.Ink).Middle().Wrap(860))); label.Add((number = Kit.Text("", 21, Kit.Dark(Kit.Orange, .28f), true)).Gap(0, 3)); var place = Kit.Box(); place.style.height = 138; place.style.alignItems = Align.Center; place.style.justifyContent = Justify.FlexStart; place.Add(label); sheet.Add(place.Gap(30, 26, 30));
         }
 
         /// <summary>Four puffed squares with stitches, painted once.</summary>
@@ -244,6 +245,8 @@ namespace HotMitts
         float dark, age, again, toast, glassLeft; Vector2Int was; int calm; bool pointer;
         /// <summary>Any page needs the pointer.</summary>
         public bool Open => pages.Count > 0 || loading.On;
+        /// <summary>The quilt still hangs in front of everything.</summary>
+        public bool Veiled => loading.On;
         public Page Top => pages.Count > 0 ? pages[^1] : null;
         /// <summary>Fingers on glass: everything gets bigger.</summary>
         public bool Thumbs => Ui.App.Phone || Controls.Now == Controls.Kind.Touch;

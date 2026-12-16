@@ -54,8 +54,8 @@ namespace HotMitts
                 // and melt away in front of his face
                 k *= Ease.Smooth(11, 18, Vector3.Angle(at - eye, sun - eye)); float puff = c.Size * k * (c.Low ? Mathf.Lerp(.8f, 1, spring) : Mathf.Lerp(1.15f, .85f, spring)); c.T.position = at; c.T.rotation = Quaternion.Euler(0, c.Turn + Mathf.Sin(t * .07f + c.Wave) * 8, 0); c.T.localScale = new Vector3(puff * (1 + .03f * Mathf.Sin(t * .6f + c.Wave)), puff * Mathf.Lerp(.72f, 1, spring), puff);
             }
-            var heavy = new Color(.46f, .50f, .78f); var tint = Color.Lerp(Color.Lerp(heavy, new Color(1, .86f, .90f), Ease.Smooth(.10f, .36f, thaw)), new Color(1.75f, 1.70f, 1.72f), spring); tint = Color.Lerp(tint, heavy * .7f, night); Paint(skin, tint, Mathf.Lerp(.5f, 1.5f, spring), Mathf.Lerp(.86f, .34f, spring)); Paint(lowSkin, tint, Mathf.Lerp(.6f, 1.5f, spring), Mathf.Lerp(.70f, .22f, spring)); Rainbow();
+            var heavy = new Color(.46f, .50f, .78f); var tint = Color.Lerp(Color.Lerp(heavy, new Color(1, .86f, .90f), Ease.Smooth(.10f, .36f, thaw)), new Color(1.75f, 1.70f, 1.72f), spring); tint = Color.Lerp(tint, heavy * .7f, night); float most = Mathf.Lerp(12, 2.6f, spring); Paint(skin, tint, Mathf.Lerp(.5f, 1.5f, spring), Mathf.Lerp(.86f, .34f, spring), most); Paint(lowSkin, tint, Mathf.Lerp(.6f, 1.5f, spring), Mathf.Lerp(.70f, .22f, spring), most); Rainbow();
         }
-        static void Paint(Material m, Color tint, float glow, float fog) { m.SetColor("_Tint", tint); m.SetFloat("_Glow", glow); m.SetFloat("_Fog", fog); }
+        static void Paint(Material m, Color tint, float glow, float fog, float most) { m.SetFloat("_Most", most); m.SetColor("_Tint", tint); m.SetFloat("_Glow", glow); m.SetFloat("_Fog", fog); }
     }
 }

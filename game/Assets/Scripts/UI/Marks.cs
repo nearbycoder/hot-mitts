@@ -13,7 +13,7 @@ namespace HotMitts
     {
         class Tag : VisualElement
         {
-            public Mark Of; public Vector3 World; public float Away, Left, Size = 1, Open, Wait, Side, Hide = 1, Shy = 1, Beat, Bent; public Vector2 Spot; public bool Here, Covered, Goal; public int Behind, Turned, told = -1; public string Icon;
+            public Mark Of; public Vector3 World; public float Away, Left, Size = 1, Open, Wait, Side, Hide = 1, Shy = 1, Beat, Bent, Push; public Vector2 Spot; public bool Here, Covered, Goal; public int Behind, Turned, told = -1; public string Icon;
             public readonly Cloth Patch; public readonly VisualElement Body = Kit.Box(), Picture; public readonly Drawing Tail, Arrow; public readonly Fat Far; public readonly VisualElement Count = Kit.Box(); public readonly Label More_ = Kit.Text("", 19, Kit.Cream);
             public Tag(bool goal)
             {
@@ -46,7 +46,7 @@ namespace HotMitts
             shown.Clear(); bool aim = goal.Open > 0 || v.Guide.GoalAt != null; int room = aim ? Most - 1 : Most, kinds = 0; var eye = v.Eye.T.position; float f = .5f * H / Mathf.Tan(v.Eye.Cam.fieldOfView * .5f * Mathf.Deg2Rad);
             for (int pass = 0; pass < 3; pass++) for (int i = 0; i < near.Count; i++)
             {
-                var m = near[i]; int kind = Kind(m); if (m.On != null || pass == 0 && kind != 1 || pass == 1 && (kinds & kind) != 0) continue; if (aim && (m.At - v.Guide.GoalAt.GetValueOrDefault(goal.World)).Flat().sqrMagnitude < 9 || i > 0 && kind > 2 && m.Away > Close_ && v.Thaw < Early) { m.On = m; continue; }     // the goal leads there already, or it is too far
+                var m = near[i]; int kind = Kind(m); if (m.On != null || pass == 0 && kind != 1 || pass == 1 && (kinds & kind) != 0) continue; if (aim && (kind != 1 || v.Guide.GoalIcon == "bundle") && (m.At - v.Guide.GoalAt.GetValueOrDefault(goal.World)).Flat().sqrMagnitude < 9 || i > 0 && kind > 2 && m.Away > Close_ && v.Thaw < Early) { m.On = m; continue; }     // the goal leads there already, or it is too far
                 var dir = (m.At - eye).normalized; foreach (var o in shown) { float d = (known.ContainsKey(m) ? 22 : 27) * (Small(m.Away) + Small(o.Away)) / f; if (((o.At - eye).normalized - dir).sqrMagnitude < d * d) { m.On = o; o.With++; kinds |= kind; break; } } if (m.On != null || shown.Count >= room) continue;
                 m.On = m; shown.Add(m); kinds |= kind;
             }
@@ -69,7 +69,9 @@ namespace HotMitts
             for (int i = 0; i < all.Count; i++)
             {
                 var t = all[i]; if (!t.Here) t.Behind = 0; if (t.Here) { t.Wait -= dt; if (t.Wait <= 0) t.Open = Mathf.Min(1, t.Open + dt * 3.4f); } Place(t, v, W, H, dt, calm); t.Covered = false; if (t.Wait > 0) continue;
-                if (goal.Open > 0 && Close(t, goal)) { t.Covered = true; goal.Behind += 1 + t.Behind; continue; } for (int k = 0; k < i; k++) { var o = all[k]; if (o.Covered || o.Wait > 0 || !Close(t, o)) continue; t.Covered = true; o.Behind += 1 + t.Behind; break; }
+                // the bundle never hides behind another tag: it moves over
+                bool own = t.Icon == "bundle"; if (own) { t.Push = Mathf.MoveTowards(t.Push, goal.Open > 0 && Close(t, goal) ? 1 : 0, dt * 5); if (t.Push > 0) t.Spot.y = Mathf.Lerp(t.Spot.y, goal.Spot.y + (goal.Spot.y < H * .4f ? 96 : -82), Ease.InOut(t.Push)); continue; }
+                if (goal.Open > 0 && Close(t, goal)) { t.Covered = true; goal.Behind += 1 + t.Behind; continue; } for (int k = 0; k < all.Count; k++) { var o = all[k]; if (k == i || k > i && o.Icon != "bundle" || o.Covered || o.Wait > 0 || !Close(t, o)) continue; t.Covered = true; o.Behind += 1 + t.Behind; break; }
             }
             if (goal.Open > 0) Dress(goal, dt, calm); foreach (var t in all) Dress(t, dt, calm);
         }
@@ -81,7 +83,7 @@ namespace HotMitts
             var p = Point(v.Eye, t.World, W, H); var c = new Vector2(W * .5f, H * .47f); var d = new Vector2(p.x, p.y) - c; float rx = W * .5f - 120, ry = H * .5f - 165; float k = Mathf.Sqrt(d.x * d.x / (rx * rx) + d.y * d.y / (ry * ry)); bool off = p.z < .3f || k > 1; var e = d; if (off)
             {
                 // round the oval. What lies behind waits at its lower ends, to the left or to the right, and never below Coalby among the buttons
-                if (k < .001f) { d = Vector2.up; k = 1 / ry; } d /= k; float a = Mathf.Atan2(d.x / rx, -d.y / ry) * Mathf.Rad2Deg, b = Mathf.Abs(a); if (t.Turned == 0 || b < 172) { int s = a < 0 ? -1 : 1; if (t.Turned == -s && b > 90) t.Open = Mathf.Min(t.Open, .01f); t.Turned = s; } if (b > 100) b = 100 + (b - 100) * .32f; e = new Vector2(Mathf.Sin(b * Mathf.Deg2Rad) * rx * t.Turned, -Mathf.Cos(b * Mathf.Deg2Rad) * ry);
+                if (k < .001f) { d = Vector2.up; k = 1 / ry; } d /= k; float a = Mathf.Atan2(d.x / rx, -d.y / ry) * Mathf.Rad2Deg, b = Mathf.Abs(a); if (t.Turned == 0 || b < 172) { int s = a < 0 ? -1 : 1; if (t.Turned == -s && b > 90) t.Open = Mathf.Min(t.Open, .01f); t.Turned = s; } bool thumb = t.Turned > 0 && Controls.Now == Controls.Kind.Touch; float low = thumb ? 94 : 100; if (b > low) b = low + (b - low) * (thumb ? .07f : .32f); /* above the thumb's buttons */ e = new Vector2(Mathf.Sin(b * Mathf.Deg2Rad) * rx * t.Turned, -Mathf.Cos(b * Mathf.Deg2Rad) * ry);
             }
             else t.Turned = 0;
             t.Bent = t.Open <= .02f ? off ? 1 : 0 : Mathf.MoveTowards(t.Bent, off ? 1 : 0, dt * 5); d = Vector2.Lerp(d, e, Ease.InOut(t.Bent));
@@ -90,7 +92,7 @@ namespace HotMitts
         }
         void Dress(Tag t, float dt, bool calm)
         {
-            t.Hide = Mathf.MoveTowards(t.Hide, t.Covered ? 0 : 1, dt * 6); float near = t.Goal ? Mathf.InverseLerp(2.6f, 5, t.Away) : Mathf.Lerp(.35f, 1, Mathf.InverseLerp(2, 5, t.Away)), a = Mathf.Clamp01(t.Open * 3) * t.Hide * Mathf.Clamp01(t.Left / 2.5f + (t.Here ? .15f : 1)) * near * Mathf.Lerp(t.Goal ? .3f : .12f, 1, t.Shy); t.Body.Fade(a); if (a <= .01f) return;
+            t.Hide = Mathf.MoveTowards(t.Hide, t.Covered ? 0 : 1, dt * 6); float near = t.Goal ? Mathf.InverseLerp(2.6f, 5, t.Away) : Mathf.Lerp(.35f, 1, Mathf.InverseLerp(2, 5, t.Away)), a = Mathf.Clamp01(t.Open * 3) * t.Hide * Mathf.Clamp01(t.Left / 2.5f + (t.Here ? .15f : 1)) * near * Mathf.Lerp(t.Goal ? .3f : .12f, 1, t.Shy); if (t.Goal && t.Icon == "sun") a *= t.Side; /* nobody needs a sign in front of the Sun's face to find him */ t.Body.Fade(a); if (a <= .01f) return;
             t.Move(Mathf.Round(t.Spot.x * 2) / 2, Mathf.Round((t.Spot.y + t.Beat * 4) * 2) / 2); t.Zoom(t.Size * (calm ? 1 : .4f + .6f * Ease.OutBack(t.Open, 2.2f)) * (.7f + .3f * t.Hide)); t.Tail.Fade(1 - t.Side * 2); t.Arrow.Fade(t.Side * 2 - 1); t.Far?.Say(Trim.Metres(t.Away)); if (t.Behind != t.told) { t.told = t.Behind; t.Count.Show(t.Behind > 0); if (t.Behind > 0) t.More_.Say("+" + Trim.Num(t.Behind)); } if (t.Behind > 0) t.Count.Zoom(1 / t.Size);
         }
     }

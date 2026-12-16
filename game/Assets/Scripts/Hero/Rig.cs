@@ -66,9 +66,9 @@ namespace HotMitts
             if (Cold > .5f && j > 1 && k < .2f && !Float && !Flop) { want = Vector3.Lerp(want, At(.84f + .44f * more, .72f + .20f * more, .36f), Cold); turn = Quaternion.Slerp(turn, Turn(0, 0, 10) * Turn(-74, 0, -66), Cold); }
             if (j < 1)
             {
-                // wind up a little, shoot out, hang there for a moment, come back. The mitt swells while it flies
+                // wind up a little, shoot out, hang there for a moment, come back. The mitt swells while it flies. It leans back, swings forward and hits palm first with the fingers up: from behind the player sees the star on it and never looks into the cuff
                 var to = jabTo[side]; float outT = .26f, swell; Vector3 p; if (j < outT) { float a = j / outT; swell = a; p = Vector3.LerpUnclamped(want + At(.06f, .05f, -.28f) * (1 - a), to, a * a * (3 - 2 * a) * 1.06f); } else if (j < .50f) { swell = 1; p = to * 1.02f; } else { swell = 1 - Ease.InOut((j - .50f) / .50f); p = Vector3.Lerp(to, want, 1 - swell); }
-                sp.X = p; sp.V = Vector3.zero; m.localPosition = p; float fist = j < .6f ? 1 : 1 - (j - .6f) / .4f; m.localRotation = Quaternion.Slerp(turn, Quaternion.LookRotation((to - rest * .4f).normalized + Vector3.up * .01f) * Quaternion.Euler(82, side1 * 12, 0), fist); float stretch = j < outT ? 1 + .35f * Ease.Hump(j / outT) : 1 + .18f * Mathf.Exp(-(j - outT) * 22); m.localScale = new Vector3(1 + (stretch - 1) * .3f, stretch, 1 + (stretch - 1) * .3f) * Mathf.Lerp(size, Plump * (jabBig[side] ? 1.3f : 1.08f), swell);
+                sp.X = p; sp.V = Vector3.zero; m.localPosition = p; float fist = j < .6f ? 1 : 1 - (j - .6f) / .4f; float tilt = j < outT ? Mathf.Lerp(-112, -48, j / outT) : -48 - 16 * Mathf.Clamp01((j - outT) * 4); m.localRotation = Quaternion.Slerp(turn, Quaternion.LookRotation(new Vector3(to.x - rest.x * .4f, (to.y - rest.y) * .4f, Mathf.Max(to.z, .8f))) * Turn(0, 0, 10) * Quaternion.Euler(tilt, 0, 0), fist); float stretch = j < outT ? 1 + .35f * Ease.Hump(j / outT) : 1 + .18f * Mathf.Exp(-(j - outT) * 22); m.localScale = new Vector3(1 + (stretch - 1) * .3f, stretch, 1 + (stretch - 1) * .3f) * Mathf.Lerp(size, Plump * (jabBig[side] ? 1.3f : 1.08f), swell);
             }
             else { m.localPosition = sp.Tick(want, 170, 19, dt); m.localRotation = Quaternion.Slerp(m.localRotation, turn, Ease.Towards(15, dt)); m.localScale = Vector3.Lerp(m.localScale, Vector3.one * size, Ease.Towards(12, dt)); }
         }
@@ -83,16 +83,16 @@ namespace HotMitts
             browR.localPosition = Vector3.Lerp(browR.localPosition, browRAt + Vector3.up * up, Ease.Towards(18, dt)); browL.localPosition = Vector3.Lerp(browL.localPosition, browLAt + Vector3.up * up, Ease.Towards(18, dt)); float sr = Mathf.Sign(browRAt.x); browR.localRotation = Quaternion.Slerp(browR.localRotation, Quaternion.Euler(0, 0, angry * sr), Ease.Towards(18, dt)); browL.localRotation = Quaternion.Slerp(browL.localRotation, Quaternion.Euler(0, 0, -angry * sr), Ease.Towards(18, dt));
         }
 
-        public void Skin() { P.Paint("_Frost", Mathf.Max(Frozen, Cold * .25f)); if (Golden != gilt) { gilt = Golden; foreach (var m in Mitts) if (P.Skins.TryGetValue(m, out var skin)) { var f = skin.GetComponent<MeshFilter>(); f.sharedMesh = Gilding.Swap(f.sharedMesh, gilt); P.Paint("_Gloss", gilt ? .95f : .45f, m); } } foreach (var m in Mitts) P.Paint("_Flash", new Vector4(1f, .45f, .12f, MittGlow), m); }
+        public void Skin() { P.Paint("_Frost", Mathf.Max(Frozen, Cold * .25f)); if (Golden != gilt) { gilt = Golden; foreach (var m in Mitts) if (P.Skins.TryGetValue(m, out var skin)) { var f = skin.GetComponent<MeshFilter>(); f.sharedMesh = Gilding.Swap(f.sharedMesh, gilt); P.Paint("_Gloss", gilt ? .95f : .45f, m); P.Paint("_Gilt", default(Vector4), m); } } if (gilt) foreach (var m in Mitts) P.Paint("_Gilt", new Vector4(.31f, .42f, Less ? 0 : .75f, 0), m); foreach (var m in Mitts) P.Paint("_Flash", new Vector4(1f, .45f, .12f, MittGlow), m); }
 
-        /// <summary>Golden Mitts: what was red is gold, and what was yellow is red.</summary>
+        /// <summary>Golden Mitts: what was red is gold, and shines a little (see _Gilt in Toy.shader), and what was yellow is red.</summary>
         static class Gilding
         {
             static readonly System.Collections.Generic.Dictionary<Mesh, Mesh> other = new System.Collections.Generic.Dictionary<Mesh, Mesh>();
             public static Mesh Swap(Mesh old, bool gold)
             {
                 if (other.TryGetValue(old, out var m) && m) return m; if (!gold) return old; m = UnityEngine.Object.Instantiate(old); m.name = old.name + " gold"; var c = m.colors32;
-                for (int i = 0; i < c.Length; i++) { Color.RGBToHSV(c[i], out float h, out float s, out float v); if (s < .35f) continue; bool red = h < .045f || h > .9f; if (!red && h > .2f) continue; Color32 n = red ? Color.HSVToRGB(Mathf.Lerp(.055f, .109f, v), Mathf.Lerp(.88f, .74f, v), Mathf.Min(1, v * 1.14f)) : Color.HSVToRGB(.995f, .74f, v * .92f); n.a = c[i].a; c[i] = n; }
+                for (int i = 0; i < c.Length; i++) { Color.RGBToHSV(c[i], out float h, out float s, out float v); if (s < .35f) continue; bool red = h < .045f || h > .9f; if (!red && h > .2f) continue; v = red ? 1 - Mathf.Max(0, 1 - v * 1.12f) * .78f : v * .92f; Color32 n = red ? Color.HSVToRGB(Mathf.Lerp(.020f, .101f, v), Mathf.Lerp(.96f, .88f, v), v) : Color.HSVToRGB(.995f, .74f, v); n.a = red ? (byte)255 : c[i].a; c[i] = n; }
                 m.colors32 = c; other[old] = m; other[m] = old; return m;
             }
         }

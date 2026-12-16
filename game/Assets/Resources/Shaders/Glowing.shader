@@ -25,8 +25,9 @@ Shader "Mitts/Glowing"
             }
             float4 frag(V i) : SV_Target
             {
-                float3 v = normalize(_WorldSpaceCameraPos - i.ws), n = normalize(i.n); float f = 1 - abs(dot(n, v)), t = _Season.y; float4 c = _Color; float a;
-                if (_Kind < .5) { a = pow(f, _Power) * c.a; return float4(lerp(c.rgb, _Core.rgb, a * .5) * a, a * .25); }
+                float3 v = normalize(_WorldSpaceCameraPos - i.ws), n = normalize(i.n); float f = saturate(1 - abs(dot(n, v))), t = _Season.y; float4 c = _Color; float a;
+                // a shell of light thins out right before the lens and while the lens goes through it: no pale wall with an edge across the picture
+                if (_Kind < .5) { float gap = distance(_WorldSpaceCameraPos, UNITY_MATRIX_M._m03_m13_m23) - length(UNITY_MATRIX_M._m00_m10_m20); a = pow(f, _Power) * c.a * lerp(smoothstep(2, 8, distance(_WorldSpaceCameraPos, i.ws)), 1, smoothstep(.6, 2.4, gap)); return float4(lerp(c.rgb, _Core.rgb, a * .5) * a, a * .25); }
                 if (_Kind < 1.5) { float g = Noise(i.os.xy * .35 + t * .12).r + Noise(i.os.yz * .5 - t * .17).g * .7; float3 s = lerp(_Core.rgb, c.rgb, saturate(f * 1.3 + g * .35)); return float4(s * (1.15 + g * .6), c.a) * c.a; }
                 if (_Kind < 2.5) { float r = length(i.uv * 2 - 1), w = .06 + .02 * sin(t * 3 + atan2(i.uv.y - .5, i.uv.x - .5) * 6); a = (smoothstep(w, 0, abs(r - .93)) + smoothstep(.2, 1, r) * step(r, .93) * .16) * c.a; return float4(c.rgb * a, a * .2); }
                 if (_Kind > 5.5) { float r = length(i.uv * 2 - 1); a = saturate(1 - r); a = a * a * (3 - 2 * a) * c.a; return float4(0, 0, 0, a); }

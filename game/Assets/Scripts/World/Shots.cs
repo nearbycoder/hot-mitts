@@ -36,7 +36,7 @@ namespace HotMitts
 
         void Rise(Vector3 p, float r, bool kernel)
         {
-            p.y = Mathf.Max(p.y, Ground.At(p.x, p.z) + 1.2f); var s = new Star { At = p, R = r, Life = 2.5f, Kernel = kernel }; s.Glow = v.Fx.Keep(1, p, .3f, .3f, new Color(2.6f, .85f, .15f, 1), new Color(3.4f, 2.4f, 1.0f, 1)); s.Skin = v.Fx.Keep(0, p, .3f, .3f, new Color(2.2f, .9f, .25f, 1), new Color(2, 1.5f, .8f, 1), 1.6f); stars.Add(s); v.Sound.At("backdraft", p, .8f, .8f, 90); v.Eye.Jolt(.4f); v.Fx.Star(p, Fx.Gold, 7, .25f);
+            p.y = Mathf.Max(p.y, Ground.At(p.x, p.z) + 1.2f); var s = new Star { At = p, R = r, Life = 2.5f, Kernel = kernel }; s.Glow = v.Fx.Keep(1, p, .3f, .3f, new Color(2.2f, .62f, .08f, 1), new Color(2.4f, 1.15f, .62f, 1)); s.Skin = v.Fx.Keep(0, p, .3f, .3f, new Color(1.9f, .74f, .2f, 1), new Color(1.6f, 1.1f, .6f, 1), 1.6f); stars.Add(s); v.Sound.At("backdraft", p, .8f, .8f, 90); v.Eye.Jolt(.4f); v.Fx.Star(p, Fx.Gold, 7, .25f);
         }
 
         /// <summary>A block that broke inside a pocket sun: boiled on the spot.</summary>

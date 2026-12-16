@@ -45,7 +45,7 @@ namespace HotMitts
         void Cast(string who, string what)
         {
             var l = Kit.Text(who, 28, Color.white, true, 1.6f, Kit.Night); var r = Kit.Text(what, 26, Kit.Cream, false, 1, Kit.Night); if (Slim && wide < 500) { Line(l, 10); Line(r, 0); return; }
-            float half = Slim ? (wide - 20) * .5f : 330; l.style.width = half; l.style.unityTextAlign = TextAnchor.MiddleRight; r.style.width = half; if (Slim) { l.style.fontSize = 25; r.style.fontSize = 23; } list.Add(Kit.Row(l, r.Gap(Slim ? 20 : 28)).Gap(0, 9));
+            float half = Slim ? (wide - 20) * .5f : 330; l.style.width = half; l.style.unityTextAlign = TextAnchor.MiddleRight; r.style.width = half; if (Slim) { l.style.fontSize = 24; r.style.fontSize = 22; } list.Add(Kit.Row(l, r.Gap(Slim ? 20 : 28)).Gap(0, 9));
         }
         void Place() { list.style.translate = new Translate(0, layout.height * start - at); }
         float Stop => layout.height * start + list.layout.height - (Slim ? layout.height * .5f + 115 : 0); const float Rest = 3.4f;
@@ -104,7 +104,7 @@ namespace HotMitts
         void Next() { at++; time = 0; if (at >= lines.Length) { After(false); return; } if (Won) Tag(lines[at]); else small.Say(lines[at]); }
         void After(bool hurry)
         {
-            held = 0; if (part == Part.Lines && Won) { part = Part.Roll; inner.Tween(.5f, k => inner.style.opacity = 1 - k, () => inner.Show(false)); band.Add(roll = new Roll(64, 1, wide - 72).At(0, 60 + 16, 0, 24)); return; }
+            held = 0; if (part == Part.Lines && Won) { part = Part.Roll; inner.Tween(.5f, k => inner.style.opacity = 1 - k, () => inner.Show(false)); band.Add(roll = new Roll(64, .58f, wide - 72).At(0, 60 + 16, 0, 24)); var r = roll; r.Tween(1.1f, k => r.style.opacity = Mathf.Clamp01(k * 2.2f - 1)); return; }
             // the cloth goes up, and the party has the whole screen for its last bow
             if (part == Part.Roll && !hurry) { part = Part.Bow; time = 0; gone = true; Taken = 0; var b = band; b.Tween(.55f, k => { if (Calm) b.style.opacity = 1 - k; else b.style.translate = new Translate(0, -(tall + 80) * Ease.InCubic(k)); }, () => b.Show(false)); App.Sound.Play("quilt_open", .4f, .85f); return; }
             if (part == Part.Sum) return; if (Won) { if (!gone) { gone = true; band.Show(false); } Taken = 0; } else veil.Tween(.4f, k => veil.style.opacity = 1 - k, () => veil.Show(false)); part = Part.Sum; skip.Show(false); Sum();

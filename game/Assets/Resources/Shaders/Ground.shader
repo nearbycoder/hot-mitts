@@ -24,6 +24,12 @@ Shader "Mitts/Ground"
             struct V { float4 cs : SV_POSITION; float3 n : TEXCOORD0; float3 ws : TEXCOORD1; float4 c : COLOR; };
             V vert(In i) { V o; o.ws = Raised(TransformObjectToWorld(i.p.xyz), i.c.r); o.n = i.n; o.c = i.c; o.cs = TransformWorldToHClip(o.ws); return o; }
 
+            TEXTURE2D(_DriftMap); SAMPLER(sampler_DriftMap);    // wind-blown snow. rg: how steep, b: how high. Tiles.
+
+            // Turns a place by some 37 degrees, and a slope back again. Every size of a pattern lies at an angle of its own, so that they never add up to a grid
+            float2 Turned(float2 p) { return float2(p.x * .7986 - p.y * .6018, p.x * .6018 + p.y * .7986); }
+            float2 Back(float2 s) { return float2(s.x * .7986 + s.y * .6018, s.y * .7986 - s.x * .6018); }
+
             float Hash(float2 p) { p = frac(p * float2(.1031, .1030)); p += dot(p, p.yx + 33.33); return frac((p.x + p.y) * p.x); }
 
             // rings of flagstones around the hearth. returns height of the stone, its random number, and the gap
@@ -37,11 +43,24 @@ Shader "Mitts/Ground"
 
             float4 frag(V i) : SV_Target
             {
-                float2 xz = i.ws.xz; Melt m = MeltAt(xz); float4 big = Noise(xz * .021), mid = Noise(xz * .11), fine = Noise(xz * .47);
-                float away = smoothstep(24, 80, length(_WorldSpaceCameraPos - i.ws)); fine = lerp(fine, .5, away * .85);     // from far away its tiles would show as a grid
+                float2 xz = i.ws.xz; Melt m = MeltAt(xz); float2 xt = Turned(xz); float4 big = Noise(xz * .021), mid = Noise(xt * .11), fine = Noise(Turned(xt) * .47);
+                float dist = length(_WorldSpaceCameraPos - i.ws), away = smoothstep(24, 80, dist), off = smoothstep(16, 60, dist); fine = lerp(fine, .5, away * .85);     // from far away small patterns would show as a grid of stamps: only the large ones stay
+            #ifdef MITTS_LITE
+                float3 drift = SAMPLE_TEXTURE2D(_DriftMap, sampler_DriftMap, xt * .037).rgb; float2 lie = Back(drift.rg - .5) * lerp(3.2, 1.8, away); float high = drift.b;     // one size of drifts has to do for phones
+            #else
+                float3 drift = SAMPLE_TEXTURE2D(_DriftMap, sampler_DriftMap, xt * .0217).rgb; float2 lie = Back(drift.rg - .5) * lerp(2.9, 1.9, away); float high = drift.b;
+                drift = SAMPLE_TEXTURE2D(_DriftMap, sampler_DriftMap, Turned(xt) * .083).rgb; lie += Back(Back(drift.rg - .5)) * 1.5 * (1 - away); high = lerp(high, drift.b, .28);
+            #endif
+                float hill = smoothstep(118, 150, length(xz)); lie *= 1 - .55 * hill; high = lerp(high, .5, .35 * hill);       // the hills are seen from far away and from above: calmer there, or the drifts hang on them like curtains
                 float3 v = normalize(_WorldSpaceCameraPos - i.ws); float rock = i.c.r, water = i.c.g;
                 float snow = SnowDepth(xz, m); float edge = snow + (fine.r - .5) * .35 + (mid.a - .5) * .25 + (big.r - .5) * .30 * away; snow = smoothstep(.22, .40, edge);
-                float blade = Noise(xz * float2(1.7, 1.1)).r * .6 + Noise(xz * 3.3).b * .25; float bloom = smoothstep(.30, .52, m.bloom + (mid.r - .5) * .45 + (blade - .42) * .7) * (1 - rock);
+                float blade = Noise(xz * float2(1.7, 1.1)).r * .6;
+            #ifdef MITTS_LITE
+                blade += .125;
+            #else
+                blade += Noise(xt * 3.3).b * .25;
+            #endif
+                blade = lerp(blade, .30 + high * .25, off); float bloom = smoothstep(.30, .52, m.bloom + (mid.r - .5) * .45 + (blade - .42) * .7) * (1 - rock);
                 float3 n = normalize(i.n); float2 slope = 0;
                 // what lies below the snow
                 float3 earth = lerp(float3(.155, .092, .052), float3(.245, .155, .090), mid.r) * (.70 + .35 * fine.r + .30 * fine.b);
@@ -57,16 +76,17 @@ Shader "Mitts/Ground"
                     c = lerp(c, pave, path); gloss = .22 * s.x * path; float2 d = float2(ddx(s.x - s.z), ddy(s.x - s.z)); slope = ((fine.rg - .5) * .10 - clamp(d, -.6, .6) * .55 * float2(1, -1)) * path;
                 }
                 float wet = saturate(m.thaw * 1.4 - m.bloom * 1.2 + m.trail * .8 + _Season.w * .35) * (1 - snow); c *= 1 - wet * .34; gloss = max(gloss, wet * .55);
-                // snow: soft blue hollows and glitter
-                float3 drift = normalize(n + float3(mid.r - .5, 0, big.a - .5) * .55); n = normalize(lerp(n + float3(slope.x, 0, slope.y), drift, snow));
-                float3 white = lerp(float3(.70, .80, .96), float3(.93, .96, 1), saturate(mid.r * .9 + fine.r * .3)); c = lerp(c, white, snow);
+                // snow: the wind has piled it into drifts with blue hollows. By day it is a little less white, or the light would wash all of that away
+                n = normalize(n + float3(lerp(slope.x, -lie.x, snow), 0, lerp(slope.y, -lie.y, snow)));
+                float day = Daylight(); float3 white = lerp(lerp(float3(.70, .80, .96), float3(.93, .96, 1), saturate(mid.r * .5 + high * .8)), lerp(float3(.37, .52, .80), float3(.57, .70, .91), smoothstep(.20, .72, high + (mid.r - .5) * .25)), day); c = lerp(c, white, snow);
                 // the edge of melting snow is slushy
                 float rim = snow * (1 - snow) * 4; c = lerp(c, float3(.42, .56, .70), rim * .5);
-                float shade; float3 sun = SunLight(i.ws, n, .18, shade); float3 heat = HeatLight(i.ws, n, .35);
+                float shade; float3 sun = SunLight(i.ws, n, lerp(.18, .02, snow), shade); float3 heat = HeatLight(i.ws, n, .35);
                 float3 o = c * (SkyLight(n) + sun + heat);
                 float3 h = normalize(v + _MainLightPosition.xyz); o += pow(saturate(dot(n, h)), 40) * gloss * sun * .8; o += pow(1 - saturate(dot(n, v)), 4) * _SkyUp.rgb * (gloss * .7 + snow * .12);
             #ifndef MITTS_LITE
-                float g = Noise(xz * 1.9 + v.xz * .35).b; o += step(.975, g) * snow * (sun + _SkyUp.rgb * .6) * .9;
+                // glitter: grains about as big as a dot of the screen, near and far. Each one flashes at an angle of its own
+                float far = log2(max(dist, 2) * .5), size = exp2(floor(far)); float g = NoiseLod(xt * (.25 / size)).b; o += smoothstep(.92, .97, g) * smoothstep(.70, 1, sin(g * 800 + dot(v, float3(31, 17, 23)))) * snow * (1 - abs(frac(far) * 2 - 1)) * (sun + _SkyUp.rgb * .3) * 7;
             #endif
                 return float4(Fogged(o, i.ws), 1);
             }

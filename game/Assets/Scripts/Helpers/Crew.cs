@@ -27,8 +27,17 @@ namespace HotMitts
 
         public void Tick(float dt)
         {
-            if (dt <= 0) return; next -= dt; told -= dt; quip -= dt; if (next < 0) { next = .45f; Count(); } if (all.Count == 0 && soft.Count == 0) return; turnTaken = false; Way.Tick(); bool ball = v.Wild && v.Wild.Dancing; if (ball != dancing) { dancing = ball; for (int i = 0; i < all.Count; i++) if (ball) all[i].Dance(360f / all.Count * i); else all[i].DanceOver(); } if (cheer > 0) { cheer -= dt; if ((int)(cheer * 2.5f) != (int)((cheer + dt) * 2.5f)) foreach (var h in all) h.Jump(3.6f + (h.Nr & 1)); }
+            if (dt <= 0) return; next -= dt; told -= dt; quip -= dt; if (next < 0) { next = .45f; Count(); } if (all.Count == 0 && soft.Count == 0) return; turnTaken = false; Way.Tick(); bool ball = v.Wild && v.Wild.Dancing; if (ball != dancing) { dancing = ball; if (ball) Places(); else foreach (var h in all) h.DanceOver(); } if (cheer > 0) { cheer -= dt; if ((int)(cheer * 2.5f) != (int)((cheer + dt) * 2.5f)) foreach (var h in all) h.Jump(3.6f + (h.Nr & 1)); }
             foreach (var h in all) h.Run(dt); Toasts(dt); Softs(dt); Draw();
+        }
+
+        /// <summary>Who stands where when the dance begins. The camera looks in from the front, close to the ground: there is a gap there, with a low one or two to both sides of it. Cuppas with their saucers and Mokas with their lids begin further round, because they would hide Coalby.</summary>
+        void Places()
+        {
+            const float Clear = 50; var low = new List<Helper>(); var tall = new List<Helper>(); foreach (var h in all) (h is Cuppa or Moka ? tall : low).Add(h); low.Sort((a, b) => a.Nr != b.Nr ? a.Nr - b.Nr : b.Kind - a.Kind); tall.Sort((a, b) => a.Nr != b.Nr ? a.Nr - b.Nr : a.Kind - b.Kind);
+            int near = all.Count < 5 ? 0 : Mathf.Min(low.Count, all.Count < 12 ? 2 : 4); for (int i = 0; i < near; i++) low[i].Dance(Wild.Front + (i < 2 ? near > 2 ? 15 : 24 : 37) * (i % 2 == 0 ? 1 : -1));
+            // the others share the rest of the ring, tall and low by turns
+            int rest = all.Count - near, t = 0, l = near; for (int i = 0; i < rest; i++) { bool high = t < tall.Count && (l >= low.Count || t * (low.Count - near) <= (l - near) * tall.Count); var h = high ? tall[t++] : low[l++]; h.Dance(Wild.Front + (rest == 1 ? -105 : Mathf.Lerp(near == 0 ? 70 : Clear + 8, near == 0 ? 290 : 352 - Clear, i / (rest - 1f)))); }
         }
 
         /// <summary>A new patch or keepsake: somebody new wakes up, one at a time and not behind an open quilt.</summary>

@@ -65,7 +65,7 @@ namespace HotMitts
         /// <summary>Ends the scene now, as if somebody had skipped it.</summary>
         public void Leave()
         {
-            foreach (var l in lights) v.Fx.Done(l); lights.Clear(); if (open) { open = false; film.Close(); } var e = end; end = null; e?.Invoke(); play = after; after = null; if (On) return;
+            foreach (var l in lights) v.Fx.Done(l); lights.Clear(); if (open) { open = false; film.Close(); } var e = end; end = null; e?.Invoke(); play = after; after = null; if (v.Playing) v.Village.Quilt.Away = false; if (On) return;
             rockets.Clear(); v.Look.Glow = default; v.Village.Stalk.Hold(false); if (!Owes) v.Wild.Sun.Lean = 0; v.Hero.Rig.Cheer = 0; v.Hero.Riding = v.Hero.Busy = false; v.Eye.Borrowed = false; v.UI.Hud.Show(v.Playing); Controls.Quiet();
         }
 
@@ -122,7 +122,7 @@ namespace HotMitts
 
         // ---- the Sun opens an eye ----------------------------------------------------------------------
 
-        public void Signal() { int n = S.signals; Run(Meeting(n), () => { S.signals = n + 1; v.Wild.Awake = Asleep(n + 1); v.Look.Clear = 0; v.Look.Dawn = v.Look.Glow = default; v.Village.Stalk.Rest(); G.Touch(); v.Keep(); v.Sound.Play("rank_up", .7f); v.UI.Banner(n == 0 ? "One eye open" : "Both eyes open", n == 0 ? "The quilt has room for a new border" : "One more border, and it is the last"); }); }
+        public void Signal() { int n = S.signals; Run(Meeting(n), () => { S.signals = n + 1; v.Wild.Awake = Asleep(n + 1); v.Look.Clear = 0; v.Look.Dawn = v.Look.Glow = default; v.Village.Stalk.Rest(); G.Touch(); v.Keep(); v.Sound.Play("rank_up", .7f); v.UI.Banner(n == 0 ? "One eye open" : "Both eyes open", n == 0 ? "The Quilt has room for a new border" : "One more border, and it is the last"); }); }
         /// <summary>How far awake the Sun is after so many toots.</summary>
         public static float Asleep(int signals) => signals <= 0 ? 0 : signals == 1 ? .3f : .6f;
 
@@ -222,7 +222,7 @@ namespace HotMitts
 
         string[] Story()
         {
-            var t = S.tally; var o = new List<string>(); int asleep = 0; foreach (var f in S.neighbours) if (!f) asleep++; string N(long n, string one, string many) => n == 0 ? "no " + many : n == 1 ? "one " + one : More.Short(n) + " " + many;
+            var t = S.tally; var o = new List<string>(); int asleep = 0; foreach (var f in S.neighbours) if (!f) asleep++; string N(long n, string one, string many) => n == 0 ? "no " + many : n == 1 ? "one " + one : More.Full(n) + " " + many;
             o.Add("sun|" + (S.mode == Mode.LongNight ? "The Sun says he saw the light and got curious." : "The Sun says he was only resting his eyes."));
             o.Add("u_clock|" + (S.mode == Mode.HighSummer ? (best ? $"{More.Clock(S.finishSeconds)}. Nobody has ever been faster, as far as you know." : $"{More.Clock(S.finishSeconds)}. Your best is {More.Clock(App.Me.Profile.bestSummer)}.") : S.mode == Mode.LongNight ? $"Night {Mathf.Min(S.night + 1, Night.Nights)}, after {More.Clock(S.finishSeconds)}." : $"It took {More.Clock(S.finishSeconds)}, {N(t.blocks, "block", "blocks")} of ice and {N(t.punches, "punch", "punches")}." + (best ? " Your quickest yet." : "")));
             o.Add($"puff|{N(t.puffs, "puff", "puffs")} boiled, {N(t.seeds, "sunseed", "sunseeds")} grown, {N(t.hugs, "hug", "hugs")} given."); o.Add("b_frozen|" + (t.frozen == 0 ? "You never froze once. Not even a bit." : t.frozen == 1 ? "You froze once. It happens to the best stoves." : $"You froze {t.frozen} times. Nobody was counting."));
@@ -241,7 +241,7 @@ namespace HotMitts
         /// </summary>
         IEnumerator Party()
         {
-            v.Music.Set("ending"); if (Mathf.Abs(v.Music.At("ending") - Waltz) > .4f) v.Music.Seek("ending", Waltz); v.Wild.Tempo = Tempo; v.Wild.Dance(true); v.Wild.Beat = Mathf.Max(0, v.Music.At("ending") - Waltz) * Tempo / 60; v.Wild.Sun.Lean = 1; v.Village.Stalk.Open = 1; v.Hero.Rig.Cheer = 1; EndingPage page = null; bool done = false, bow = false; beat = -1; float aside = 0, back = 0, hug = 9, leap = 9, twirl = 9, rain = 9, air = 0; var h = Ground.On(Vector2.zero, 1.2f); var rig = v.Hero.Rig;
+            v.Music.Set("ending"); if (Mathf.Abs(v.Music.At("ending") - Waltz) > .4f) v.Music.Seek("ending", Waltz); v.Wild.Tempo = Tempo; v.Wild.Dance(true); v.Wild.Beat = Mathf.Max(0, v.Music.At("ending") - Waltz) * Tempo / 60; v.Wild.Sun.Lean = 1; v.Village.Stalk.Open = 1; v.Hero.Rig.Cheer = 1; EndingPage page = null; bool done = false, bow = false; beat = -1; float aside = 0, back = 0, hug = 9, leap = 9, twirl = 9, rain = 9, air = 0; var h = Ground.On(Vector2.zero, 1.2f); var rig = v.Hero.Rig; v.Village.Quilt.Away = true;
             for (T = 0; !done; T += dt)
             {
                 // ---- the camera. Coalby stands on the edge of the hearth, so that he can be seen over the ring
@@ -302,12 +302,14 @@ namespace HotMitts
         {
             float dark = v.Night.Dark; var fire = Ground.On(Vector2.zero, 1.3f); if (froze) { var h = v.Hero.Chest; for (T = 0; T < 2.4f; T += dt) { Shot(h + new Vector3(1.6f, 1.2f + T * .5f, -5 - T * .8f), h, 42); v.Night.Dark = Mathf.Lerp(dark, 1, T / 2); yield return null; } }
             film.Say(froze ? "No dandelion came this time." : "The last log gives up with a sigh."); Cut(new Vector3(3.4f, 2.5f, -9.4f), fire, 44); float power = v.Village.HearthPower;
-            for (T = 0; T < 4.4f; T += dt) { Shot(new Vector3(3.4f, 2.5f + T * .35f, -9.4f - T * .55f), fire, 44); v.Village.HearthPower = power * (1 - Ease.Smooth(.3f, 2.2f, T)); v.Village.Hearth.Paint("_Glow", 1 - .95f * Ease.Smooth(1.2f, 2.6f, T)); v.Night.Dark = Mathf.Max(v.Night.Dark, Ease.InOut(T / 2)); v.Look.Frost = Mathf.Lerp(v.Look.Frost, .7f * Ease.Smooth(2, 4, T), .5f); if (At(1.9f)) { v.Sound.Play("fire_out", 1); v.Fx.Puff(fire, Fx.Steam, 14, 1, 1.1f, 2.4f, Vector3.up * 1.4f); } if (At(2.8f)) v.Sound.Play("bell_night", .6f, .8f); yield return null; }
+            for (T = 0; T < 4.4f; T += dt) { Shot(new Vector3(3.4f, 2.5f + T * .35f, -9.4f - T * .55f), fire, 44); v.Village.HearthPower = power * (1 - Ease.Smooth(.3f, 2.2f, T)); v.Village.Hearth.Paint("_Glow", 1 - .95f * Ease.Smooth(1.2f, 2.6f, T)); Chill(T); v.Night.Dark = Mathf.Max(v.Night.Dark, Ease.InOut(T / 2)); v.Look.Frost = Mathf.Lerp(v.Look.Frost, .7f * Ease.Smooth(2, 4, T), .5f); if (At(1.9f)) { v.Sound.Play("fire_out", 1); v.Fx.Puff(fire, Fx.Steam, 14, 1, 1.1f, 2.4f, Vector3.up * 1.4f); } if (At(2.8f)) v.Sound.Play("bell_night", .6f, .8f); yield return null; }
         }
+        // without the hearth the fire under the Kettle has no heart for it either, and Coalby draws in his mitts
+        void Chill(float t) { var f = v.Village.Kettle.P["fire"]; if (f) f.localScale = Vector3.one * Mathf.Max(.001f, 1 - Ease.Smooth(2.6f, 3.5f, t)); v.Hero.Rig.Cold = Mathf.Max(v.Hero.Rig.Cold, Ease.Smooth(1.6f, 3.2f, t)); }
         IEnumerator Dark_(bool froze)
         {
-            var t = S.tally; var p = App.Me.Profile; bool far = S.seconds > p.bestNight, done = false; if (far) p.bestNight = S.seconds; var lines = new[] { (froze ? "Nobody was left to feed it. " : "") + (S.night == 0 ? "Not one night. Winter is almost embarrassed for you." : $"You kept the fire going for {(S.night == 1 ? "one night" : S.night + " nights")} of {Night.Nights}." + (far && S.night > 1 ? " Longer than ever." : "")), $"{Mathf.FloorToInt(v.Ice.Whole * 100)}% of the valley was free, after {More.Clock(S.seconds)}.", $"{More.Short(t.seeds)} sunseeds grown. Most of them burned rather well.", "It was only a bad dream. Coalby wakes up by a warm fire." };
-            v.UI.Menus.Ending("The hearth went out", lines, () => done = true); for (T = 0; !done; T += dt) { v.Village.HearthPower = 0; v.Night.Dark = 1; float a = .36f + T * .03f; Shot(new Vector3(Mathf.Sin(a) * 13, 4.6f, -Mathf.Cos(a) * 13), new Vector3(0, 1.4f, 0), 46); yield return null; }
+            var t = S.tally; var p = App.Me.Profile; bool far = S.seconds > p.bestNight, done = false; if (far) p.bestNight = S.seconds; var lines = new[] { (froze ? "Nobody was left to feed it. " : "") + (S.night == 0 ? "Not one night. Winter is almost embarrassed for you." : $"You kept the fire going for {(S.night == 1 ? "one night" : S.night + " nights")} of {Night.Nights}." + (far && S.night > 1 ? " Longer than ever." : "")), $"{Mathf.FloorToInt(v.Ice.Whole * 100)}% of the valley was free, after {More.Clock(S.seconds)}.", t.seeds == 0 ? "No sunseeds grown. That may have had something to do with it." : t.seeds == 1 ? "One sunseed grown. It burned rather well." : $"{More.Full(t.seeds)} sunseeds grown. Most of them burned rather well.", "It was only a bad dream. Coalby wakes up by a warm fire." };
+            v.UI.Menus.Ending("The hearth went out", lines, () => done = true); for (T = 0; !done; T += dt) { v.Village.HearthPower = 0; v.Night.Dark = 1; Chill(9); float a = .36f + T * .03f; Shot(new Vector3(Mathf.Sin(a) * 13, 4.6f, -Mathf.Cos(a) * 13), new Vector3(0, 1.4f, 0), 46); yield return null; }
             App.Me.Lose();
         }
     }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace HotMitts
@@ -9,9 +10,9 @@ namespace HotMitts
     /// <summary>What the camera does behind the title: it drifts around the hearth while Coalby warms his mitts there.</summary>
     public class TitleView
     {
-        readonly Valley v; bool on, parked, walking; float angle, time, stand, turn, fun = 5; Vector3 home; float homeYaw, speed;
-        // from the south the Kettle and the Sunstalk both look at you, and the Glacier stands behind them
-        const float South = 171, Swing = 17;
+        readonly Valley v; bool on, parked, walking; float angle, time, stand, turn, fun = 5, wait; Vector3 home; float homeYaw, speed; static bool lit;
+        // from here the sleeping Sun shows his whole face, the Sunstalk looks at you, and the Glacier stands behind them
+        const float South = 189, Swing = 5.5f;
         public TitleView(Valley v) { this.v = v; }
         /// <summary>Is the place where Coalby goes on close enough to fly there?</summary>
         public bool Near => !parked || home.Flat().magnitude < 34;
@@ -19,28 +20,37 @@ namespace HotMitts
         /// <summary>at once: no flight from where the camera is now.</summary>
         public void Begin(bool atOnce)
         {
-            on = true; time = 0; Place(); stand = Spot; turn = stand + 150; if (!parked) { parked = true; home = v.Hero.Feet; homeYaw = v.Hero.Facing; } v.Hero.Body.enabled = false; var r = v.Hero.Rig; r.Plump = 1 + .13f * v.G.Level(P.Stuffing); r.Golden = v.G.Has(P.GoldenMitts); r.Load = v.G.S.chips / (float)v.G.BasketRoom; r.Net = v.G.S.puffs / (float)v.G.NetRoom; Put(); v.Eye.Borrowed = true; if (atOnce) v.Eye.T.SetPositionAndRotation(v.Eye.SceneAt, Quaternion.LookRotation(v.Eye.SceneLook - v.Eye.SceneAt));
+            on = true; time = 0; wait = .6f; if (!lit || !TitlePage.Knocked) v.Village.Bank(); Place(); stand = Spot; turn = stand + 150; if (!parked) { parked = true; home = v.Hero.Feet; homeYaw = v.Hero.Facing; } v.Hero.Body.enabled = false; var r = v.Hero.Rig; r.Plump = 1 + .13f * v.G.Level(P.Stuffing); r.Golden = v.G.Has(P.GoldenMitts); r.Load = v.G.S.chips / (float)v.G.BasketRoom; r.Net = v.G.S.puffs / (float)v.G.NetRoom; Put(); v.Village.Quilt.Away = true; v.Eye.Borrowed = true; if (atOnce) v.Eye.T.SetPositionAndRotation(v.Eye.SceneAt, Quaternion.LookRotation(v.Eye.SceneLook - v.Eye.SceneAt));
         }
         /// <summary>Gives the camera back and puts Coalby where he was.</summary>
-        public void End() { if (!on) return; on = false; v.Eye.Borrowed = false; if (parked) v.Hero.Put(home, homeYaw); parked = false; v.Eye.Yaw = homeYaw; }
+        public void End() { if (!on) return; on = false; v.Village.Quilt.Away = false; v.Eye.Borrowed = false; if (parked) v.Hero.Put(home, homeYaw); parked = false; v.Eye.Yaw = homeYaw; }
 
-        /// <summary>A slow swing around the hearth, a little nearer, a little further, up and down. The fire stands in the middle of what the menu leaves free.</summary>
+        /// <summary>A slow swing around the hearth, a little nearer, a little further, up and down, and never so far that the Sun loses his face at the edge. The fire stands in the middle of what the menu leaves free; a narrow picture turns a little further to him.</summary>
         void Place()
         {
-            angle = South + Swing * Mathf.Sin(time * .05f - .5f); float far = 14.1f - (angle - South) * .085f + .6f * Mathf.Sin(time * .071f), y = Ground.At(0, 0), fov = 56, wide = Mathf.Tan(fov * .5f * Mathf.Deg2Rad) * v.Eye.Cam.aspect, middle = .5f + 277 / (900 * v.Eye.Cam.aspect); var at = Quaternion.Euler(0, angle, 0) * Vector3.forward * far; at.y = y + 3.5f + .55f * Mathf.Sin(time * .057f + 1);
-            var dir = new Vector3(0, y + 2.75f, 0) - at; float off = Mathf.Atan((middle * 2 - 1) * wide) * Mathf.Rad2Deg; v.Eye.SceneAt = at; v.Eye.SceneLook = at + Quaternion.Euler(0, -off, 0) * dir; v.Eye.SceneFov = fov;
+            angle = South + Swing * Mathf.Sin(time * .07f + 1); float far = 12.9f + .8f * Mathf.Sin(time * .053f), y = Ground.At(0, 0), fov = 56, wide = Mathf.Tan(fov * .5f * Mathf.Deg2Rad) * v.Eye.Cam.aspect, middle = Middle(v.Eye.Cam.aspect); var at = Quaternion.Euler(0, angle, 0) * Vector3.forward * far; at.y = y + 3.5f + .55f * Mathf.Sin(time * .057f + 1);
+            var dir = new Vector3(0, y + 3.15f, 0) - at; float off = Mathf.Atan((middle * 2 - 1) * wide) * Mathf.Rad2Deg; v.Eye.SceneAt = at; v.Eye.SceneLook = at + Quaternion.Euler(0, -off, 0) * dir; v.Eye.SceneFov = fov;
         }
 
+        /// <summary>The embers catch. Once in every session: whoever comes back from a game finds the fire burning. A browser waits for the first click, as it lets no sound out before.</summary>
+        void Light()
+        {
+            lit = true; var rig = v.Hero.Rig; v.Village.Kindle(v.UI.LessMotion); rig.Hop(1.4f); rig.Puff(); rig.Cheer = 1.5f; fun = 6; v.Fx.SteamAt(rig.Chimney, 7, .5f, Vector3.up * 2.4f); v.Eye.Jolt(.22f);
+        }
+
+        /// <summary>Where the fire is in the picture, from the left: 277 is half of what the menu covers.</summary>
+        public static float Middle(float aspect) => .5f + 277 / (900 * aspect) - .03f * Slim(aspect); static float Slim(float aspect) => Mathf.Clamp01((1.72f - aspect) / .39f);
+
         // he keeps to the side of the fire that the camera sees
-        float Spot => angle + 44;
+        float Spot => angle + 44 - 12 * Slim(v.Eye.Cam.aspect) + 9 * Mathf.Sin(time * .13f);
         void Put() { var p = Quaternion.Euler(0, stand, 0) * Vector3.forward * 3.5f; p.y = Ground.At(p.x, p.z) + .04f; v.Hero.transform.SetPositionAndRotation(p, Quaternion.Euler(0, turn, 0)); }
 
         public void Tick(float dt)
         {
-            if (!on || v.Playing) return; time += dt * (v.UI.LessMotion ? .4f : 1); Place(); v.Eye.Want = 7.4f;
-            float off = Mathf.DeltaAngle(stand, Spot); if (Mathf.Abs(off) > 26) walking = true; else if (Mathf.Abs(off) < 3) walking = false; speed = Mathf.MoveTowards(speed, walking ? 1.9f : 0, dt * 5); stand += Mathf.Sign(off) * speed / 3.5f * Mathf.Rad2Deg * dt;
-            // walking he looks ahead, standing he looks half at the fire and half at you
-            var to = v.Eye.T.position - v.Hero.Feet; float cam = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, fire = stand + 180, want = walking ? stand + Mathf.Sign(off) * 90 : Mathf.LerpAngle(fire, cam, .5f + .32f * Mathf.Sin(time * .37f)); turn = Mathf.LerpAngle(turn, want, Ease.Towards(3.2f, dt)); Put();
+            if (!on || v.Playing) return; if (v.Village.Banked >= 1 && !v.UI.Menus.Veiled) { wait = TitlePage.Knocked ? wait - dt : 0; if (TitlePage.Knocked && wait <= 0) Light(); } time += dt * (v.UI.LessMotion ? .4f : 1); Place(); v.Eye.Want = 7.4f;
+            float off = Mathf.DeltaAngle(stand, Spot); if (Mathf.Abs(off) > 12) walking = true; else if (Mathf.Abs(off) < 3) walking = false; speed = Mathf.MoveTowards(speed, walking ? 1.9f : 0, dt * 5); stand += Mathf.Sign(off) * speed / 3.5f * Mathf.Rad2Deg * dt;
+            // walking he looks ahead, standing he looks at you, and now and then a little at the fire
+            var to = v.Eye.T.position - v.Hero.Feet; float cam = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, fire = stand + 180, want = walking ? stand + Mathf.Sign(off) * 90 : Mathf.LerpAngle(fire, cam, .84f + .15f * Mathf.Sin(time * .37f)); turn = Mathf.LerpAngle(turn, want, Ease.Towards(3.2f, dt)); Put();
             var rig = v.Hero.Rig; if (!walking && Mathf.Sin(time * .31f + 1) > -.35f) rig.LookAt(new Vector2(Mathf.Clamp(Mathf.DeltaAngle(turn, cam) / 45, -1, 1), .25f)); fun -= dt; if (fun < 0 && !walking) { fun = UnityEngine.Random.Range(7f, 13f); if (UnityEngine.Random.value < .5f) { rig.Toot(); v.Fx.SteamAt(rig.Chimney, 4, .35f, Vector3.up * 1.4f); } else { rig.Hop(1.1f); rig.Cheer = 1; } } if (rig.Cheer > 0) rig.Cheer = Mathf.Max(0, rig.Cheer - dt * .8f); rig.Tick(Vector3.forward * (speed / 6.6f), speed, 6.6f, true, 0, 0, dt); rig.Skin();
         }
     }
@@ -67,7 +77,7 @@ namespace HotMitts
     {
         // a browser lets no sound out before the first click
         public static bool Knocked = Application.platform != RuntimePlatform.WebGLPlayer;
-        VisualElement column, shadow, door, sign; Logo logo; readonly List<VisualElement> slides = new List<VisualElement>(); float time; Label ask;
+        VisualElement column, shadow, door, sign; Logo logo; readonly List<VisualElement> slides = new List<VisualElement>(); float time; Label ask; bool asked;
         public override float Shade => 0; public override bool Root => true;
 
         public override void Lay()
@@ -81,11 +91,19 @@ namespace HotMitts
             Line(Button("u_badge", "Badges", null, Kit.Plum, h, () => Menus.Push(new BadgesPage()), 25), Button("u_settings", "Settings", null, Kit.Blue, h, () => Menus.Push(new SettingsPage()), 25));
             bool quit = Application.platform != RuntimePlatform.WebGLPlayer && !App.Phone; var credits = Button("u_credits", "Credits", null, Kit.Brown, h, () => Menus.Push(new CreditsPage()), 25); if (quit) Line(credits, Button("u_quit", "Quit", null, More.Hex("5b5677"), h, App.Quit, 25)); else Line(credits);
             Add(sign = Kit.Text("Nearby Games · " + Application.version, 20, Kit.Cream.Alpha(.85f), false, 1, Kit.Night.Alpha(.6f)).At(null, null, 26 + Menus.Edge().y, 18)); In(.12f);
-            if (Knocked) return; column.Show(false); shadow.Show(false); door = Kit.Column().Fill(); door.style.alignItems = Align.Center; door.style.justifyContent = Justify.SpaceBetween; door.Pad(0, 56); var big = new Logo(176); door.Add(big); door.Add(ask = Kit.Text(Menus.Thumbs ? "Tap to light the fire" : "Click to light the fire", 44, Kit.Cream, true, 3.4f, Kit.Night)); Add(door); door.Solid(); door.RegisterCallback<PointerUpEvent>(_ => Knock()); logo = big;
+            if (Knocked) return;
+            // until somebody lights the fire there is only the logo, at the place where it stays, and one line below the hearth
+            shadow.Show(false); for (int i = 1; i < slides.Count; i++) slides[i].visible = false; door = Kit.Box().Fill().Solid(); door.Add((ask = Kit.Text(Menus.Thumbs ? "Tap to light the fire" : "Click to light the fire", 44, Kit.Cream, true, 3.4f, Kit.Night).Middle()).At(0, null, 0, 52)); Add(door); door.RegisterCallback<PointerUpEvent>(_ => asked = true);
         }
         void Knock()
         {
-            if (Knocked) return; Knocked = true; App.Music.Set(""); App.Music.Set("title"); App.Sound.Play("ui_ok", .6f); door.RemoveFromHierarchy(); column.Show(true); shadow.Show(true); logo = (Logo)slides[0]; In(0);
+            if (Knocked) return; Knocked = true; App.Music.Set(""); App.Music.Set("title"); App.Sound.Play("ui_ok", .6f); door.RemoveFromHierarchy(); shadow.Show(true); for (int i = 1; i < slides.Count; i++) slides[i].visible = true; In(Calm ? 0 : .30f, 1);
+        }
+        /// <summary>Any key, any button of mouse or gamepad, a finger or a pen. Mouse and finger count when they let go: by then every browser has opened its ears.</summary>
+        static bool Touched()
+        {
+            if (Keyboard.current is { } k && k.anyKey.wasPressedThisFrame || Mouse.current is { } m && (m.leftButton.wasReleasedThisFrame || m.rightButton.wasReleasedThisFrame || m.middleButton.wasReleasedThisFrame) || Touchscreen.current is { } t && t.primaryTouch.press.wasReleasedThisFrame || UnityEngine.InputSystem.Pen.current is { } n && n.tip.wasReleasedThisFrame) return true;
+            if (Gamepad.current is not { } g) return false; return g.buttonSouth.wasPressedThisFrame || g.buttonEast.wasPressedThisFrame || g.buttonWest.wasPressedThisFrame || g.buttonNorth.wasPressedThisFrame || g.startButton.wasPressedThisFrame || g.selectButton.wasPressedThisFrame || g.leftShoulder.wasPressedThisFrame || g.rightShoulder.wasPressedThisFrame || g.leftTrigger.wasPressedThisFrame || g.rightTrigger.wasPressedThisFrame || g.dpad.up.wasPressedThisFrame || g.dpad.down.wasPressedThisFrame || g.dpad.left.wasPressedThisFrame || g.dpad.right.wasPressedThisFrame;
         }
 
         VisualElement Line(params Press[] inside) { var r = Kit.Row().Gap(0, 0, 0, 14); for (int i = 0; i < inside.Length; i++) { inside[i].style.flexGrow = 1; inside[i].style.flexBasis = 0; if (i > 0) inside[i].style.marginLeft = 14; r.Add(inside[i]); } column.Add(r); slides.Add(r); return inside[0]; }
@@ -100,13 +118,13 @@ namespace HotMitts
 
         bool out_; float Dusk => Mathf.Lerp(1, .68f, V.Thaw);
         // the lines of the column slide in one after the other
-        void In(float wait) { out_ = false; for (int i = 0; i < slides.Count; i++) { var e = slides[i]; float late = wait + i * .055f, all = late + .42f; e.Tween(all, k => { if (out_) return; float q = Mathf.Clamp01((k * all - late) / .42f); e.style.opacity = Mathf.Clamp01(q * 2); e.style.translate = new Translate(Calm ? 0 : Mathf.LerpUnclamped(-620, 0, Ease.OutBack(q, .9f)), 0); }); } shadow.Tween(.4f, k => { if (!out_) { shadow.style.opacity = k * Dusk; sign.style.opacity = k; } }); }
+        void In(float wait, int from = 0) { out_ = false; for (int i = from; i < slides.Count; i++) { var e = slides[i]; float late = wait + i * .055f, all = late + .42f; e.Tween(all, k => { if (out_) return; float q = Mathf.Clamp01((k * all - late) / .42f); e.style.opacity = Mathf.Clamp01(q * 2); e.style.translate = new Translate(Calm ? 0 : Mathf.LerpUnclamped(-620, 0, Ease.OutBack(q, .9f)), 0); }); } shadow.Tween(.4f, k => { if (!out_) { shadow.style.opacity = k * Dusk; sign.style.opacity = k; } }); }
         public override void Cover(bool on) { if (!on) { In(0); return; } Leave(); }
         public override float Leave() { out_ = true; for (int i = 0; i < slides.Count; i++) { var e = slides[i]; e.Tween(.2f, k => { if (!out_) return; e.style.opacity = 1 - k * k; if (!Calm) e.style.translate = new Translate(-620 * Ease.InCubic(k), 0); }); } shadow.Tween(.2f, k => { if (out_) { shadow.style.opacity = (1 - k) * Dusk; sign.style.opacity = 1 - k; } }); return .22f; }
 
         public override void Tick(float dt)
         {
-            time += dt; logo.Tick(dt, Calm); var e = Menus.Edge(); column.style.left = 64 + e.x; sign.style.right = 26 + e.y; if (Knocked) return; ask.style.opacity = .8f + .2f * Mathf.Sin(time * 3); var k = UnityEngine.InputSystem.Keyboard.current; var g = UnityEngine.InputSystem.Gamepad.current; if (k != null && k.anyKey.wasPressedThisFrame || g != null && g.buttonSouth.wasPressedThisFrame) Knock();
+            time += dt; logo.Tick(dt, Calm); var e = Menus.Edge(); column.style.left = 64 + e.x; sign.style.right = 26 + e.y; if (Knocked) return; ask.style.opacity = .8f + .2f * Mathf.Sin(time * 3); ask.style.left = TitleView.Middle(layout.width / Mathf.Max(1, layout.height)) * 2 * layout.width - layout.width; if ((asked |= Touched()) && !Menus.Veiled) Knock();
         }
     }
 
@@ -160,7 +178,7 @@ namespace HotMitts
             // how far along this valley is
             var s = V.G.S; var d = Hang(Kit.Linen, 530, 510, 640); d.Thread = Kit.Brown.Alpha(.6f); d.Pad(40, 0); d.style.paddingTop = 50; d.style.paddingBottom = 32; d.Add(Kit.Text(Modes.Name(s.mode), 34, Kit.Ink, true)); d.Add(Kit.Text(Mathf.FloorToInt(V.Thaw * 100 + .01f) + "% thawed in " + Menus.Span(s.seconds), 24, Kit.Brown).Gap(0, 2, 0, 14)); d.Add(new Seam(V.Thaw).Size(430, 34)); d.Add(Grow());
             int people = 0, boxes = 0, things = 0; foreach (var b in s.neighbours) if (b) people++; foreach (var b in s.hampers) if (b) boxes++; foreach (var b in s.keepsakes) if (b) things++; void Row(string icon, string text, string value) { var r = Kit.Row(Kit.Icon(icon, 42).Gap(0, 0, 14), Kit.Text(text, 25, Kit.Ink), Grow(), Kit.Text(value, 27, Kit.Plum, true)); r.style.height = 54; d.Add(r); }
-            Row("quilt", "Size of the quilt", s.size + " of " + Game.MaxSize); Row("neighbour", "Neighbours", people + " of 16"); Row("keepsake", "Keepsakes", things + " of " + (int)K.Count); Row("hamper", "Hampers", boxes + " of " + Plan.Hampers.Count); Row("geyser", "Geysers", V.G.GeysersOpen + " of " + Plan.Geysers.Count); Row("ice", "Blocks of ice", More.Short(s.tally.blocks)); Row("seed", "Sunseeds so far", More.Short(s.tally.seeds));
+            Row("quilt", "Size of the Quilt", s.size + " of " + Game.MaxSize); Row("neighbour", "Neighbours", people + " of 16"); Row("keepsake", "Keepsakes", things + " of " + (int)K.Count); Row("hamper", "Hampers", boxes + " of " + Plan.Hampers.Count); Row("geyser", "Geysers", V.G.GeysersOpen + " of " + Plan.Geysers.Count); Row("ice", "Blocks of ice", More.Short(s.tally.blocks)); Row("seed", "Sunseeds so far", More.Short(s.tally.seeds));
         }
     }
 

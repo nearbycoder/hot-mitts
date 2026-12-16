@@ -106,7 +106,7 @@ namespace HotMitts
             if (jumps > 0) { v.Ice.Crackle(b, jumps, G.CrackleDamage, Cause.Crack); v.Sound.Play("crack", .35f); } if (G.Has(P.HeatWave)) Wave(at, dir, dmg); v.Nudge(at, dir, dmg);
         }
 
-        void Wave(Vector3 at, Vector3 dir, float dmg) { v.Sound.Play("heatwave", .5f); for (int k = 1; k <= 6; k++) { var p = at + dir * (k * 1.5f); foreach (int i in v.Ice.Near(p, 1.5f + k * .16f)) v.Ice.HitLater(i, dmg * .65f, at, Cause.Wave, k * .045f); } v.Fx.Streaks(at, Fx.Ember, 18, 5, .4f, dir * 20); v.Fx.Shell(at, 3.4f, new Color(1.8f, .7f, .2f, .5f), .35f); }
+        void Wave(Vector3 at, Vector3 dir, float dmg) { v.Sound.Play("heatwave", .5f); for (int k = 1; k <= 6; k++) { var p = at + dir * (k * 1.5f); foreach (int i in v.Ice.Near(p, 1.5f + k * .16f)) v.Ice.HitLater(i, dmg * .65f, at, Cause.Wave, k * .045f); } v.Fx.Streaks(at, Fx.Ember, 18, 5, .4f, dir * 20); v.Fx.Shell(at + dir * 2.4f, 3.2f, new Color(1.8f, .7f, .2f, .5f), .35f); }
 
         // ---- tricks ------------------------------------------------------------------------------------
 
@@ -127,7 +127,7 @@ namespace HotMitts
 
         void Flash()
         {
-            int n = Mathf.Min(G.S.chips / Game.ChipsPerPuff, G.NetRoom - G.S.puffs); if (FlashLeft > 0 || n <= 0) { v.Nope(G.S.chips < Game.ChipsPerPuff ? "Flash Boil needs 10 chips" : n <= 0 ? "Your net is full of puffs" : null); return; } FlashLeft = G.FlashWait; G.S.chips -= n * Game.ChipsPerPuff; G.TakePuffs(n); Rig.Puff(); v.Sound.Play("flash_boil", .8f); v.Fx.SteamAt(Rig.Belly, 14, .8f, transform.forward * 2 + Vector3.up); v.Fx.Shell(Chest, 2.4f, new Color(1.4f, 1.2f, .9f, .7f), .4f); v.Look.Flare(Chest, 7, new Color(1, .6f, .25f), 2.5f); v.UI.Pop("puff", n); G.Touch(); Boiled?.Invoke();
+            int n = Mathf.Min(G.S.chips / Game.ChipsPerPuff, G.NetRoom - G.S.puffs); if (FlashLeft > 0 || n <= 0) { v.Nope(G.S.chips < Game.ChipsPerPuff ? "Flash Boil needs 10 chips." : n <= 0 ? "Your net is full of puffs." : null); return; } FlashLeft = G.FlashWait; G.S.chips -= n * Game.ChipsPerPuff; G.TakePuffs(n); Rig.Puff(); v.Sound.Play("flash_boil", .8f); v.Fx.SteamAt(Rig.Belly, 14, .8f, transform.forward * 2 + Vector3.up); v.Fx.Shell(Chest, 2.4f, new Color(1.4f, 1.2f, .9f, .7f), .4f); v.Look.Flare(Chest, 7, new Color(1, .6f, .25f), 2.5f); v.UI.Pop("puff", n); G.Touch(); Boiled?.Invoke();
         }
 
         void Fire()
@@ -135,7 +135,7 @@ namespace HotMitts
             if (FireLeft > 0) { v.Nope(null); return; } FireLeft = G.BackdraftWait; throwT = 0; Rig.Puff(); v.Sound.Play("throw", .7f); var dir = AimDir(); v.Shots.Throw(Chest + transform.forward * .7f + Vector3.up * .3f, dir * 23 + Vector3.up * 3.2f + Speed.Flat() * .4f); Speed -= transform.forward * 2; Fired?.Invoke();
         }
 
-        public void GoHome() { if (HomeLeft > 0) { v.Nope($"The Snow Globe is ready again in {Mathf.CeilToInt(HomeLeft)} s"); return; } HomeLeft = Game.HomeWait; v.Fx.Glitter(Chest, Fx.Frost, 40, 5); v.Sound.Play("rescue", .6f); v.UI.Blink(.5f, () => { Put(v.HomeSpot, 0); v.Eye.Snap(Chest, 0); v.Fx.Glitter(Chest, Fx.Gold, 30, 4); }); }
+        public void GoHome() { if (HomeLeft > 0) { v.Nope($"The Snow Globe is ready again in {Mathf.CeilToInt(HomeLeft)} s."); return; } HomeLeft = Game.HomeWait; v.Fx.Glitter(Chest, Fx.Frost, 40, 5); v.Sound.Play("rescue", .6f); v.UI.Blink(.5f, () => { Put(v.HomeSpot, 0); v.Eye.Snap(Chest, 0); v.Fx.Glitter(Chest, Fx.Gold, 30, 4); }); }
 
         void SteamHop()
         {

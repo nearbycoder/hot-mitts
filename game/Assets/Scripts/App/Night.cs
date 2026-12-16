@@ -39,6 +39,8 @@ namespace HotMitts
         public static string Words(Coin c, int n) => n + (c == Coin.Seed ? " sunseed" : c == Coin.Button ? " button" : " spool") + (n == 1 ? "" : "s");
         /// <summary>Is there enough in the purse for tonight?</summary>
         public bool Enough => v.G.Purse(Wants) >= Need;
+        /// <summary>Would there still be enough for tonight after paying so much for something else?</summary>
+        public bool Spares(Coin c, int price) => !On || Fed || c != Wants || v.G.Purse(c) - price >= Need;
 
         public void Tick(float dt)
         {
@@ -46,7 +48,7 @@ namespace HotMitts
             // all nights are paid, but somebody left before the morning was over: it comes again
             if (S.night >= Nights) { over = true; v.Guide.Finale.Wake(false); return; }
             // the first night only starts when Coalby leaves the fire
-            if (!awake) { if (v.Hero.Home || v.Guide.Acting) { Shade(dt, false); return; } awake = true; v.UI.Banner("The Long Night", "Keep the hearth burning for " + Nights + " nights"); }
+            if (!awake) { if (v.Hero.Home || v.Guide.Acting) { Shade(dt, false); return; } awake = true; v.UI.Banner("The Long Night", "Keep the hearth burning for " + Nights + " nights"); if (S.tally.frozen == 0) v.Guide.Later(1, "You have one spare dandelion. Freeze twice, and winter has won."); }
             // time runs on behind the quilt and the puzzles, but the last minute waits until somebody looks
             if (v.Guide.Acting) return; { float before = Left; Left -= dt; if (v.UI.Busy && !Fed) Left = Mathf.Max(Left, Mathf.Min(before, 60.5f)); Hours(before); if (over) return; } S.nightLeft = Left + (Fed ? Wait(S.night) : 0); Shade(dt, false);
         }

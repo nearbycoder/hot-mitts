@@ -52,6 +52,8 @@ namespace HotMitts
         public static Vector2 XZ(this Vector3 v) => new Vector2(v.x, v.z);
         public static Color Hex(string s) => ColorUtility.TryParseHtmlString(s[0] == '#' ? s : "#" + s, out var c) ? c : Color.magenta;
         public static Vector4 V(this Color c, float w) => new Vector4(c.r, c.g, c.b, w);
+        /// <summary>The whole number, for sentences: 11,416.</summary>
+        public static string Full(long n) => n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
         public static string Short(long n) => n < 10000 ? n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) : n < 1000000 ? (n / 1000f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "k" : (n / 1e6f).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "M";
         /// <summary>The right word for a number: 1 hug, 2 hugs.</summary>
         public static string Of(long n, string one, string many = null) => n == 1 ? one : many ?? one + "s";

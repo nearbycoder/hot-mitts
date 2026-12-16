@@ -41,7 +41,7 @@ namespace HotMitts
 
         public void Build()
         {
-            Shader.SetGlobalTexture("_NoiseMap", Art.Noise()); RenderSettings.skybox = Art.New("Sky"); RenderSettings.fog = false; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.reflectionIntensity = 0; RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            Shader.SetGlobalTexture("_NoiseMap", Art.Noise()); Shader.SetGlobalTexture("_DriftMap", Art.Drift()); RenderSettings.skybox = Art.New("Sky"); RenderSettings.fog = false; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.reflectionIntensity = 0; RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             var go = new GameObject("sun"); go.transform.SetParent(transform, false); Sun = go.AddComponent<Light>(); Sun.type = LightType.Directional; Sun.shadows = LightShadows.Soft; Sun.shadowStrength = .88f; RenderSettings.sun = Sun;
             Shader.SetGlobalVectorArray("_IceTop", new[] { L("cdf0ff"), L("8fdcff"), L("86a4ff"), L("bda0ff") }); Shader.SetGlobalVectorArray("_IceDeep", new[] { L("66b4ea"), L("2a80d8"), L("2f3bb8"), L("4d289c") }); Shader.SetGlobalVectorArray("_IceGlow", new[] { L("060d18"), L("04203c"), L("0c1450"), L("2a0d58") });
             var v = new GameObject("grading"); v.transform.SetParent(transform, false); volume = v.AddComponent<Volume>(); volume.isGlobal = true; volume.priority = 10; var p = ScriptableObject.CreateInstance<VolumeProfile>(); volume.sharedProfile = p;

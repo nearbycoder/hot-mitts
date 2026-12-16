@@ -29,7 +29,7 @@ namespace HotMitts
         public void Tick(float dt)
         {
             if (bundle == null || !v.Playing) return; var s = v.G.S; bundle.T.position = new Vector3(s.bx, v.FloorAt(new Vector3(s.bx, s.by + .5f, s.bz)) + .08f + Mathf.Abs(Mathf.Sin(v.Clock * 3)) * .12f, s.bz); bundle.T.Rotate(0, 40 * dt, 0); if ((v.Hero.Feet - bundle.T.position).magnitude > 2.2f || v.Hero.Frozen) return; int c = Mathf.Clamp(G.BasketRoom - s.chips, 0, s.bundleChips), p = Mathf.Clamp(G.NetRoom - s.puffs, 0, s.bundlePuffs); bool all = c == s.bundleChips && p == s.bundlePuffs; if (c + p == 0 && !all) return;
-            s.chips += c; s.puffs += p; s.bundleChips -= c; s.bundlePuffs -= p; v.Sound.Play("keepsake_get", .5f, 1.3f); v.Fx.Glitter(v.Hero.Chest, Fx.Rose, 16); v.UI.Say(all ? "You have your bundle back" : "You cannot carry more. The rest of your bundle stays here", all ? 2 : 3, true); v.G.Touch(); if (!all) return; s.bundle = false; v.Marks.RemoveAll(m => m.Icon == "bundle"); Destroy(bundle.Go); bundle = null;
+            s.chips += c; s.puffs += p; s.bundleChips -= c; s.bundlePuffs -= p; v.Sound.Play("keepsake_get", .5f, 1.3f); v.Fx.Glitter(v.Hero.Chest, Fx.Rose, 16); v.UI.Say(all ? "You have your bundle back." : "You cannot carry more. The rest of your bundle stays here.", all ? 2 : 3, true); v.G.Touch(); if (!all) return; s.bundle = false; v.Marks.RemoveAll(m => m.Icon == "bundle"); Destroy(bundle.Go); bundle = null;
         }
         Game G => v.G;
     }
@@ -67,16 +67,17 @@ namespace HotMitts
     /// <summary>A hot spring under an iron lid. Paid open once, it blows its top whenever enough steam has built up.</summary>
     public class Geyser : Thing
     {
-        readonly Puppet p; readonly int i; public bool Opened; public float Wait; float blow = -1; Vector3 lidAt, spin; Quaternion lidTurn; float rumble, rain, mist, warm; MeshRenderer jet; const float Top = 16.5f;
+        readonly Puppet p; readonly int i; public bool Opened; public float Wait; float blow = -1; Vector3 lidAt, spin; Quaternion lidTurn; float rumble, rain, mist, warm; MeshRenderer jet; const float Top = 12.5f;
         public Geyser(Valley v, int index) { V = v; i = index; var q = Plan.Geysers[i]; At = Ground.On(q.At); Reach = 3.4f; p = Village.Stand("geyser", q.At, q.Turn); lidAt = p["lid"] ? p["lid"].localPosition : Vector3.zero; lidTurn = p["lid"] ? p["lid"].localRotation : Quaternion.identity; Opened = G.S.geysers[i]; if (Opened) p.Show("chain", false); }
         int Price => Game.GeyserPrice[Mathf.Min(G.GeysersOpen, Game.GeyserPrice.Length - 1)];
         public override string Ask() => !Opened ? $"Unlock the geyser for {Price} sunseeds" : Wait <= 0 && blow < 0 ? "Knock on the lid" : null;
         public override void Use()
         {
-            if (!Opened) { if (G.S.seeds < Price) { V.Nope($"This geyser wants {Price} sunseeds"); return; } G.S.seeds -= Price; Opened = G.S.geysers[i] = true; p.Show("chain", false); V.Fx.Glitter(At + Vector3.up, Fx.Gold, 24); V.Marks.RemoveAll(m => m.Of == this); G.Touch(); Blow(); } else if (Wait <= 0) Blow();
+            if (!Opened) { if (G.S.seeds < Price) { V.Nope($"This geyser wants {Price} sunseeds."); return; } G.S.seeds -= Price; Opened = G.S.geysers[i] = true; p.Show("chain", false); V.Fx.Glitter(At + Vector3.up, Fx.Gold, 24); V.Marks.RemoveAll(m => m.Of == this); G.Touch(); Blow(true); } else if (Wait <= 0) Blow(true);
         }
-        public override bool Punch(Vector3 from, Vector3 dir) { if (!Opened || Wait > 0 || blow >= 0 || !Under(from, dir, At + Vector3.up * .5f, 1.6f)) return false; Blow(); return true; }
-        public void Blow() { if (blow >= 0) return; blow = 0; spin = new Vector3(Random.Range(-1f, 1f), .35f, Random.Range(-1f, 1f)).normalized; V.Sound.At("geyser_blow", At, 1, 1, 150); V.Eye.Jolt(.3f * Mathf.Clamp01(1 - (V.Hero.Feet - At).magnitude / 50)); G.S.tally.geysers++; }
+        public override bool Punch(Vector3 from, Vector3 dir) { if (!Opened || Wait > 0 || blow >= 0 || !Under(from, dir, At + Vector3.up * .5f, 1.6f)) return false; Blow(true); return true; }
+        /// <summary>his: Coalby has knocked, it did not go off by itself.</summary>
+        public void Blow(bool his = false) { if (blow >= 0) return; blow = 0; if ((V.Hero.Feet - At).magnitude < 28) V.Eye.Marvel(At + Vector3.up * (Top + 3), 2.7f, his); spin = new Vector3(Random.Range(-1f, 1f), .35f, Random.Range(-1f, 1f)).normalized; V.Sound.At("geyser_blow", At, 1, 1, 150); V.Eye.Jolt(.3f * Mathf.Clamp01(1 - (V.Hero.Feet - At).magnitude / 50)); G.S.tally.geysers++; }
         public override void Tick(float dt)
         {
             if (!Opened) return; float far = (V.Hero.Feet - At).magnitude; var lid = p["lid"]; if ((warm -= dt) < 0) { warm = .3f; if (blow > .6f) V.Ground.Warm(At, 8.5f, .4f); else if (V.Ground.ThawAt(At) < .5f) V.Ground.Warm(At, 5.2f, .06f); } // a ring of wet earth shows where it is warm
@@ -85,7 +86,7 @@ namespace HotMitts
             if (lid) { if (blow < .5f) lid.localPosition = lidAt + Random.insideUnitSphere * (.03f + .10f * blow); else { float w = Mathf.Clamp01((blow - .5f) * 3) * Mathf.Clamp01((3.2f - blow) * 3); lid.localPosition = lidAt + new Vector3(Mathf.Sin(blow * 5.1f) * .5f * w, high + (2.5f + .4f * Mathf.Sin(blow * 13)) * w, Mathf.Cos(blow * 4.3f) * .5f * w); lid.localRotation = Quaternion.AngleAxis(1080 * Ease.OutCubic((blow - .5f) / 2.7f), spin) * lidTurn; } }
             if (blow > .5f)
             {
-                if (!jet) jet = V.Fx.Jet(At + Vector3.up * .35f, i); if (before <= .5f) { jet.gameObject.SetActive(true); V.Fx.Puff(mouth, Fx.Steam, 9, 3, 1.1f, .7f, Vector3.up * 2); } float open = Ease.Smooth(.72f, 1.15f, blow) * (1 - Ease.Smooth(2.6f, 3.1f, blow)); var m = jet.sharedMaterial; m.SetFloat("_High", high); m.SetFloat("_Wide", Mathf.Lerp(.35f, 1, Mathf.Clamp01(high / 6)) * (1 + .25f * Ease.Hump((blow - .5f) / .5f))); m.SetFloat("_Crown", open);
+                if (!jet) jet = V.Fx.Jet(At + Vector3.up * .35f, i); if (before <= .5f) { jet.gameObject.SetActive(true); V.Fx.Puff(mouth, Fx.Steam, 9, 3, 1.1f, .7f, Vector3.up * 2); } float open = Ease.Smooth(.72f, 1.15f, blow) * (1 - Ease.Smooth(2.6f, 3.1f, blow)); var m = jet.sharedMaterial; m.SetFloat("_High", high); m.SetFloat("_Wide", Mathf.Lerp(.35f, 1, Mathf.Clamp01(high / 6)) * (1 + .25f * Ease.Hump((blow - .5f) / .5f))); m.SetFloat("_Crown", open * 1.3f);
                 var top = mouth + Vector3.up * high; for (rain += Mathf.Min(dt, .05f) * (blow < 2.9f ? 85 : 0) * V.Fx.Amount; rain > 1; rain--) { float a = Random.value * 6.28f, o = Random.Range(1.2f, 5.2f); var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); V.Fx.Drop(top + d * Random.Range(.3f, 1.6f), d * o + Vector3.up * Random.Range(1f, 7f), Random.Range(.13f, .42f), Random.Range(1.2f, 1.9f)); }
                 for (mist += Mathf.Min(dt, .05f) * (blow < 2.9f ? 16 : 0); mist > 1; mist--) { float a = Random.value * 6.28f; var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); V.Fx.Puff(At + d * 1.1f + Vector3.up * .3f, Fx.Steam, 1, .4f, 1.5f, 1.1f, d * 4 + Vector3.up * .6f); if (a > 3) V.Fx.Puff(top + d * 1.5f, Fx.Steam, 1, .8f, 2.2f, 1.3f, d * 2 + Vector3.up); }
                 if (blow < 2.6f) V.Eye.Jolt(dt * 1.75f * near);

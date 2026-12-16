@@ -36,6 +36,10 @@ float3 Unpaint(float3 c) { return c * (c * (c * .305306011 + .682171111) + .0125
 
 float3 SkyLight(float3 n) { float u = n.y; return u > 0 ? lerp(_SkySide.rgb, _SkyUp.rgb, u) : lerp(_SkySide.rgb, _SkyDown.rgb, -u); }
 
+// 0 in the blizzard and at night, 1 in broad daylight: snow is less white by day, or that light would wash out everything the wind has drawn into it
+float Daylight() { return smoothstep(.75, 1.25, dot(_MainLightColor.rgb, .3333)); }
+float3 SnowWhite() { return lerp(float3(.86, .92, 1), float3(.47, .66, 1.08), Daylight()); }
+
 // Light from fires: wraps around edges so that round things look soft
 float3 HeatLight(float3 p, float3 n, float wrap)
 {
@@ -103,6 +107,9 @@ float Least() { return _Samples > 3 ? .25 : 0; }
 
 // Things right before the lens, between so many metres
 float Lens(float3 p, float near, float far) { float3 d = p - _WorldSpaceCameraPos; return 1 - (1 - Least()) * _Hero.w * (1 - smoothstep(near, far, length(d))); }
+
+// The same, and nothing at all stays
+float Gone(float3 p, float near, float far) { return 1 - _Hero.w * (1 - smoothstep(near, far, length(p - _WorldSpaceCameraPos))); }
 
 // Things that cover Coalby: an oval around the line of sight, so many metres to each side at his place, with a soft rim
 float Shown(float3 p, float room)

@@ -17,7 +17,7 @@ namespace HotMitts
         readonly Pouch basket = new Pouch("basket", More.Hex("a5e4ff"), More.Hex("3f9fe6"), true), net = new Pouch("net", More.Hex("ffd9e6"), More.Hex("f2779c")); readonly PurseTag seeds = new PurseTag("seed"), buttons = new PurseTag("button"), spools = new PurseTag("spool");
         readonly RoundPatch quilt = new RoundPatch(68, Kit.Plum, "quilt", .80f); readonly VisualElement quiltRow; readonly KeyCap quiltKey = new KeyCap(30); readonly TrickPatch[] row;
         readonly VisualElement prompt = Kit.Row(), line = Kit.Centre(), click = Kit.Row(Kit.Icon("u_mouse", 44).Gap(0, 0, 10), Kit.Text("Click to look around", 26, Color.white)); readonly KeyCap promptKey = new KeyCap(38); readonly Label lineText = Kit.Text("", 24, Color.white); readonly Fat promptText = new Fat(26, Color.white);
-        readonly Drawing aim, aimRing; float aimWait, aimOpen, lineLeft, lineOpen, lineAge, lineLeast, lineUp, settle, promptOpen, clickWait, clickOpen, shown = 1, time, count; bool inReach, asked, touchMode, lefty; int affordable; string askKey, askText; Vector2 size; Vector4 edge; Controls.Kind keys = (Controls.Kind)(-1);
+        readonly Drawing aim, aimRing; float aimWait, aimOpen, lineLeft, lineOpen, lineAge, lineLeast, lineUp, settle, promptOpen, clickWait, clickOpen, shown = 1, time, count; bool inReach, asked, touchMode, lefty; int affordable; string askKey, askText; Vector2 size, ribbonAt; Vector4 edge; Controls.Kind keys = (Controls.Kind)(-1);
 
         // what is still to be said. Only one thing speaks at a time: a banner or a card, the line above the buttons, or a new badge (see Menus.Toasts)
         readonly List<(string text, float stay)> said = new List<(string, float)>(); bool answer;
@@ -59,7 +59,7 @@ namespace HotMitts
             bool Paid(Coin c) { for (int i = 0; i < s.patches.Length; i++) if (s.patches[i] > 0 && Patches.All[i].Coin == c) return true; return false; } bool Any(bool[] a) { foreach (bool b in a) if (b) return true; return false; } seeds.Reset(s.seeds, s.tally.seeds > 0 || Paid(Coin.Seed)); buttons.Reset(s.buttons, Any(s.hampers) || Paid(Coin.Button)); spools.Reset(s.spools, Any(s.neighbours) || s.size > 1);
         }
         /// <summary>Shows or hides everything. Hiding lets go of all touch buttons.</summary>
-        public void Show(bool on) { Kit.Show(this, on); touch.Release(); }
+        public void Show(bool on) { if (on && !this.Shown()) { settle = 2.2f; shown = 0; } Kit.Show(this, on); touch.Release(); }
 
         // ---- what the game says ------------------------------------------------------------------------
 
@@ -77,12 +77,13 @@ namespace HotMitts
         void Speak(float W, float dt, bool calm)
         {
             bool hold = v.Guide.Acting, fresh = lineOpen <= 0, badge = ui.Menus.Toasting; lineLeft -= dt; lineAge += dt; if (Waits && !hold && lineAge > lineLeast) lineLeft = Mathf.Min(lineLeft, 0); if (lineLeft <= 0 && lineOpen <= 0 && said.Count > 0 && !hold && !badge && !stage.On && !stage.Waits) { var (text, stay) = said[0]; said.RemoveAt(0); Line(text, stay, false); }
-            lineOpen = Mathf.MoveTowards(lineOpen, lineLeft > 0 ? 1 : 0, dt * 6); Grow(line, lineOpen, calm); stage.Tick(W, dt, calm, hold || badge || lineLeft > 0 || lineOpen > 0);
+            lineOpen = Mathf.MoveTowards(lineOpen, lineLeft > 0 ? 1 : 0, dt * 6); Grow(line, lineOpen, calm); stage.Tick(W, dt, calm, hold || badge || lineLeft > 0 || lineOpen > 0 || settle > .2f);     // and two seconds after a scene nothing covers the view
             // just above the buttons. A long line goes above the bags as well, and a prompt that comes up gets the place: then the line stays above it until it has been read
             if (lineOpen > 0) lineHigh |= Prompted; float up = lineHigh && lineOpen > 0 || Prompted ? Raised : 0; if (fresh) lineUp = up; else if (lineUp != up) lineUp = Mathf.MoveTowards(Mathf.Lerp(lineUp, up, Ease.Towards(12, dt)), up, dt * 20); if (lineOpen > 0) line.parent.Move(0, -lineUp);
         }
         public void Over(Vector3 at, string icon, int n) { if (v != null && n > 0) pops.Over(at, icon, n); }
-        public void Banner(string title, string text) => stage.Banner(title, text);
+        /// <summary>What a scene has to say comes before what has been waiting since then.</summary>
+        public void Banner(string title, string text) => stage.Banner(title, text, v != null && v.Guide && v.Guide.Acting);
         public void Prompt(string key, string text) { asked = key != null && text != null; if (!asked) return; if (key != askKey) promptKey.Say(askKey = key); if (text != askText) promptText.Say(askText = text); }
         public void Found(K id) { int n = 0; foreach (bool b in G.S.keepsakes) if (b) n++; stage.Keepsake(id, n); }
         public void Bubble(Transform who, string text) { if (who && !string.IsNullOrEmpty(text)) bubbles.Say(who, text); }
@@ -96,7 +97,7 @@ namespace HotMitts
             if (shown > .01f)
             {
                 embers.Tick(h.Warmth / Game.CoalSeconds, G.Coals, h.Warmth < G.WarmthMax * .25f && !h.Home, dt, calm); steam.Tick(h.Breath / G.BreathMax, h.Tired > 0 || h.Breath < G.BreathMax * .2f, dt); basket.Tick(s.chips, G.BasketRoom, dt, calm); net.Tick(s.puffs, G.NetRoom, dt, calm); seeds.Tick(s.seeds, dt); buttons.Tick(s.buttons, dt); spools.Tick(s.spools, dt);
-                ribbon.Tick(s.finished ? 1 : v.ThawShown, dt, calm); goal.Tick(v.Guide, dt, calm, settle > 1); candle.Tick(v.Night, G, dt, calm); if (!touchMode) foreach (var t in row) t.Tick(v, dt, calm); Quilt(dt); Aim(dt, calm); marks.Tick(v, W, H, dt, calm, settle > .7f);
+                ribbon.Behind(v.Eye, v.Wild.Sun, ribbonAt.x, ribbonAt.y, W, H); ribbon.Tick(s.finished ? 1 : v.ThawShown, dt, calm); goal.Tick(v.Guide, dt, calm, settle > 1); candle.Tick(v.Night, G, dt, calm); if (!touchMode) foreach (var t in row) t.Tick(v, dt, calm); Quilt(dt); Aim(dt, calm); marks.Tick(v, W, H, dt, calm, settle > .7f);
                 promptOpen = Mathf.MoveTowards(promptOpen, Prompted && (lineOpen <= 0 || lineUp > Raised - 14) ? 1 : 0, dt * 6); Grow(prompt, promptOpen, calm); clickWait = Controls.WantLock ? clickWait + dt : 0; clickOpen = Mathf.MoveTowards(clickOpen, clickWait > .7f ? 1 : 0, dt * 6); Grow(click, clickOpen, calm); if (touchMode && !busy && !scene) touch.Tick(v, asked ? askText : null, affordable, dt, calm);
             }
             if (busy) return; settle = scene ? 2.2f : Mathf.Max(0, settle - dt); Speak(W, dt, calm); bubbles.Tick(v, W, H, dt); pops.Tick(v, W, H, dt, this);
@@ -105,7 +106,7 @@ namespace HotMitts
 
         void Quilt(float dt)
         {
-            count -= dt; if (count <= 0) { count = 1.5f; affordable = 0; foreach (var p in Patches.All) if (G.Ask(p.Id) == Game.Can.Yes) affordable++; if (G.CanGrow) affordable++; }
+            count -= dt; if (count <= 0) { count = 1.5f; affordable = 0; foreach (var p in Patches.All) if (G.Ask(p.Id) == Game.Can.Yes && v.Night.Spares(p.Coin, p.Price[G.Level(p.Id)])) affordable++; if (G.CanGrow && v.Night.Spares(Coin.Spool, G.NextSizePrice)) affordable++; } // what the hearth of the Long Night is waiting for does not count
             bool on = !touchMode && (seeds.On || buttons.On || spools.On); quiltRow.Show(on); if (!on) return; quilt.Badge(affordable); quilt.Tick(dt, ui.LessMotion); quilt.style.opacity = affordable > 0 ? 1 : .82f;
         }
 
@@ -120,9 +121,9 @@ namespace HotMitts
         {
             var a = App.Safe; float kx = W / Mathf.Max(1, Screen.width), ky = H / Mathf.Max(1, Screen.height); var e = new Vector4(a.xMin * kx, (Screen.height - a.yMax) * ky, (Screen.width - a.xMax) * kx, a.yMin * ky) + Notch; bool t = Controls.Now == Controls.Kind.Touch, l = ui.App.Profile.leftHanded;
             if (keys != Controls.Now) { keys = Controls.Now; foreach (var k in row) k.Name(); quiltKey.Say(Controls.Key(Act.Quilt)); } if (size.x == W && size.y == H && edge == e && touchMode == t && lefty == l) return;
-            size = new Vector2(W, H); edge = e; touchMode = t; lefty = l; safe.style.left = e.x; safe.style.top = e.y; safe.style.right = e.z; safe.style.bottom = e.w; float w = W - e.x - e.z; bool slim = w < 1400; float band = slim ? 340 : 430;
+            size = new Vector2(W, H); edge = e; touchMode = t; lefty = l; safe.style.left = e.x; safe.style.top = e.y; safe.style.right = e.z; safe.style.bottom = e.w; float w = W - e.x - e.z; bool slim = w < 1400; float band = slim ? 290 : 322;
             // in a narrow window the goal has no room beside the ribbon and hangs below it
-            float beside = (w - band) / 2 - 44; left.At(24, beside < 200 ? 112 : 22); goal.Room(beside < 200 ? Mathf.Clamp(w - 300, 240, 430) : Mathf.Min(430, beside)); ribbon.At((w - band) / 2, 12); ribbon.Width = band; stage.Top = e.y + 118; right.At(null, 20, t ? 116 : 26);
+            float beside = (w - band) / 2 - 44; left.At(24, beside < 200 ? 112 : 22); goal.Room(beside < 200 ? Mathf.Clamp(w - 300, 240, 430) : Mathf.Min(430, beside)); ribbon.At((w - band) / 2, 12); ribbonAt = new Vector2(e.x + (w - band) / 2, e.y + 12); ribbon.Width = band; stage.Top = e.y + 118; right.At(null, 20, t ? 116 : 26);
             stack.style.alignItems = t ? Align.Center : Align.FlexStart; stack.At(t ? 0 : 24, null, null, t ? 12 : 16); stack.style.right = t ? new StyleLength(0f) : StyleKeyword.Auto; steam.style.alignSelf = t ? Align.Center : Align.FlexStart;
             // the bags stay between the stick (its edge is 256 away from the side) and the jump button (357 from the other): they move over on a narrow screen and shrink when that is not enough
             float part = t ? Mathf.Min(1, (w - 268 - 369) / 400) : 1, over = t ? Mathf.Min(0, w / 2 - 369 - 200 * part) : 0; stack.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(100)); stack.Zoom(part); stack.Move(l ? -over : over, 0);
@@ -225,7 +226,7 @@ namespace HotMitts
         public void Kick(float by = 1) { wob.V = Mathf.Min(wob.V + 2.4f * by, 4); }
         public void Tick(int have, int max, float dt, bool calm)
         {
-            time += dt; if (have != had) { num.Say(Trim.Num(have)); had = have; } if (max != of) { if (of >= 0) this.Bounce(); of = max; room.Say("/" + max); num.style.fontSize = max >= 1000 ? 24 : 30; }
+            time += dt; if (have != had) { num.Say(Trim.Num(have)); had = have; } if (max != of) { if (of >= 0) this.Bounce(); of = max; room.Say("/" + Trim.Num(max)); num.style.fontSize = max >= 1000 ? 24 : 30; room.style.fontSize = max >= 1000 ? 18 : 21; }
             bool isFull = have >= max && max > 0; if (isFull != was) { was = isFull; full.Show(isFull); count.Show(!isFull); if (isFull) { Kick(1.6f); if (creak) App.Me.Sound.Play("basket_creak", .4f); } } float want = max > 0 ? Mathf.Clamp01(have / (float)max) : 0; part = Mathf.Lerp(part, want, Ease.Towards(9, dt)); golden = Mathf.MoveTowards(golden, isFull ? 1 : 0, dt * 5);
             float x = part <= .002f ? -Wide - 12 : Mathf.Lerp(-Wide + 52, 14, part), y = calm ? 0 : -(time * 16 % Tall); fill.Move(x, y); gold.Move(x, y); gold.Fade(golden); float k = wob.Tick(0, 240, 12, dt) * (calm ? .3f : 1); style.scale = new Scale(new Vector3(1 + k * .35f, 1 - k * .5f, 1)); Picture.Zoom(1 + Mathf.Abs(k) * 1.3f + (isFull && !calm ? .05f * Mathf.Sin(time * 5) : 0)); Picture.Turn(k * 50);
         }
@@ -310,6 +311,11 @@ namespace HotMitts
         static readonly float[] Seasons = { .15f, .35f, .55f, .75f, .95f }; static readonly Color[] Flags = { Kit.Sky, Kit.Teal, Kit.Mint, Kit.Honey, Kit.Orange };
         readonly Drawing band; readonly VisualElement say, sun = Kit.Icon(null, 62); readonly Fat num = new Fat(24, Color.white); float w = 430, shown = -1, drawn = -1, time; int told = -1, season = -1; string face; Spring hop; const float Top = 24, Tall = 30, In = 34;
         public ThawRibbon() { pickingMode = PickingMode.Ignore; style.height = 92; band = new Drawing(Band).Fill(); Add(band); Add(sun.At(0, Top + Tall / 2 - 31)); var under = Kit.Centre(num).At(-50, Top + Tall + 6).Size(100, 30); Add(under); say = under; sun.usageHints = say.usageHints = usageHints = UsageHints.DynamicTransform; }
+        float clear, dim, over, from; /// <summary>The Sun looks out from behind the ribbon: then the ribbon steps back, so that nobody has to look past it into his eyes.</summary>
+        public void Behind(Eye eye, SunFace sun, float left, float top, float W, float H)
+        {
+            var p = Marks.Point(eye, sun.At, W, H); if (p.z < 1) { over = 0; return; } float r = sun.Radius * .5f * H / Mathf.Tan(eye.Cam.fieldOfView * .5f * Mathf.Deg2Rad) / p.z, x = Mathf.Min(p.x + r * .62f, left + w - 14) - Mathf.Max(p.x - r * .62f, left + 14), y = Mathf.Min(p.y - r * .02f, top + 84) - Mathf.Max(p.y - r * .48f, top + Top - 8); over = Mathf.Clamp01(Mathf.Min(x, y) / 22); from = p.x - r * .62f - left;
+        }
         public float Width { set { w = value; style.width = value; drawn = -1; } } public void Reset() { shown = drawn = -1; season = told = -1; }
         float X(float part) => In + (w - In * 2) * part;
 
@@ -329,7 +335,7 @@ namespace HotMitts
 
         public void Tick(float thaw, float dt, bool calm)
         {
-            time += dt; shown = shown < 0 ? thaw : Mathf.Lerp(shown, thaw, Ease.Towards(4, dt)); if (Mathf.Abs(shown - drawn) > .002f || drawn < 0) { drawn = shown; band.Redo(); } float x = X(shown), k = hop.Tick(0, 160, 9, dt); sun.Move(x - 31, calm ? 0 : Mathf.Sin(time * 1.6f) * 1.6f - Mathf.Abs(k) * 20); sun.Turn(calm ? 0 : Mathf.Sin(time * .9f) * 5 + k * 40); sun.Zoom(1 + Mathf.Abs(k) * .5f); say.Move(x, 0);
+            time += dt; clear = Mathf.MoveTowards(clear, over, dt * 2.2f); dim = Mathf.MoveTowards(dim, Mathf.Clamp01((X(thaw) + 31 - from) / 46), dt * 2.2f); this.Fade(Mathf.Lerp(1, .66f, clear)); sun.Fade(Mathf.Lerp(1, .42f, clear * dim)); shown = shown < 0 ? thaw : Mathf.Lerp(shown, thaw, Ease.Towards(4, dt)); if (Mathf.Abs(shown - drawn) > .002f || drawn < 0) { drawn = shown; band.Redo(); } float x = X(shown), k = hop.Tick(0, 160, 9, dt); sun.Move(x - 31, calm ? 0 : Mathf.Sin(time * 1.6f) * 1.6f - Mathf.Abs(k) * 20); sun.Turn(calm ? 0 : Mathf.Sin(time * .9f) * 5 + k * 40); sun.Zoom(1 + Mathf.Abs(k) * .5f); say.Move(x, 0);
             var want = thaw >= .95f ? "sun_awake" : thaw < .35f ? "sun_sleep" : "sun"; if (want != face) { face = want; Kit.Show(sun, Kit.HasIcon(want) ? want : "sun"); } int s = 0; foreach (float f in Seasons) if (thaw >= f) s++; if (s != season) { if (season >= 0 && s > season) hop.V = 9; season = s; }
             int t = Mathf.FloorToInt(thaw * 1000 + .01f); if (t >= 100) t = t / 10 * 10; if (t == told) return; told = t; num.Say(t == 0 ? "0%" : t >= 100 ? Trim.Num(t / 10) + "%" : (t / 10) + "." + (t % 10) + "%");
         }
@@ -338,14 +344,14 @@ namespace HotMitts
     /// <summary>What to do next, on a tag that is sewn on anew every time.</summary>
     public class GoalTag : VisualElement
     {
-        readonly Cloth cloth = new Cloth(Kit.Cream, 20, 5, null, 7, false); readonly VisualElement picture = Kit.Icon(null, 58), bar = Kit.Box(), fill = Kit.Box(); readonly Label text = Kit.Text("", 23, Kit.Ink); readonly Drawing seam, needle; readonly List<Vector2> line = new List<Vector2>(); string goal, icon; int turn; float sewn = 1, open, leave = -1, part = -1, width = 400; Vector2 tip; float tipTurn;
+        readonly Cloth cloth = new Cloth(Kit.Cream, 20, 5, null, 7, false); readonly VisualElement picture = Kit.Icon(null, 58), bar = Kit.Box(), fill = Kit.Box(); readonly Label text = Kit.Text("", 23, Kit.Ink); readonly Drawing seam, needle; readonly List<Vector2> line = new List<Vector2>(); string goal, icon; int turn = -1; bool met; float sewn = 1, open, leave = -1, part = -1, width = 400; Vector2 tip; float tipTurn;
         public GoalTag()
         {
             pickingMode = PickingMode.Ignore; usageHints = UsageHints.DynamicTransform; Add(cloth.Fill()); style.flexDirection = FlexDirection.Row; style.alignItems = Align.Center; this.Pad(16, 12); style.paddingRight = 24; style.minHeight = 76; style.transformOrigin = new TransformOrigin(0, 0); text.style.unityTextAlign = TextAnchor.MiddleLeft;
             bar.style.height = 13; bar.style.width = Length.Percent(100); bar.style.minWidth = 150; bar.style.marginTop = 7; bar.style.backgroundColor = More.Hex("dcc79b"); Trim.Corners(bar, 6.5f); bar.style.overflow = Overflow.Hidden; fill.style.height = 13; fill.style.backgroundColor = Kit.Teal; Trim.Corners(fill, 6.5f); bar.Add(fill); Add(picture.Gap(0, 0, 12)); Add(Kit.Column(text, bar)); seam = new Drawing(Seam).Fill(); Add(seam);
             needle = new Drawing((p, r) => { p.lineCap = LineCap.Round; p.strokeColor = Kit.Ink; p.lineWidth = 7; p.BeginPath(); p.MoveTo(new Vector2(4, 8)); p.LineTo(new Vector2(40, 8)); p.Stroke(); p.strokeColor = More.Hex("e9ecff"); p.lineWidth = 3.5f; p.Stroke(); p.strokeColor = Kit.Ink; p.lineWidth = 1.6f; p.BeginPath(); p.MoveTo(new Vector2(6, 8)); p.LineTo(new Vector2(11, 8)); p.Stroke(); }).At(0, 0).Size(44, 16); needle.style.transformOrigin = new TransformOrigin(0, Length.Percent(50)); Add(needle); this.Show(false);
         }
-        public void Room(float w) { width = w; text.Wrap(w - 112); } public void Reset() { goal = icon = null; leave = -1; open = 0; this.Show(false); }
+        public void Room(float w) { width = w; text.Wrap(w - 112); } public void Reset() { goal = icon = null; turn = -1; leave = -1; open = 0; this.Show(false); }
 
         void Seam(Painter2D p, Rect r)
         {
@@ -355,9 +361,18 @@ namespace HotMitts
 
         public void Tick(Guide g, float dt, bool calm, bool hold)
         {
-            bool same = g.Goal != null && g.GoalTurn == turn; if (leave < 0 && goal != null && same) { if (g.Goal != goal) text.Say(goal = g.Goal); if (g.GoalIcon != icon) Kit.Show(picture, icon = g.GoalIcon); }
-            else if (leave < 0 && g.Goal != goal) { if (goal == null) { if (!hold) Enter(g); } else { leave = 0; if (Kit.HasIcon("u_check")) Kit.Show(picture, "u_check"); cloth.Colour = More.Hex("c9f2cf"); fill.style.width = Length.Percent(100); picture.Bounce(.4f); } }
-            if (leave >= 0) { leave += dt; float k = Mathf.Clamp01((leave - .7f) / .4f); if (!calm) { this.Turn(k * k * 26); this.Move(-k * 40, k * k * 120); } style.opacity = 1 - k; if (k >= 1) { leave = -1; goal = null; this.Show(false); if (g.Goal != null) Enter(g); } return; } if (goal == null) return;
+            if (leave < 0 && goal != null)
+            {
+                // only a goal that has been reached gets its tick and comes off the thread. One that gives way to another slides back to where it came from, and after a scene it is simply gone
+                if (g.GoalMet == turn) { leave = 0; met = true; if (Kit.HasIcon("u_check")) Kit.Show(picture, "u_check"); cloth.Colour = More.Hex("c9f2cf"); fill.style.width = Length.Percent(100); picture.Bounce(.4f); }
+                else if (g.Goal != null && g.GoalTurn == turn) { if (g.Goal != goal) text.Say(goal = g.Goal); if (g.GoalIcon != icon) Kit.Show(picture, icon = g.GoalIcon); }
+                else if (hold) { goal = null; this.Show(false); } else { leave = 0; met = false; needle.Show(false); }
+            }
+            if (leave >= 0)
+            {
+                leave += dt; float k = met ? Mathf.Clamp01((leave - .7f) / .4f) : Mathf.Clamp01(leave / .28f); if (met && !calm) { this.Turn(k * k * 26); this.Move(-k * 40, k * k * 120); } else if (!calm) { this.Move(-Ease.InCubic(k) * (width + 60), 0); this.Turn(k * -3); } style.opacity = met || calm ? 1 - k : Mathf.Clamp01((1 - k) * 3); if (k < 1) return; leave = -1; goal = null; this.Show(false);
+            }
+            if (goal == null) { if (hold || g.Goal == null || g.GoalTurn == turn || g.GoalTurn == g.GoalMet) return; Enter(g); }
             if (open < 1) { open = Mathf.Min(1, open + dt / .5f); style.opacity = Mathf.Clamp01(open * 3); this.Move(calm ? 0 : (Ease.OutBack(open, 1.1f) - 1) * (width + 40), 0); this.Turn(calm ? 0 : (1 - Ease.OutBack(open)) * -5); } else if (sewn < 1) { sewn = Mathf.Min(1, sewn + dt / .85f); seam.Redo(); if (sewn >= 1) picture.Bounce(.3f); } bool sewing = open >= 1 && sewn < 1 && !calm; if (needle.Shown() != sewing) needle.Show(sewing); if (sewing) { needle.Move(tip.x, tip.y - 8 + Mathf.Sin(sewn * 90) * 3); needle.Turn(tipTurn + Mathf.Sin(sewn * 90) * 14); }
             if (g.GoalPart != part) { bool had = part >= 0; part = g.GoalPart; bar.Show(part >= 0); fill.style.width = Length.Percent(Mathf.Clamp01(part) * 100); if (!had) return; }
         }
@@ -382,7 +397,7 @@ namespace HotMitts
         {
             if (this.Shown() != n.On) this.Show(n.On); if (!n.On) return; t += dt; title.Say(n.Title); part = Mathf.Clamp01(n.Left / Mathf.Max(1, n.Length)); if (Mathf.Abs(part - drawn) > .012f) { drawn = part; wax.Redo(); } int s = Mathf.Max(0, Mathf.CeilToInt(n.Left)); if (s != secs) { secs = s; time.Say(More.Clock(s)); }
             bool hurry = s <= 60 && !n.Fed; time.style.color = hurry ? More.Hex("ff7a6b") : Kit.Honey; float beat = hurry ? Mathf.Max(0, Mathf.Sin(t * (s <= 10 ? 12 : 6.3f))) : 0; this.Zoom(1 + beat * (calm ? .015f : .05f)); float y = 88 - 12 - (High - 34) * part; flame.Move(0, y - 34 + 1); flame.style.scale = new Scale(new Vector3(1 + .08f * Mathf.Sin(t * 13), 1 + .12f * Mathf.Sin(t * 9 + Mathf.Sin(t * 4)), 1)); glow.Move(0, y - 10); glow.style.opacity = .55f + .1f * Mathf.Sin(t * 7) + beat * .3f;
-            wants.Show(!n.Fed && n.Need > 0); fed.Show(n.Fed); if (n.Fed || n.Need <= 0) return; if (n.Wants != kind) { kind = n.Wants; Kit.Show(coin, kind == Coin.Seed ? "seed" : kind == Coin.Button ? "button" : "spool"); } int have = g.Purse(n.Wants); if (have == had && n.Need == of) return; had = have; of = n.Need; need.Say(Mathf.Min(have, 9999) + " of " + n.Need); need.style.color = have >= n.Need ? Kit.Mint : Color.white;
+            wants.Show(!n.Fed && n.Need > 0); fed.Show(n.Fed); if (n.Fed || n.Need <= 0) return; if (n.Wants != kind) { kind = n.Wants; Kit.Show(coin, kind == Coin.Seed ? "seed" : kind == Coin.Button ? "button" : "spool"); } int have = g.Purse(n.Wants); if (have == had && n.Need == of) return; had = have; of = n.Need; need.Say(Mathf.Min(have, n.Need) + " of " + n.Need); need.style.color = have >= n.Need ? Kit.Mint : Color.white;
         }
     }
 
@@ -391,7 +406,7 @@ namespace HotMitts
     /// <summary>The place below the ribbon for big moments, one after the other: banners that unroll, and cards for found keepsakes.</summary>
     public class Moments : VisualElement
     {
-        readonly Queue<(string title, string text, K? keep, int n)> waiting = new Queue<(string, string, K?, int)>(); readonly VisualElement banner = Kit.Box(), clip = Kit.Box(), words = Kit.Centre(), rollA, rollB, card = Kit.Box(), face = Kit.Box(), burst; readonly Fat title = new Fat(48, Color.white, More.Hex("7a1f3a")), called = new Fat(40, Color.white); public bool On => t >= 0; public bool Waits => waiting.Count > 0; readonly Label text = Kit.Text("", 27, Kit.Cream), kind = Kit.Text("", 21, Kit.Honey, true), does = Kit.Text("", 23, Kit.Cream); readonly Drawing cloth;
+        readonly List<(string title, string text, K? keep, int n)> waiting = new List<(string, string, K?, int)>(); readonly VisualElement banner = Kit.Box(), clip = Kit.Box(), words = Kit.Centre(), rollA, rollB, card = Kit.Box(), face = Kit.Box(), burst; readonly Fat title = new Fat(48, Color.white, More.Hex("7a1f3a")), called = new Fat(40, Color.white); public bool On => t >= 0; public bool Waits => waiting.Count > 0; readonly Label text = Kit.Text("", 27, Kit.Cream), kind = Kit.Text("", 21, Kit.Honey, true), does = Kit.Text("", 23, Kit.Cream); readonly Drawing cloth;
         float t = -1, hold, wide, time; bool isCard; public float Top = 118; const float Tall = 118, CardW = 590, CardH = 196;
 
         public Moments()
@@ -403,7 +418,7 @@ namespace HotMitts
             card.Size(CardW, CardH); card.With(burst.At(115 - 310, CardH / 2 - 310), strings, new Drawing((p, r) => { Trim.Slab(p, r, 30, 8, More.Hex("6a44a0"), More.Hex("40286a")); Kit.Stitch(p, new Rect(9, 9, r.width - 18, r.height - 18), 22, Trim.Alpha(Kit.Honey, .85f), 2.4f); }).Fill(), pins, halo.At(0, CardH / 2 - 115), face.At(34, CardH / 2 - 84).Size(162, 162), Kit.Column(kind, Left(called.Gap(0, 1, 0, 6)), does.Wrap(330)).At(214, 32)); card.style.transformOrigin = new TransformOrigin(Length.Percent(50), -300); Add(card.At(0, 0)); card.Show(false);
         }
         static VisualElement Left(VisualElement e) { e.style.alignSelf = Align.FlexStart; return e; }
-        public void Clear_() { waiting.Clear(); t = -1; banner.Show(false); card.Show(false); } public void Banner(string title, string text) => waiting.Enqueue((title ?? "", text ?? "", null, 0)); public void Keepsake(K id, int n) => waiting.Enqueue((null, null, id, n));
+        public void Clear_() { waiting.Clear(); t = -1; banner.Show(false); card.Show(false); } public void Banner(string title, string text, bool first) => waiting.Insert(first ? 0 : waiting.Count, (title ?? "", text ?? "", null, 0)); public void Keepsake(K id, int n) => waiting.Add((null, null, id, n));
 
         void Band(Painter2D p, Rect r)
         {
@@ -420,7 +435,7 @@ namespace HotMitts
         }
         void Open(float W)
         {
-            var (a, b, keep, n) = waiting.Dequeue(); t = 0; isCard = keep != null; if (isCard) { var k = Keepsakes.All[(int)keep.Value]; Kit.Show(face, Kit.HasIcon("k_" + k.Model) ? "k_" + k.Model : "keepsake"); kind.Say($"Keepsake {n} of {Keepsakes.All.Length}"); called.Say(k.Name); called.style.fontSize = k.Name.Length > 14 ? 34 : 40; does.Say(k.Told); hold = 4.5f; card.Show(true); return; }
+            var (a, b, keep, n) = waiting[0]; waiting.RemoveAt(0); t = 0; isCard = keep != null; if (isCard) { var k = Keepsakes.All[(int)keep.Value]; Kit.Show(face, Kit.HasIcon("k_" + k.Model) ? "k_" + k.Model : "keepsake"); kind.Say($"Keepsake {n} of {Keepsakes.All.Length}"); called.Say(k.Name); called.style.fontSize = k.Name.Length > 14 ? 34 : 40; does.Say(k.Told); hold = 4.5f; card.Show(true); return; }
             title.Say(a); text.Say(b); text.Show(b.Length > 0); float Long(Label l) => l.MeasureTextSize(l.text, 0, MeasureMode.Undefined, 0, MeasureMode.Undefined).x; wide = Mathf.Clamp(Mathf.Max(Long(title.Front), b.Length > 0 ? Long(text) : 0) + 130, 460, W - 160); cloth.Size(wide, Tall); words.Size(wide, Tall - 8); clip.Size(wide, Tall); hold = waiting.Count > 1 ? 1.6f : 3.2f; banner.Show(true); App.Me.Sound.Play("quilt_open", .35f, 1.15f);
         }
         void Unroll(float W, bool calm)

@@ -89,6 +89,10 @@ public static class DevEye
     /// <summary>Where Coalby stands on top of the Sunstalk, as seen from the camera: 90 is right of the bud, 180 in front of it.</summary>
     public static string Crown() { var d = (V.Hero.Feet - GameObject.Find("stalk top").transform.position).Flat(); return $"{d.magnitude:0.00} m from the stem, at {Mathf.DeltaAngle(0, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg - V.Eye.Yaw):0} to a view of {V.Eye.Yaw:0}, {V.Hero.Feet.y - V.Village.Stalk.TopAt.y:0.00} m above it"; }
 
+    /// <summary>Coalby so many metres from a geyser (0 to 5), which blows as if the clockwork had done it; byHand: as if he had knocked on the lid.</summary>
+    public static string Blow(int i, string far, string side, string pitch, int byHand) { var g = V.Finds.Geysers[i]; var d = Quaternion.Euler(0, F(side), 0) * -g.At.Flat().normalized; var p = g.At + d * F(far); At(p.x.ToString(CultureInfo.InvariantCulture), p.z.ToString(CultureInfo.InvariantCulture), (Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg).ToString(CultureInfo.InvariantCulture), pitch); g.Opened = true; g.Wait = 0; V.Eye.Rest = 0; if (byHand != 0) g.Use(); else g.Blow(); return Say(); }
+    /// <summary>Coalby beside the trunk of the n-th prop whose name starts like this, looking past it.</summary>
+    public static string Under(string model, int n, string far, string yaw, string pitch) { var q = Plan.Props.Where(o => o.Model.StartsWith(model) && o.At.magnitude < 95).OrderBy(o => o.At.magnitude).ElementAt(n); var p = q.At + (Quaternion.Euler(0, F(yaw), 0) * Vector3.back * F(far)).XZ(); return $"{q.Model} {q.At} " + At(p.x.ToString(CultureInfo.InvariantCulture), p.y.ToString(CultureInfo.InvariantCulture), yaw, pitch); }
     /// <summary>Coalby high up in the air beside the Sunstalk or over a spot.</summary>
     public static string Drop(string x, string y, string z, string yaw, string pitch) { var p = new Vector3(F(x), Ground.At(F(x), F(z)) + F(y), F(z)); V.Hero.Put(p, F(yaw)); V.Eye.Want = 7.4f; V.Eye.Snap(V.Hero.Chest + Vector3.up * .95f, F(yaw), F(pitch)); return Say(); }
 

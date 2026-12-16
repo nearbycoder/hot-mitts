@@ -89,12 +89,13 @@ def sun():
     rim = [(math.sin(math.radians(a)), DEEP * math.cos(math.radians(a))) for a in (0, 16, 31, 45, 58, 70, 81, 90)]
     pancake = lathe([(0, -DEEP * .7), (.80, -DEEP * .42)] + [(r, z) for r, z in reversed(rim)], "sun", 1, seg=42).round().turn(x=90)
     face.add(tint(pancake, lambda p, c: skin(p.x, p.z)))
-    for s in (1, -1):
+    for s, side in ((1, "l"), (-1, "r")):
         # rosy cheeks, soft at the edge
         cx, cz, r = s * .60, -.17, .185
         cheek = tint(lathe([(r, 0), (r * .72, .012), (r * .4, .02), (0, .022)], "sun", 1, seg=16).scale(1, .82, 1).turn(x=90), lambda p, c: mix("#ff7458", skin(cx + p.x, cz + p.z), ramp([(0, "black"), (.45, "#202020"), (1, "white")], math.hypot(p.x, p.z / .82) / r)[0]))
         face.add(cheek.bend(lambda v: Vector((0, v.y - .004, 0)) + front(cx + v.x, cz + v.z)))
-        face.add(tube([front(s * x, z, .012) for x, z in ((.17, .475), (.27, .535), (.40, .535), (.50, .475))], [.018, .034, .034, .018], "#e8822a", 1, seg=5, smooth_path=1))
+        at = front(s * .335, .515, .012)                        # the brows are parts of their own: raised in the middle they make him look sleepy and kind
+        m.node("brow_" + side, at=at).add(tube([front(s * x, z, .012) - at for x, z in ((.17, .475), (.27, .535), (.40, .535), (.50, .475))], [.018, .034, .034, .018], "#e8822a", 1, seg=5, smooth_path=1))
     nose = ball(.092, "#ff9d33", 1, 2).scale(1.12, .9, .95).move(*front(0, -.07, .035))
     face.add(tint(nose, lambda p, c: ramp([(-.16, "#f0701c"), (-.06, "#ff9430"), (.02, "#ffbe55")], p.z)))
     # ---- eyes: big, and looking slightly down, because that is where the valley is
@@ -124,6 +125,11 @@ def sun():
             l.add(tube([a, a + Vector((dx * .5, -.012, dz * .65)), a + Vector((dx * 1.15, -.016, dz))], [.017, .014, .004], LINE, 1, seg=4))
         # a fold near the top makes them heavy
         l.add(tube([on(lw * q, mid + lh * (.50 - .22 * q * q), .0) for q in (-.72, -.4, 0, .4, .72)], [.004, .010, .012, .010, .004], "#ee8424", 1, seg=4))
+    # ---- the lower lids: a cheek that smiles pushes them up from below
+    for s, n in ((1, "under_l"), (-1, "under_r")):
+        u, mid = m.node(n, at=front(s * ex, ez) + Vector((0, .01, -eh - .02))), eh + .02
+        dome = lathe([(1, -.25), (1, 0), (.90, .44), (.66, .75), (.35, .94), (0, 1)], "sun", 1, seg=22).round().turn(x=90).scale(lw, ld, lh).move(0, 0, mid)
+        u.add(tint(dome, lambda p, c: ramp([(-1, "#ffc449"), (.1, "#ffbe45"), (.7, "#ffab38"), (1, "#f58a26")], (p.z - mid) / lh)))
     # ---- mouth one: snoring
     o = m.node("mouth_sleep", at=front(.0, -.40))
     o.add(tube([(math.cos(a) * .082, -.016 + abs(math.cos(a)) * .006, math.sin(a) * .068) for a in [2 * math.pi * k / 16 for k in range(16)]], .022, "#e8702a", 1, seg=5, closed=True))
@@ -132,6 +138,14 @@ def sun():
     soap = lathe([(math.cos(math.radians(a)) * .125, math.sin(math.radians(a)) * .125) for a in (-25, 5, 30, 55, 76)] + [(0, .125)], "#bfe9ff", .85, seg=18).round().turn(x=90).move(.075, -.06, -.085)
     b.add(tint(soap, lambda p, c: ramp([(-.22, "#7cc4f2"), (-.08, "#bfe9ff"), (.04, "#f4fcff")], p.z + (p.x - .075) * .35)))
     b.add(lathe([(.030, 0), (0, .010)], "white", 1, seg=10).turn(x=90).scale(1.2, 1, .8).turn(y=-35, x=-28, z=-24).move(.038, -.152, -.025))
+    # ---- mouth in between: half asleep and content
+    d = m.node("mouth_doze", at=front(0, -.37))
+    d0 = front(0, -.37)
+    on_face = lambda x, z, out=.014: front(x, z - .37, out) - d0
+    d.add(tube([on_face(x, .085 * (x / .19) ** 2 - .03) for x in (-.19, -.14, -.07, 0, .07, .14, .19)], [.015, .022, .026, .027, .026, .022, .015], LINE, 1, seg=6, smooth_path=1))
+    for s in (1, -1):
+        d.add(tube([on_face(s * x, z) for x, z in ((.168, .098), (.212, .062), (.222, .012))], [.008, .019, .008], "#e0661f", 1, seg=5, smooth_path=2))
+    d.add(tube([on_face(x, -.085 + .25 * x * x) for x in (-.06, 0, .06)], [.006, .014, .006], "#ee8424", 1, seg=5, smooth_path=1))
     # ---- mouth two: awake and happy
     g = m.node("mouth_smile", at=front(0, -.34))
     c0 = front(0, -.34)

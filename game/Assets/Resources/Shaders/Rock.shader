@@ -26,7 +26,7 @@ Shader "Mitts/Rock"
                 float3 c = i.c.rgb * lerp(.80 + .22 * big.a + .20 * fine.r + .34 * (bed - .5), 1, tree * .8);
                 // grass on the shoulders, once the meadows below are green
                 float lawn = smoothstep(.60, .74, n.y + (fine.r - .5) * .22) * (1 - tree) * smoothstep(.30, .52, m.bloom + (fine.a - .5) * .3); c = lerp(c, lerp(float3(.11, .25, .045), float3(.27, .41, .07), big.r * .8 + fine.r * .4), lawn);
-                float snow = smoothstep(.50, .62, n.y * lerp(.86, 1.12, tree) + (fine.r - .5) * .34 + (big.a - .5) * .12 - m.thaw * lerp(1.15, .95, tree)); c = lerp(c, float3(.84, .90, 1), snow);
+                float snow = smoothstep(.50, .62, n.y * lerp(.86, 1.12, tree) + (fine.r - .5) * .34 + (big.a - .5) * .12 - m.thaw * lerp(1.15, .95, tree)); c = lerp(c, SnowWhite(), snow);
                 float shade; float3 sun = SunLight(p, n, .30, shade); sun = lerp(sun, dot(sun, float3(.3, .59, .11)) * float3(.86, .98, 1.18), .5 * (1 - tree) * (1 - lawn));     // stone stays bluish in warm light, like the mountains behind it
                 float3 v = normalize(_WorldSpaceCameraPos - p);
                 c *= SkyLight(n) + sun + HeatLight(p, n, .45); c += pow(1 - saturate(dot(n, v)), 3.5) * _SkyUp.rgb * .16;

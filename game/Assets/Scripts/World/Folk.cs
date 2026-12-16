@@ -173,7 +173,7 @@ namespace HotMitts
         /// <summary>Number k of n comes to the ring around the hearth, or everybody goes back to where they were.</summary>
         public void Dance(int k, int n, bool on)
         {
-            if (doing == Doing.Ice) return; push = Vector3.zero; told = true; Part(); waveT = 9; if (!on) { var q = Want(); place = new Place { At = pos }; Leave(q); return; } ringAt = k; float a = 360f / n * k; var to = Wild.RingAt(a); place = new Place { At = to, Yaw = a + 180 }; t = 0; speed = 0; from = pos; float d = (to - pos).Flat().magnitude;
+            if (doing == Doing.Ice) return; push = Vector3.zero; told = true; Part(); waveT = 9; if (!on) { var q = Want(); place = new Place { At = pos }; Leave(q); return; } ringAt = k; float a = Wild.PlaceOf(k); var to = Wild.RingAt(a); place = new Place { At = to, Yaw = a + 180 }; t = 0; speed = 0; from = pos; float d = (to - pos).Flat().magnitude;
             if (d < 14 && Clear(pos, to)) { doing = Doing.Walk; return; } if (d > 40) from = to.normalized * 34 + new Vector3(0, Ground.At(to.normalized.x * 34, to.normalized.z * 34) + 7, 0); flyLen = 2.4f + (from - to).magnitude / 15 + k * .07f; flyHigh = 7; doing = Doing.Fly;
         }
 
@@ -183,7 +183,7 @@ namespace HotMitts
         void Ring(float dt)
         {
             float up = 0; if (trip < Trip) { trip += dt; float k = Mathf.Clamp01(trip / Trip); up = (2.9f + ringAt % 3 * .8f) * Ease.Smooth(.04f, .42f, k) * (1 - Ease.Smooth(.60f, .98f, k)); Hang(Ease.OutBack(Mathf.Clamp01(trip * 3)) * (1 - Ease.Smooth(.97f, 1, k)), trip); if (k >= 1) seed.Go.SetActive(false); }
-            float b = Wild.Beat; int part = (int)(b / 8) % 4; float a = 360f / Mathf.Max(1, Wild.Dancers) * ringAt + Wild.RingTurn; pos = Vector3.Lerp(pos, Wild.RingAt(a) + Vector3.up * up, Ease.Towards(14, dt)); float look = a + 180; if (part == 1) look = a + 90; else if (part == 3) look += 360 * Ease.InOut(Mathf.Clamp01(b % 8 / 4)) * (ringAt % 2 == 0 ? 1 : -1); Turn(look, 16, dt); Room(V.Hero.Feet, (V.Hero.Feet - pos).magnitude, dt); wheel += dt * (part == 1 ? 420 : 60); int beat = (int)b; if (beat != beatSeen) { beatSeen = beat; if (beat % 8 == ringAt % 8 && Near(40)) Wild.Note(pos + Vector3.up * 1.7f); }
+            float b = Wild.Beat; int part = (int)(b / 8) % 4; float a = Wild.PlaceOf(ringAt) + Wild.RingTurn; pos = Vector3.Lerp(pos, Wild.RingAt(a) + Vector3.up * up, Ease.Towards(14, dt)); float look = a + 180; if (part == 1) look = a + 90; else if (part == 3) look += 360 * Ease.InOut(Mathf.Clamp01(b % 8 / 4)) * (ringAt % 2 == 0 ? 1 : -1); Turn(look, 16, dt); Room(V.Hero.Feet, (V.Hero.Feet - pos).magnitude, dt); wheel += dt * (part == 1 ? 420 : 60); int beat = (int)b; if (beat != beatSeen) { beatSeen = beat; if (beat % 8 == ringAt % 8 && Near(40)) Wild.Note(pos + Vector3.up * 1.7f); }
         }
 
         Pose Dancing(Pose o)
