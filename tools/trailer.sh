@@ -38,10 +38,10 @@ printf "file 'picture.mp4'\nfile 'zz.mp4'\n" > $work/all.txt; ffmpeg -y -v error
 m=game/Assets/Resources/Audio/Music; total=$(ffprobe -v error -show_entries format=duration -of csv=p=0 $work/whole.mp4); in_() { echo "volume='min(1\,max(0\,(t-$1*$bar)/1.2))':eval=frame"; }
 ffmpeg -y -v error -i $work/whole.mp4 -i $m/valley_0_frost.ogg -i $m/valley_1_ember.ogg -i $m/valley_2_drizzle.ogg -i $m/valley_3_bloom.ogg -i $m/valley_4_sun.ogg -i $m/valley_5_summer.ogg -filter_complex "[2:a]$(in_ 2)[a];[3:a]$(in_ 4)[b];[4:a]$(in_ 6)[c];[5:a]$(in_ 9)[d];[6:a]$(in_ 13)[e];[1:a][a][b][c][d][e]amix=inputs=6:normalize=0,loudnorm=I=-15:TP=-1.5:LRA=11,afade=t=out:st=$(awk "BEGIN{print $total-1.6}"):d=1.6[s]" -map 0:v -map "[s]" -t "$total" -c:v libx264 -crf 26 -preset slow -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 160k web/pictures/trailer.mp4
 
-# the loop behind the title: no words, no sound, small
-: > $work/loop.txt; for s in "punch 0.1 3.2" "boom 0.1 2.6" "flop 0.1 2.2" "glide 0.4 4" "crew 1.5 3.8"; do read -r a b c <<< "$s"; ffmpeg -y -v error -ss "$b" -t "$c" -i $film/$a.mp4 -vf "scale=1280:-2,fps=30,format=yuv420p" -an -c:v libx264 -crf 14 -preset fast $work/loop-$a.mp4; echo "file 'loop-$a.mp4'" >> $work/loop.txt; done
+# the loop behind the title: no words, no sound, small, and mirrored, so that Coalby stands beside the logo and not behind it
+: > $work/loop.txt; for s in "punch 0.1 3.2" "boom 0.1 2.6" "flop 0.1 2.2" "glide 0.4 4" "crew 1.5 3.8"; do read -r a b c <<< "$s"; ffmpeg -y -v error -ss "$b" -t "$c" -i $film/$a.mp4 -vf "scale=1280:-2,hflip,fps=30,format=yuv420p" -an -c:v libx264 -crf 14 -preset fast $work/loop-$a.mp4; echo "file 'loop-$a.mp4'" >> $work/loop.txt; done
 ffmpeg -y -v error -f concat -safe 0 -i $work/loop.txt -c copy $work/loop.mp4
 ffmpeg -y -v error -i $work/loop.mp4 -c:v libx264 -crf 30 -preset veryslow -pix_fmt yuv420p -movflags +faststart web/pictures/hero.mp4
 ffmpeg -y -v error -i $work/loop.mp4 -c:v libvpx-vp9 -crf 43 -b:v 0 -row-mt 1 -deadline good -cpu-used 2 web/pictures/hero.webm
-ffmpeg -y -v error -ss 0.1 -i $work/loop.mp4 -frames:v 1 $work/hero.png; magick $work/hero.png -quality 82 web/pictures/hero.webp
+ffmpeg -y -v error -ss 0.75 -i $work/loop.mp4 -frames:v 1 $work/hero.png; magick $work/hero.png -quality 82 web/pictures/hero.webp
 ls -la web/pictures/{trailer.mp4,hero.*} | awk '{print $5, $9}'

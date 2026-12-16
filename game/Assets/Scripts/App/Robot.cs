@@ -44,7 +44,7 @@ namespace HotMitts
             if (!v || !v.Ready || !v.Playing || v.Paused) return; float dt = Mathf.Min(Time.deltaTime, .05f); if (dt <= 0) return;
             skipBits -= dt; logWait -= dt; if (logWait < 0) { logWait = 15; Line(); } spent.TryGetValue(Doing, out var q); spent[Doing] = q + dt;
             Controls.TouchMove = default; Controls.TouchPunch = Controls.TouchRun = false; for (int i = 0; i < Controls.TouchHeld.Length; i++) Controls.TouchHeld[i] = false; skipT -= dt; if (skipT < 0) { skipT = 200; skip.Clear(); }
-            if (v.UI.Busy && !v.UI.Table.Open) { if (v.UI.Quilt.Open) v.UI.Quilt.Close(); return; } if (H.Frozen || H.Riding) { Doing = "frozen or riding"; return; } if (pause > 0) { pause -= dt; if (pause <= 0 && solving != null) { solving.Thaw(); Note("free " + Neighbour.All[solving.Index].name); solving = null; } return; }
+            if (v.UI.Busy && !v.UI.Table.Open) { if (v.UI.Quilt.Open) v.UI.Quilt.Close(); return; } if (H.Frozen || H.Riding) { Doing = "frozen or riding"; return; } if (pause > 0) { pause -= dt; if (solving != null) H.Warmth += v.ColdNow * dt; /* a puzzle keeps the cold away */ if (pause <= 0 && solving != null) { solving.Thaw(); Note("free " + Neighbour.All[solving.Index].name); solving = null; } return; }
             if (Shop()) return; Choose(); if (hasGoal) Walk(goal, dt); Tricks();
         }
 
@@ -88,7 +88,7 @@ namespace HotMitts
             // finds that lie open
             foreach (var t in v.Things)
             {
-                float d = (t.At - me).magnitude, trip = ((t.At - me).magnitude + t.At.Flat().magnitude) / G.RunSpeed * 1.2f + 8; if (trip > H.Warmth || d > (t is Neighbour ? 45 : 24) || G.S.seconds < 240 || s.chips > G.BasketRoom * .6f && !H.Home) continue; bool open = t is Hamper h && !h.Done && v.Ice.Near(t.At, 2.6f).Count < 3 || t is Keepsake k && !k.Done && v.Ice.Near(t.At, 1.8f).Count < 4 || t is Neighbour n && !n.Free && !n.Buried && WantSpool || t is Geyser g && !g.Opened && WantGeyser() && v.Ice.Near(t.At, 2).Count < 5 || t is Geyser g2 && g2.Opened && g2.Wait <= 0 && !G.Has(P.Clockwork) && d < 45 && v.Ice.Closest(t.At, 18) >= 0; if (!open || skip.Contains(v.Things.IndexOf(t))) continue;
+                float d = (t.At - me).magnitude, trip = (((t.At - me).magnitude + t.At.Flat().magnitude) / G.RunSpeed * 1.2f + 8) * Mathf.Max(1, v.ColdNow) * (G.S.mode == Mode.LongNight ? 1.4f : 1); if (trip > H.Warmth || d > (t is Neighbour ? 45 : 24) || G.S.seconds < 240 || s.chips > G.BasketRoom * .6f && !H.Home) continue; bool open = t is Hamper h && !h.Done && v.Ice.Near(t.At, 2.6f).Count < 3 || t is Keepsake k && !k.Done && v.Ice.Near(t.At, 1.8f).Count < 4 || t is Neighbour n && !n.Free && !n.Buried && WantSpool || t is Geyser g && !g.Opened && WantGeyser() && v.Ice.Near(t.At, 2).Count < 5 || t is Geyser g2 && g2.Opened && g2.Wait <= 0 && !G.Has(P.Clockwork) && d < 45 && v.Ice.Closest(t.At, 18) >= 0; if (!open || skip.Contains(v.Things.IndexOf(t))) continue;
                 if (t != thing) { thing = t; thingT = 0; } thingT += Time.deltaTime; if (thingT > 5 + d / G.RunSpeed * 2.5f + (t is Hamper ? 2 : 0)) { skip.Add(v.Things.IndexOf(t)); thing = null; continue; }
                 To("to a " + t.GetType().Name, t.At); if (d < t.Reach * .9f) { if (t is Neighbour who) { solving = who; pause = 22; Doing = "solving a puzzle"; } else { t.Use(); pause = .35f; } } return;
             }
