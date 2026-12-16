@@ -13,6 +13,7 @@ float4 _MeltRect;       // min x, min z, 1 / size, size of a texel
 float4 _Season;         // thaw 0..1, seconds, falling snow 0..1, wet 0..1
 float4 _SkyUp, _SkySide, _SkyDown;      // light from above, from the sides, from the ground
 float4 _FogNear, _FogSun, _FogParams;   // colour away from the sun, colour towards it, (density, height falloff, start, most)
+float4 _FogFar;         // colour of far land seen from above, and how much of it
 float4 _Heat[HEATS], _HeatColor[HEATS]; // position and reach, colour
 float4 _Hero;           // where Coalby is; w: how strongly things in front of him dissolve
 float4 _Wind;           // direction xz, strength, gust
@@ -21,10 +22,11 @@ float4 _SunAt;          // the way to the Sun himself: the glow in the sky and i
 
 struct Melt { float thaw, trail, bloom, path; };
 
+// Beyond the edge of the map the valley is mirrored up the slope: hills above frozen ice stay white, hills above a meadow turn green, and the snow keeps to the tops
 Melt MeltAt(float2 xz)
 {
-    float4 m = SAMPLE_TEXTURE2D_LOD(_MeltMap, sampler_MeltMap, (xz - _MeltRect.xy) * _MeltRect.z, 0);
-    Melt o; o.thaw = m.r; o.trail = m.g; o.bloom = m.b; o.path = m.a; return o;
+    float r = length(xz), far = step(124, r), up = smoothstep(134, 176, r); xz += float2(xz.y, -xz.x) * (far * (r - 124) * (158 - r) * .00011); float4 m = SAMPLE_TEXTURE2D_LOD(_MeltMap, sampler_MeltMap, (xz * lerp(1, 15376 / max(r * r, 1), far) - _MeltRect.xy) * _MeltRect.z, 0);
+    Melt o; o.thaw = m.r * (1 - up * .62); o.trail = m.g * (1 - far); o.bloom = m.b * (1 - up * .35); o.path = m.a * (1 - smoothstep(168, 176, r)); return o;
 }
 
 float4 Noise(float2 uv) { return SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, uv); }
@@ -67,9 +69,10 @@ float3 Fogged(float3 c, float3 p)
 {
     float3 v = p - _WorldSpaceCameraPos; float dist = length(v); float3 dir = v / max(dist, .001);
     float h = saturate(exp(-max(p.y, 0) * _FogParams.y));
-    float f = (1 - exp(-max(0, dist - _FogParams.z) * _FogParams.x * lerp(.45, 1, h))) * lerp(_FogParams.w, 1, saturate((dist - 90) * .012));
+    float f = (1 - exp(-max(0, dist - _FogParams.z) * _FogParams.x * lerp(.45, 1, h) - max(0, dist - 190) * max(0, _FogFar.a - .5) * .010)) * lerp(_FogParams.w, 1, saturate((dist - 90) * .012));
     float s = saturate(dot(dir, _SunAt.xyz)); s = s * s * s;
-    return Dawned(lerp(c, lerp(lerp(_FogNear.rgb, _FogSun.rgb, s), SkyBase(dir), saturate((dist - 45) * .011)), f), p);
+    float3 far = lerp(SkyBase(dir), _FogFar.rgb, _FogFar.a * smoothstep(.04 + _FogFar.a * .26, -.10, dir.y));     // seen from above, the land and the feet of the mountains fade to blue, not to the warm edge of the sky
+    return Dawned(lerp(c, lerp(lerp(_FogNear.rgb, _FogSun.rgb, s), far, saturate((dist - 45) * .011)), f), p);
 }
 
 // Sun light with a soft toy-like ramp

@@ -45,10 +45,17 @@ namespace HotMitts
         static readonly string[] Layers = { "valley_0_frost", "valley_1_ember", "valley_2_drizzle", "valley_3_bloom", "valley_4_sun", "valley_5_summer" }; static readonly float[] From = { -1, .10f, .30f, .50f, .72f, .93f };
         readonly Dictionary<string, AudioSource> all = new Dictionary<string, AudioSource>(); readonly Dictionary<string, float> target = new Dictionary<string, float>(); public float Volume = .8f, Duck = 1; float duck = 1; string mode = ""; bool started; float sting;
 
+        // A browser keeps music unpacked, 20 to 40 MB for a layer. So there a layer is fetched shortly before it is first heard, and a piece that has faded out is dropped.
+        static bool Thrifty => Application.platform == RuntimePlatform.WebGLPlayer; static bool Due(int i, float thaw) => !Thrifty || thaw > From[i] - .03f;
+        /// <summary>Lets a layer fall in with the first one. A browser starts it some time later in the frame, so it is put in step in the next one, before anybody can hear it.</summary>
+        void Join(string name) { AudioSource a = Get(name), first = Get(Layers[0]); if (late || !a || a.isPlaying || !first || !first.isPlaying) return; if (a.clip.loadState != AudioDataLoadState.Loaded) { Warm(name); return; } a.volume = 0; a.Play(); late = a; tries = 8; since = Time.frameCount; }
+        void InStep() { if (Time.frameCount == since) return; since = Time.frameCount; var first = Get(Layers[0]); if (!late.isPlaying || Mathf.Abs(late.timeSamples - first.timeSamples) < 200 || tries-- <= 0) late = null; else late.timeSamples = first.timeSamples; }
+        AudioSource late; int since, tries;
+
         AudioSource Get(string name) { if (all.TryGetValue(name, out var a)) return a; var c = Resources.Load<AudioClip>("Audio/Music/" + name); if (!c) { all[name] = null; return null; } a = gameObject.AddComponent<AudioSource>(); a.clip = c; a.loop = true; a.playOnAwake = false; a.volume = 0; a.priority = 0; return all[name] = a; }
         public void Set(string next, float thaw = 0, float danger = 0)
         {
-            target.Clear(); if (next == "valley") { if (mode != "valley" && mode != "puzzle") started = false; for (int i = 0; i < Layers.Length; i++) target[Layers[i]] = Ease.Smooth(From[i], From[i] + .06f, thaw); if (!started) Start_(Layers); }
+            target.Clear(); if (next == "valley") { if (mode != "valley" && mode != "puzzle") started = false; for (int i = 0; i < Layers.Length; i++) { target[Layers[i]] = Ease.Smooth(From[i], From[i] + .06f, thaw); if (started && Thrifty && Due(i, thaw)) Join(Layers[i]); } if (!started) { for (int i = 0; i < Layers.Length; i++) if (all.TryGetValue(Layers[i], out var l) && l) { l.Stop(); if (!Due(i, thaw)) l.clip.UnloadAudioData(); } Start_(System.Array.FindAll(Layers, n => Due(System.Array.IndexOf(Layers, n), thaw))); } }
             else if (next == "night") { var n = new[] { "night_0", "night_1" }; target[n[0]] = 1; target[n[1]] = danger; if (mode != "night") Start_(n); } else if (next == "puzzle") { target["puzzle"] = 1; for (int i = 0; i < Layers.Length; i++) target[Layers[i]] = 0; if (mode != "puzzle") Start_(new[] { "puzzle" }); } else if (next != "") { target[next] = 1; if (mode != next) { var a = Get(next); if (a) { a.loop = next != "ending"; Start_(new[] { next }); } } } mode = next;
         }
         /// <summary>The second a piece is at, and how to move it somewhere else.</summary>
@@ -67,6 +74,6 @@ namespace HotMitts
         /// <summary>Unpacks a piece that will be needed soon.</summary>
         public void Warm(string name) { var a = Get(name); if (a && a.clip.loadState == AudioDataLoadState.Unloaded) a.clip.LoadAudioData(); }
         public void Sting(string name) { var a = Get(name); if (!a) return; a.loop = false; a.volume = Volume; Start_(new[] { name }); sting = Mathf.Max(2, a.clip.length * .8f); target[name] = 1; }
-        public void Tick(float dt) { if (soon.Count > 0) Begin(); sting -= dt; duck = Mathf.MoveTowards(duck, Duck * (sting > 0 ? .25f : 1), dt * 1.5f); foreach (var k in all) { if (!k.Value) continue; bool st = k.Key.StartsWith("stinger"); float w = st ? Volume : (target.TryGetValue(k.Key, out var t) ? t : 0) * Volume * duck; k.Value.volume = Mathf.MoveTowards(k.Value.volume, w, dt * (w < k.Value.volume ? .6f : .4f)); } }
+        public void Tick(float dt) { if (soon.Count > 0) Begin(); if (late) InStep(); sting -= dt; duck = Mathf.MoveTowards(duck, Duck * (sting > 0 ? .25f : 1), dt * 1.5f); foreach (var k in all) { if (!k.Value) continue; bool st = k.Key.StartsWith("stinger"); float w = st ? Volume : (target.TryGetValue(k.Key, out var t) ? t : 0) * Volume * duck; k.Value.volume = Mathf.MoveTowards(k.Value.volume, w, dt * (w < k.Value.volume ? .6f : .4f)); if (Thrifty && !st && mode != "puzzle" && k.Value.volume <= 0 && k.Value.isPlaying && !target.ContainsKey(k.Key)) { k.Value.Stop(); k.Value.clip.UnloadAudioData(); } } }
     }
 }

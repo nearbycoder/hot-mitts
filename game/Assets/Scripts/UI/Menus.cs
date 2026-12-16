@@ -240,7 +240,7 @@ namespace HotMitts
     /// <summary>Loading, title, pause, settings, badges and the credits: a pile of pages, and the keys that walk around on them.</summary>
     public class Menus : VisualElement
     {
-        public readonly Ui Ui; Valley v; readonly List<Page> pages = new List<Page>(); readonly VisualElement shade, pile, glass, corner; readonly Halo halo = new Halo(); readonly Loading loading; readonly Queue<string> badges = new Queue<string>(); readonly List<VisualElement> all = new List<VisualElement>(); TitleView view;
+        public readonly Ui Ui; Valley v; readonly List<Page> pages = new List<Page>(); readonly VisualElement shade, pile, glass, corner, guard = new VisualElement().Fill(); readonly Halo halo = new Halo(); readonly Loading loading; readonly Queue<string> badges = new Queue<string>(); readonly List<VisualElement> all = new List<VisualElement>(); TitleView view;
         float dark, age, again, toast, glassLeft; Vector2Int was; int calm; bool pointer;
         /// <summary>Any page needs the pointer.</summary>
         public bool Open => pages.Count > 0 || loading.On;
@@ -272,10 +272,11 @@ namespace HotMitts
 
         // ---- the pile ----------------------------------------------------------------------------------
 
-        public void Push(Page p) { var below = Top; if (below != null) { below.Last = Focused; below.Cover(true); } pages.Add(p); p.Menus = this; pile.Add(p.Fill()); p.pickingMode = PickingMode.Ignore; p.Lay(); age = 0; Glass(.16f); }
+        // the guard lies right below the top page: a covered page may only have faded, but a click beside the top one must not reach it
+        public void Push(Page p) { var below = Top; if (below != null) { below.Last = Focused; below.Cover(true); } pages.Add(p); p.Menus = this; pile.Add(guard); pile.Add(p.Fill()); p.pickingMode = PickingMode.Ignore; p.Lay(); age = 0; Glass(.16f); }
         /// <summary>Takes the top page away.</summary>
-        public void Close() { if (pages.Count == 0) return; Drop(Top); pages.RemoveAt(pages.Count - 1); age = 0; Glass(.16f); var p = Top; if (p == null) return; p.Cover(false); if (!Thumbs && p.Last != null) p.Last.Focus(); }
-        void Empty() { if (pages.Count == 0) return; for (int i = 0; i < pages.Count - 1; i++) pages[i].RemoveFromHierarchy(); Drop(Top); pages.Clear(); age = 0; }
+        public void Close() { if (pages.Count == 0) return; Drop(Top); pages.RemoveAt(pages.Count - 1); age = 0; Glass(.16f); var p = Top; if (p == null) { guard.RemoveFromHierarchy(); return; } guard.PlaceBehind(p); p.Cover(false); if (!Thumbs && p.Last != null) p.Last.Focus(); }
+        void Empty() { if (pages.Count == 0) return; for (int i = 0; i < pages.Count - 1; i++) pages[i].RemoveFromHierarchy(); guard.RemoveFromHierarchy(); Drop(Top); pages.Clear(); age = 0; Glass(.22f); }
         void Drop(Page p) { Focused?.Blur(); float s = p.Leave(); if (s <= 0 || loading.On) { p.RemoveFromHierarchy(); return; } p.schedule.Execute(p.RemoveFromHierarchy).StartingIn((long)(s * 1000)); }
         // for a moment nothing can be pressed: no double taps while pages change
         void Glass(float s) { glassLeft = s; glass.Show(true); }
@@ -337,7 +338,7 @@ namespace HotMitts
         }
 
         /// <summary>What a notch takes away at the left and the right, in points.</summary>
-        public Vector2 Edge() { float w = Screen.width, k = layout.width / Mathf.Max(1, w); var s = App.Safe; return new Vector2(Mathf.Max(0, s.xMin) * k, Mathf.Max(0, w - s.xMax) * k); }
+        public Vector2 Edge() { float w = Screen.width, k = layout.width / Mathf.Max(1, w); var s = App.Safe; return new Vector2(Mathf.Max(0, s.xMin) * k + Hud.Notch.x, Mathf.Max(0, w - s.xMax) * k + Hud.Notch.z); }
         /// <summary>1 h 12 min.</summary>
         public static string Span(double seconds) { int m = (int)(seconds / 60); return m >= 60 ? m / 60 + " h " + m % 60 + " min" : m > 0 ? m + " min" : Mathf.Max(1, (int)seconds) + " s"; }
     }

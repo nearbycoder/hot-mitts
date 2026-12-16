@@ -19,7 +19,7 @@ public static class DevFilm
     }
     public static string Rolling() => man ? "rolling" : "cut";
     /// <summary>The same view in winter and in summer.</summary>
-    public static string Pair() { H.Put(On_(2.6f, -3.6f, .1f), 200); Cam(On_(-3.4f, -12.2f, 6.4f), new Vector3(1.2f, 5.6f, 8), 60); V.UI.Root.style.display = UnityEngine.UIElements.DisplayStyle.None; return "ok"; }
+    public static string Pair() { H.Put(On_(2.6f, -3.6f, .1f), 200); Cam(On_(-3.4f, -12.2f, 6.4f), new Vector3(1.2f, 4.5f, 8), 60); V.UI.Root.style.display = UnityEngine.UIElements.DisplayStyle.None; return "ok"; }
 
     static void Cam(Vector3 at, Vector3 look, float wide) { float low = Ground.At(at.x, at.z) + .3f; if (at.y < low) at.y = low; V.Eye.Cut(at, look, wide); V.Eye.T.SetPositionAndRotation(at, Quaternion.LookRotation(look - at)); V.Eye.Cam.fieldOfView = wide; }
     static Vector3 On_(float x, float z, float up = 0) => Ground.On(new Vector2(x, z), up);

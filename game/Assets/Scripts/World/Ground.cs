@@ -26,7 +26,9 @@ namespace HotMitts
         {
             float r = Mathf.Sqrt(x * x + z * z); var p = new Vector2(x, z);
             float h = (Fbm(x * .017f + 3, z * .017f + 8) - .42f) * 9.5f * Ease.Smooth(20, 62, r) + (Fbm(x * .07f, z * .07f) - .5f) * 1.3f * Ease.Smooth(17, 32, r);
-            h += Mathf.Pow(Ease.Smooth(101, 168, r), 1.35f) * (20 + 20 * Fbm(x * .022f, z * .022f));
+            // the hills around it, and the dip among them where the Sun has made himself a bed
+            float bed_ = Mathf.DeltaAngle(Mathf.Atan2(x, z) * Mathf.Rad2Deg, SunFace.Side) / 15; h += Mathf.Pow(Ease.Smooth(101, 168, r), 1.35f) * (20 + 20 * Fbm(x * .022f, z * .022f)) * (1 - .52f * Ease.Smooth(112, 130, r) * Mathf.Exp(-bed_ * bed_)) * (r > Plan.Edge ? Plan.Pass(p) : 1);
+            if (r > Plan.Edge) h += Plan.Bank(p) * Ease.Smooth(Plan.Edge, Plan.Edge + 5, r);
             // level ground below houses and heaps
             foreach (var q in Plan.Heaps) { float d = (q.At - p).magnitude, k = 1 - Ease.Smooth(q.R * .75f, q.R + 7, d); if (k > 0) h = Mathf.Lerp(h, (Fbm(q.At.x * .017f + 3, q.At.y * .017f + 8) - .42f) * 9.5f * Ease.Smooth(20, 62, q.At.magnitude) * .8f, k * .92f); }
             // the stream bed and the pond
@@ -60,7 +62,8 @@ namespace HotMitts
             {
                 int i = z * N + x; var p = new Vector2(Min + x + .5f, Min + z + .5f); float r = p.magnitude; float d = 1e9f; foreach (var line in Plan.Paths) d = Mathf.Min(d, Plan.ToLine(line, p)); float way = 1 - Ease.Smooth(.9f, 2.0f, d + (Fbm(p.x * .3f, p.y * .3f) - .5f) * 1.2f); if (r < Plan.Square + 1) way = Mathf.Max(way, 1 - Ease.Smooth(Plan.Square - .8f, Plan.Square + .6f, r)); if (Plan.ToStream(p) < 3.5f) way = 0;
                 path[i] = (byte)(Mathf.Clamp01(way) * 255); order[i] = Mathf.Clamp01(Fbm(p.x * .09f + 20, p.y * .09f) * 1.5f - .25f);
-                int best = 0; float bd = 1e9f; for (int k = 0; k < Plan.Heaps.Count; k++) { float q = (Plan.Heaps[k].At - p).magnitude - Plan.Heaps[k].R; if (q < bd) { bd = q; best = k; } } heapA[i] = best; reach[i] = Mathf.Max(0, bd);
+                var near = p + new Vector2(Mathf.PerlinNoise(p.x * .085f + 40, p.y * .085f + 9) + .4f * Mathf.PerlinNoise(p.x * .27f + 7, p.y * .27f) - .7f, Mathf.PerlinNoise(p.x * .085f + 11, p.y * .085f + 70) + .4f * Mathf.PerlinNoise(p.x * .27f, p.y * .27f + 31) - .7f) * 13;     // the meadows meet in wavy lines, not in straight ones
+                int best = 0; float bd = 1e9f; for (int k = 0; k < Plan.Heaps.Count; k++) { float q = (Plan.Heaps[k].At - near).magnitude - Plan.Heaps[k].R; if (q < bd) { bd = q; best = k; } } heapA[i] = best; reach[i] = Mathf.Max(0, bd);
             }
             map = new Texture2D(N, N, TextureFormat.RGBA32, false, true) { name = "thaw", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; px = new NativeArray<Color32>(N * N, Allocator.Persistent);
             Shader.SetGlobalTexture("_MeltMap", map); Shader.SetGlobalVector("_MeltRect", new Vector4(Min, Min, 1 / Size, Size / N));

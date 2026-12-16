@@ -9,7 +9,7 @@ function scroll() {
   $('header').classList.toggle('down', scrollY > innerHeight * .6)
   if (Math.abs(t - thaw) < .002) return
   thaw = t
-  root.style.setProperty('--thaw', t.toFixed(3)); document.body.classList.toggle('spring', t > .5); $('#degrees').textContent = Math.round(t * 100) + ' %'
+  root.style.setProperty('--thaw', t.toFixed(3)); root.style.setProperty('--dawn', (t > .5 ? 66 + (t - .5) * 68 : t * 48).toFixed(1) + '%'); document.body.classList.toggle('spring', t > .5); $('#degrees').textContent = Math.round(t * 100) + ' %'
 }
 addEventListener('scroll', scroll, { passive: true }); addEventListener('resize', scroll); scroll()
 
@@ -42,6 +42,7 @@ if (!still) {
   const box = $('.compare'), range = $('input', box), set = v => { range.value = v; box.style.setProperty('--at', v + '%') }
   let mine = false
   range.addEventListener('input', () => { mine = true; set(range.value) })
+  range.addEventListener('keydown', e => { const by = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[e.key]; if (by) { e.preventDefault(); mine = true; set(Math.min(100, Math.max(0, +range.value + by))) } })
   // it shows once what it does
   if (!still) new IntersectionObserver((e, o) => { if (!e[0].isIntersecting) return; o.disconnect(); const start = performance.now(); const step = now => { const t = (now - start) / 2600; if (mine || t >= 1) return; set(50 + Math.sin(t * Math.PI * 2) * 26 * (1 - t * .4)); requestAnimationFrame(step) }; requestAnimationFrame(step) }, { threshold: .55 }).observe(box)
 }
@@ -50,13 +51,18 @@ if (!still) {
 const colours = ['#e5484d', '#1fa59b', '#4b2e73', '#fff3da', '#3f6edb', '#ffc145', '#52d3a2', '#2a2350']
 fetch('./patches.json').then(r => r.json()).then(all => {
   const quilt = $('#patches'), label = $('#label')
-  const show = (b, p) => { for (const o of quilt.children) o.setAttribute('aria-pressed', o === b); label.innerHTML = ''; const h = document.createElement('h3'), t = document.createElement('p'); h.textContent = p.name; t.textContent = p.about; label.append(h, t) }
+  const show = (b, p) => { for (const o of quilt.children) { o.setAttribute('aria-pressed', o === b); o.tabIndex = o === b ? 0 : -1 } label.innerHTML = ''; const h = document.createElement('h3'), t = document.createElement('p'); h.textContent = p.name; t.textContent = p.about; label.append(h, t) }
   all.forEach((p, i) => {
     const b = document.createElement('button'), img = new Image(192, 192)
-    b.type = 'button'; b.style.setProperty('--c', colours[(i + Math.floor(i / 8) * 3) % colours.length]); b.setAttribute('aria-label', p.name); b.setAttribute('aria-pressed', i === 0)
+    b.type = 'button'; b.style.setProperty('--c', colours[(i + Math.floor(i / 8) * 3) % colours.length]); b.setAttribute('aria-label', p.name); b.setAttribute('aria-pressed', i === 0); b.tabIndex = i ? -1 : 0
     img.loading = 'lazy'; img.alt = ''; img.src = `./pictures/patches/${p.id}.webp`; b.append(img)
     b.addEventListener('pointerenter', () => show(b, p)); b.addEventListener('focus', () => show(b, p)); b.addEventListener('click', () => show(b, p))
     quilt.append(b)
+  })
+  // the whole quilt is one stop for the Tab key, the arrow keys move inside it
+  quilt.addEventListener('keydown', e => {
+    const a = [...quilt.children], wide = a.findIndex(b => b.offsetTop > a[0].offsetTop), to = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -wide, ArrowDown: wide }[e.key], b = to && a[a.indexOf(document.activeElement) + to]
+    if (to) e.preventDefault(); if (b) b.focus()
   })
 })
 

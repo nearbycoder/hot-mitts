@@ -11,24 +11,30 @@ namespace HotMitts
     /// <summary>Everything small that lies around and can be picked up: chips, puffs, seeds, buttons and spools. Light-weight bouncing, drawn in big batches.</summary>
     public class Loose : MonoBehaviour
     {
-        public const int Most = 2200;
+        public const int Most = 2200, Spare = 200;      // the last places are for seeds, buttons and spools only
         struct One { public Bit What; public byte Kind, State; public int Worth; public Vector3 At, V; public Quaternion Turn; public Vector3 Spin; public float Age, Floor, Seed, Wait; public int Goal; }
         // State: 0 flying, 1 resting, 2 on its way to Coalby, 3 on its way to a goal
-        readonly One[] all = new One[Most]; int count; public int Count => count; public int MaxChips = 1300;
+        readonly One[] all = new One[Most]; int count; public int Count => count; public int MaxChips = 1300, MaxPuffs = 500;
         public class Goal { public Func<Vector3> Where; public Action<Bit, int, int> Take; public float Speed = 18; }
         public readonly List<Goal> Goals = new List<Goal>();
 
         public IceField Ice; public Func<Vector3> Hand; public Func<Bit, int, int> Pick; public Func<Bit, bool> Wants; public float Reach = 2; public bool Awake = true; public event Action<Bit, int, Vector3> Picked;
-        int round; int chips; public int Chips => chips;
+        int round, chips, puffs; public int Chips => chips;
 
         /// <summary>Throws something into the world.</summary>
         public void Throw(Bit what, Vector3 at, Vector3 v, int worth = 1, int kind = 0, float wait = .35f, int goal = -1)
         {
-            if (what == Bit.Chip && chips >= MaxChips) { // too many: make one nearby worth more
-                int best = -1; float d = 400; for (int k = 0; k < 60; k++) { int j = (round + k * 37) % Mathf.Max(1, count); if (j < count && all[j].What == Bit.Chip && all[j].State < 2) { float q = (all[j].At - at).sqrMagnitude; if (q < d) { d = q; best = j; } } } round += 61; if (best >= 0) { all[best].Worth += worth; return; } }
-            if (count >= Most) { for (int j = 0; j < count; j++) if (all[j].What == what && all[j].State < 2) { all[j].Worth += worth; return; } return; }
-            float r = UnityEngine.Random.value; if (what == Bit.Chip) chips++;
+            bool small = what < Bit.Seed, sent = goal >= 0, full = count >= (small && !sent ? Most - Spare : Most) || !sent && (what == Bit.Chip && chips >= MaxChips || what == Bit.Puff && puffs >= MaxPuffs); if (full && !Fold(what) && !small && !Fold(Bit.Puff)) Fold(Bit.Chip);
+            if (count >= Most) { if (goal >= 0) Goals[goal].Take(what, worth, kind); else Pick(what, worth); return; } // no room at all: it arrives at once, so that nothing is ever lost
+            float r = UnityEngine.Random.value; if (what == Bit.Chip) chips++; else if (what == Bit.Puff) puffs++;
             all[count++] = new One { What = what, Kind = (byte)kind, Worth = worth, At = at, V = v, Turn = what == Bit.Chip ? UnityEngine.Random.rotation : Quaternion.Euler(0, r * 360, 0), Spin = UnityEngine.Random.insideUnitSphere * (what == Bit.Chip ? 700 : 90), Seed = r, Wait = wait, Goal = goal, Floor = float.NaN, State = (byte)(goal >= 0 ? 3 : 0) };
+        }
+
+        /// <summary>Too many: of all that lies around of a sort, the one furthest from Coalby is added to its neighbour. False if there are no two of them.</summary>
+        bool Fold(Bit what)
+        {
+            int far = -1, near = -1; float d = -1; var from = Hand(); for (int i = 0; i < count; i++) if (all[i].What == what && all[i].State < 2) { float q = (all[i].At - from).sqrMagnitude; if (q > d) { d = q; far = i; } } if (far < 0) return false;
+            d = 1e9f; from = all[far].At; for (int i = 0; i < count; i++) if (all[i].What == what && all[i].State < 2 && i != far) { float q = (all[i].At - from).sqrMagnitude; if (q < d) { d = q; near = i; } } if (near < 0) return false; all[near].Worth += all[far].Worth; Drop(far); return true;
         }
 
         /// <summary>The chips of a broken block: a handful of pieces that share its worth.</summary>
@@ -50,7 +56,7 @@ namespace HotMitts
         }
         public int Lying(Bit what) { int n = 0; for (int i = 0; i < count; i++) if (all[i].What == what && all[i].State < 2) n += all[i].Worth; return n; }
 
-        void Drop(int i) { if (all[i].What == Bit.Chip) chips--; all[i] = all[--count]; }
+        void Drop(int i) { if (all[i].What == Bit.Chip) chips--; else if (all[i].What == Bit.Puff) puffs--; all[i] = all[--count]; }
 
         public void Tick(float dt)
         {
@@ -85,30 +91,32 @@ namespace HotMitts
                     if (m < .9f || m < speed * dt * 1.3f || o.Age > 9) { g.Take(o.What, o.Worth, o.Kind); Drop(i); i--; continue; }
                 }
             }
-            Draw();
         }
 
         // ---- drawing ---------------------------------------------------------------------------------
 
-        class Batch { public Mesh Mesh; public Material Skin; public readonly Matrix4x4[] M = new Matrix4x4[Most]; public readonly Vector4[] E = new Vector4[Most]; public int N; }
-        Batch[] batches; MaterialPropertyBlock block; readonly Vector4[] part = new Vector4[256]; static readonly int Each = Shader.PropertyToID("_Each");
-        void Draw()
+        class Batch { public Mesh Mesh; public Material Skin; public readonly Matrix4x4[] M = new Matrix4x4[Most]; public readonly Vector4[] E = new Vector4[Most]; public int N, F; }     // those that cast shadows from the front, the others from the back
+        Batch[] batches; MaterialPropertyBlock block; readonly Vector4[] part = new Vector4[256]; static readonly int Each = Shader.PropertyToID("_Each"); const float Near = 36;
+
+        /// <summary>Draws what the camera sees. Comes after the camera has moved.</summary>
+        public void Draw(Camera cam)
         {
-            if (batches == null) { batches = new Batch[7]; for (int k = 0; k < 3; k++) batches[k] = new Batch { Mesh = Art.Mesh("chip_" + k), Skin = Art.IceChips }; batches[3] = new Batch { Mesh = Art.Mesh("puff"), Skin = Art.ToyMany }; batches[4] = new Batch { Mesh = Art.Mesh("seed"), Skin = Art.ToyMany }; batches[5] = new Batch { Mesh = Art.Mesh("button"), Skin = Art.ToyMany }; batches[6] = new Batch { Mesh = Art.Mesh("spool"), Skin = Art.ToyMany }; block = new MaterialPropertyBlock(); }
-            foreach (var b in batches) b.N = 0; float t = Time.time;
+            if (Art.Blind) return; if (batches == null) { batches = new Batch[7]; for (int k = 0; k < 3; k++) batches[k] = new Batch { Mesh = Art.Mesh("chip_" + k), Skin = Art.IceChips }; batches[3] = new Batch { Mesh = Art.Mesh("puff"), Skin = Art.ToyMany }; batches[4] = new Batch { Mesh = Art.Mesh("seed"), Skin = Art.ToyMany }; batches[5] = new Batch { Mesh = Art.Mesh("button"), Skin = Art.ToyMany }; batches[6] = new Batch { Mesh = Art.Mesh("spool"), Skin = Art.ToyMany }; block = new MaterialPropertyBlock(); }
+            foreach (var b in batches) { b.N = 0; b.F = Most; } float t = Time.time; var eye = cam.transform; Vector3 from = eye.position, ahead = eye.forward, right = eye.right, up = eye.up; float high = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), wide = high * Mathf.Max(cam.aspect, 1.8f);
             for (int i = 0; i < count; i++)
             {
-                ref var o = ref all[i]; var b = batches[o.What == Bit.Chip ? (int)(o.Seed * 2.99f) : (int)o.What + 2]; float grow = Mathf.Min(1, o.Age * 9 + (o.State > 0 ? 1 : .2f)), s; var p = o.At; var e = new Vector4(1, 1, 1, 0);
+                ref var o = ref all[i]; var d = o.At - from; float deep = Vector3.Dot(d, ahead) + 1.5f; if (deep < 0 || Mathf.Abs(Vector3.Dot(d, right)) > deep * wide + 1.5f || Mathf.Abs(Vector3.Dot(d, up)) > deep * high + 1.5f) continue;
+                var b = batches[o.What == Bit.Chip ? (int)(o.Seed * 2.99f) : (int)o.What + 2]; float grow = Mathf.Min(1, o.Age * 9 + (o.State > 0 ? 1 : .2f)), s; var p = o.At; var e = new Vector4(1, 1, 1, 0);
                 if (o.What == Bit.Chip) { s = (1.15f + Mathf.Min(1.5f, Mathf.Log(o.Worth, 2) * .22f) + o.Kind * .1f) * grow; e = new Vector4(o.Kind / 3f, 0, o.Seed, o.State == 2 ? .5f : .10f + .10f * Mathf.Max(0, Mathf.Sin(t * 3 + o.Seed * 40))); }
                 else if (o.What == Bit.Puff) { s = (.82f + Mathf.Min(.8f, Mathf.Log(o.Worth, 2) * .16f)) * grow; p.y += Mathf.Sin(t * 2.4f + o.Seed * 9) * .06f + .02f; e.w = .02f; }
                 else { s = grow * (o.State == 1 ? 1.15f : 1); p.y += .22f + Mathf.Sin(t * 3 + o.Seed * 9) * .09f; e.w = .10f + .08f * Mathf.Sin(t * 5 + o.Seed * 9); }
-                o.Turn = Quaternion.Normalize(o.Turn); b.M[b.N] = Matrix4x4.TRS(p, o.Turn, new Vector3(s, s, s)); b.E[b.N++] = e;
+                o.Turn = Quaternion.Normalize(o.Turn); int n = o.What != Bit.Chip && d.sqrMagnitude < Near * Near ? b.N++ : --b.F; b.M[n] = Matrix4x4.TRS(p, o.Turn, new Vector3(s, s, s)); b.E[n] = e;
             }
-            foreach (var b in batches) for (int o = 0; o < b.N; o += 256)
-            {
-                int n = Mathf.Min(256, b.N - o); Array.Copy(b.E, o, part, 0, n); block.SetVectorArray(Each, part);
-                if (!Art.Blind) Graphics.RenderMeshInstanced(new RenderParams(b.Skin) { matProps = block, shadowCastingMode = b.Skin == Art.IceChips ? ShadowCastingMode.Off : ShadowCastingMode.On, receiveShadows = true, layer = On.Loose, worldBounds = new Bounds(Vector3.zero, Vector3.one * 600) }, b.Mesh, 0, b.M, n, o);
-            }
+            foreach (var b in batches) { Send(b, 0, b.N, true, new Bounds(from, Vector3.one * (Near * 2 + 4))); Send(b, b.F, Most, false, new Bounds(from, Vector3.one * 900)); }
+        }
+        void Send(Batch b, int o, int end, bool shade, Bounds box)
+        {
+            for (; o < end; o += 256) { int n = Mathf.Min(256, end - o); Array.Copy(b.E, o, part, 0, n); block.SetVectorArray(Each, part); Graphics.RenderMeshInstanced(new RenderParams(b.Skin) { matProps = block, shadowCastingMode = shade ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, layer = On.Loose, worldBounds = box }, b.Mesh, 0, b.M, n, o); }
         }
 
         // ---- saving: what lies around is put back in piles --------------------------------------------

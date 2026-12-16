@@ -139,8 +139,8 @@ At 100 % the Sun is nearly awake. Climb the Sunstalk, toot. The nightcap flies o
 
 ## Other modes (after the first clear)
 
-- **High Summer**: every patch and keepsake from the start. Clear the valley as fast as you can. Medal under 25 minutes.
-- **The Long Night**: one life. The hearth wants fuel every ten minutes (seeds, then buttons, then spools, rising), twelve nights. If it goes out, or Coalby freezes away from home, winter wins.
+- **High Summer**: every patch and keepsake from the start. Clear the valley as fast as you can. Badge under 12 minutes.
+- **The Long Night**: one spare dandelion. The hearth wants fuel every ten minutes (seeds, then buttons, then spools, rising), twelve nights. If it goes out, or Coalby freezes a second time, winter wins.
 
 ## What we do better than others in the genre
 

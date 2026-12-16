@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace HotMitts
 {
-    /// <summary>The Long Night: the hearth wants fuel again and again, and there is only one life.</summary>
+    /// <summary>The Long Night: the hearth wants fuel again and again, and only the first freeze is forgiven.</summary>
     public class Night : MonoBehaviour
     {
         /// <summary>0 day, 1 the darkest hour. Read by Look.</summary>
@@ -34,7 +34,7 @@ namespace HotMitts
 
         static float Wait(int night) => Hunger[Mathf.Min(night, Nights - 1)].minutes * 60;
         int Now => Fed ? S.night - 1 : S.night;
-        void Name() { Length = Wait(Now); Title = "Night " + (Now + 1); var h = Hunger[Mathf.Min(S.night, Nights - 1)]; Wants = h.coin; Need = h.n; }
+        void Name() { Length = Wait(Now); Title = "Night " + Mathf.Min(Now + 1, Nights); var h = Hunger[Mathf.Min(S.night, Nights - 1)]; Wants = h.coin; Need = h.n; }
         /// <summary>"12 sunseeds".</summary>
         public static string Words(Coin c, int n) => n + (c == Coin.Seed ? " sunseed" : c == Coin.Button ? " button" : " spool") + (n == 1 ? "" : "s");
         /// <summary>Is there enough in the purse for tonight?</summary>
@@ -42,7 +42,9 @@ namespace HotMitts
 
         public void Tick(float dt)
         {
-            if (!On || over) return; if (S.finished) { On = false; Dark = 0; return; }
+            if (!On) return; if (S.finished) { On = false; Dark = 0; v.Village.HearthPower = 1; return; } if (over) return;
+            // all nights are paid, but somebody left before the morning was over: it comes again
+            if (S.night >= Nights) { over = true; v.Guide.Finale.Wake(false); return; }
             // the first night only starts when Coalby leaves the fire
             if (!awake) { if (v.Hero.Home || v.Guide.Acting) { Shade(dt, false); return; } awake = true; v.UI.Banner("The Long Night", "Keep the hearth burning for " + Nights + " nights"); }
             // time runs on behind the quilt and the puzzles, but the last minute waits until somebody looks
@@ -77,8 +79,10 @@ namespace HotMitts
             if (S.night >= Nights) { over = true; v.Guide.Finale.Wake(false); return; } S.nightLeft = Left + Wait(S.night); v.UI.Banner(title, $"Next it wants {Words(Wants, Need)}"); v.Keep();
         }
 
+        /// <summary>The next freeze ends this game, or has just ended it.</summary>
+        public bool Deadly => On && S.tally.frozen > 1;
         /// <summary>Coalby froze. True if this mode takes over from here (the game is lost).</summary>
-        public bool OnFreeze() { if (!On || over) return false; if (S.tally.frozen <= 1) { v.Guide.Later(5, "That was your one spare dandelion."); return false; } over = true; v.Guide.Finale.Lost(true); return true; }
+        public bool OnFreeze() { if (!On || over) return false; if (!Deadly) { v.Guide.Later(5, "That was your one spare dandelion."); return false; } over = true; v.Guide.Finale.Lost(true); return true; }
     }
 
     /// <summary>The fire itself: takes what it is owed.</summary>

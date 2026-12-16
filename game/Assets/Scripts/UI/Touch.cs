@@ -33,7 +33,8 @@ namespace HotMitts
             this.W = W; this.H = H; this.edge = edge; this.lefty = lefty; float side = lefty ? edge.x : edge.z; var p = new Vector2(side + 136, H - edge.w - 138); void Put(Pad b, float angle, float far) => Set(b, p + new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), -Mathf.Sin(angle * Mathf.Deg2Rad)) * far);
             void Set(Pad b, Vector2 at) { b.At = new Vector2(lefty ? at.x : W - at.x, at.y); }
             Set(punch, p); Put(jump, -14, 168); Put(pads[3], 28, 158); Put(pads[4], 64, 158); Put(pads[5], 100, 158); rest = new Vector2(lefty ? W - edge.z - 168 : edge.x + 168, H - edge.w - 164); if (stickOpen <= 0) root = rest;
-            pads[8].At = new Vector2(W - edge.z - 62, edge.y + 62); quilt.At = new Vector2(W - edge.z - 66, edge.y + 160); pads[7].At = new Vector2(W - edge.z - 66, edge.y + 258); use.At = new Vector2(lefty ? edge.x + 40 : W - edge.z - 40, H - edge.w - 138 - 158 - 48 - 74); foreach (var b in pads) if (!b.Pill) b.Box.Move(b.At.x - b.R, b.At.y - b.R);
+            pads[8].At = new Vector2(W - edge.z - 62, edge.y + 62); quilt.At = new Vector2(W - edge.z - 66, edge.y + 160); pads[7].At = new Vector2(W - edge.z - 66, edge.y + 258); float y = H - edge.w - 138 - 158 - 48 - 74; use.At = new Vector2(lefty ? edge.x + 40 : W - edge.z - (y - 44 < edge.y + 306 ? 124 : 40), y); // on a low screen it would lie on the house
+            foreach (var b in pads) if (!b.Pill) b.Box.Move(b.At.x - b.R, b.At.y - b.R);
         }
 
         // ---- fingers -----------------------------------------------------------------------------------

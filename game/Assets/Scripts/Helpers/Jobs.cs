@@ -68,7 +68,7 @@ namespace HotMitts
     /// <summary>Something that runs to a pile, fills up and brings it home.</summary>
     public abstract class Carrier : Helper
     {
-        protected int load; protected abstract int Room { get; } protected abstract Bit What { get; } protected abstract Vector3 Goal { get; } protected abstract int GoalNr { get; } protected float nothing, tick, pour; protected Vector3 pile; protected bool home; Vector3 bad; float badFor; float waited; protected Spring slosh, sloshZ; public bool Seeks(Vector3 p) => now == Do.Walk && !home && (pile - p).sqrMagnitude < 5; protected float share => Mathf.Clamp01(load / (float)Room);
+        protected int load; public override int Load => load; protected abstract int Room { get; } protected abstract Bit What { get; } protected abstract Vector3 Goal { get; } protected abstract int GoalNr { get; } protected float nothing, tick, pour; protected Vector3 pile; protected bool home; Vector3 bad; float badFor; float waited; protected Spring slosh, sloshZ; public bool Seeks(Vector3 p) => now == Do.Walk && !home && (pile - p).sqrMagnitude < 5; protected float share => Mathf.Clamp01(load / (float)Room);
         protected Carrier(Crew crew, Valley v, Sort kind, int nr) : base(crew, v, kind, nr) { }
         protected abstract bool Fits(Vector3 p); protected virtual int Looks => 110; protected virtual float Patience => 1.2f; protected virtual float Bite => 2.1f;
 
@@ -130,7 +130,7 @@ namespace HotMitts
     {
         readonly Transform lid, spout, tache, handle, legR, legL, footR, footL; readonly Vector3 legRAt, legLAt, footRAt, footLAt; readonly Quaternion lidTurn_; int water, round; float cook, tick, nothing, waited, badFor, rattle, burp; Vector3 pile, bad; Spring top, tacheZ;
         public Moka(Crew crew, Valley v, int nr) : base(crew, v, Sort.Moka, nr) { lid = Part("lid"); spout = Part("spout"); tache = Part("moustache"); handle = Part("handle"); legR = Part("leg_r"); legL = Part("leg_l"); footR = Part("foot_r"); footL = Part("foot_l"); legRAt = legR.localPosition; legLAt = legL.localPosition; footRAt = footR.localPosition; footLAt = footL.localPosition; lidTurn_ = lid.localRotation; }
-        int Room => G.Has(P.Espresso) ? 120 : 40; protected override float Pace => .88f; public bool Seeks(Vector3 p) => now is Do.Walk or Do.Work && (pile - p).sqrMagnitude < 16; public bool Boils(Vector3 p) => now == Do.Work && (pile - p).sqrMagnitude < 9;
+        public override int Load => water; int Room => G.Has(P.Espresso) ? 120 : 40; protected override float Pace => .88f; public bool Seeks(Vector3 p) => now is Do.Walk or Do.Work && (pile - p).sqrMagnitude < 16; public bool Boils(Vector3 p) => now == Do.Work && (pile - p).sqrMagnitude < 9;
 
         protected override void Think()
         {

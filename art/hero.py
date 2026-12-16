@@ -5,10 +5,10 @@ from kit import *
 
 
 def mitt(side=1, main="red", trim="cream", patch="sun", patch_shape=None):
-    """One quilted oven mitt. It points along -Y (forward), thumb on the inside, palm down. Pivot in the middle of the hand."""
+    """One quilted oven mitt. It points along -Y (forward), thumb on the inside and well away from the hand, palm down. Pivot in the middle of the hand. A patch on the back of the hand, a heart in the palm."""
     m = []
     # the hand: a soft cage, then subdivided. It starts inside the cuff.
-    prof = [(-.46, .34, .28), (-.22, .46, .38), (.08, .58, .47), (.36, .59, .47), (.62, .50, .41), (.82, .30, .25)]
+    prof = [(-.46, .34, .27), (-.22, .45, .36), (.08, .56, .43), (.36, .57, .42), (.64, .49, .36), (.86, .29, .22)]
     bm = bmesh.new()
     rings = []
     for y, w, h in prof:
@@ -21,37 +21,77 @@ def mitt(side=1, main="red", trim="cream", patch="sun", patch_shape=None):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     hand = Shape(bm, main).soften(2).round()
     skin = BVHTree.FromBMesh(hand.bm)
-    hand.fade(shade(main, -.30), 2, .05, -.42)
+    hand.fade(shade(main, -.17), 2, .05, -.42)
     hand.fade(shade(main, .16), 2, .18, .46)
     m.append(hand)
-    thumb = tube([(-side * .28, .10, -.02), (-side * .60, -.12, .0), (-side * .70, -.36, .03), (-side * .64, -.52, .04)], [.18, .20, .185, .13], main, seg=14, smooth_path=3).round()
-    thumb.fade(shade(main, -.30), 2, .02, -.2)
+    # the thumb grows wide out of the side of the hand and is round at its end
+    way = [Vector((-side * x, y, .02)) for x, y in ((.16, .20), (.41, .11), (.59, -.02), (.685, -.16), (.715, -.29))]
+    path, girth = [], []
+    for k in range(13):
+        t = k / 12 * 3.999
+        i, f = int(t), t - int(t)
+        path.append(way[i].lerp(way[i + 1], f))
+        girth.append(.255 - .070 * k / 12)
+    for k in range(1, 5):
+        a = math.radians(90 * k / 4.3)
+        path.append(way[-1] + (way[-1] - way[-2]).normalized() * math.sin(a) * .185)
+        girth.append(.185 * math.cos(a))
+    for _ in range(2):
+        path[1:12] = [(path[k - 1] + path[k] * 2 + path[k + 1]) / 4 for k in range(1, 12)]
+    thumb = tube(path, girth, main, seg=16).round()
+    thumb.fade(shade(main, -.17), 2, .02, -.22).fade(shade(main, .16), 2, .12, .30)
+    thumb.ao = .45
     m.append(thumb)
-    m.append(ball(.132, main, detail=2).move(-side * .635, -.525, .04))
-    # quilting: stitched seams that lie on the cloth
-    for i in range(-5, 6):
-        for s in (1, -1):
-            run = []
-            for k in range(29):
-                t = -1 + 2 * k / 28
-                x, y = t * .62, -.16 + s * t * .62 + i * .235
-                hit = skin.ray_cast(Vector((x, y, 2)), Vector((0, 0, -1)))
-                ok = hit[0] is not None and hit[1].z > .30 and -.80 < y < .26
-                if ok:
-                    run.append(hit[0] + hit[1] * .004)
-                if (not ok or k == 28) and run:
-                    if len(run) > 2:
-                        m.append(tube(run, .0125, shade(main, -.36), seg=5))
-                    run = []
-    # the cuff, with two ribbons and a loop to hang it up
+    # quilting: stitched seams that lie on the cloth, across hand and thumb, on the back and in the palm
+    cloth = [skin, BVHTree.FromBMesh(thumb.bm)]
+    for up in (1, -1):
+        for i in range(-8, 9):
+            for s in (1, -1):
+                run = []
+                for k in range(34):
+                    x = -1 + 2 * k / 32
+                    y = -.16 + s * x + i * .235
+                    hits = [h for h in (c.ray_cast(Vector((x, y, 2 * up)), Vector((0, 0, -up))) for c in cloth) if h[0] is not None]
+                    hit = max(hits, key=lambda h: h[0].z * up) if hits and k < 33 else None
+                    ok = hit is not None and hit[1].z * up > .30 and -.84 < y < .26
+                    if run and (not ok or abs(hit[0].z - run[-1].z) > .075):
+                        if len(run) > 2:
+                            m.append(tube(run, .0150, shade(main, -.36 if up > 0 else -.46), seg=3))
+                        run = []
+                    if ok:
+                        run.append(hit[0] + hit[1] * .002)
+    # the piping where the two halves are sewn together
+    edge = []
+    for k in range(33):
+        a = math.radians(-20 + 220 * k / 32)
+        d = Vector((math.cos(a), -math.sin(a), 0))
+        hit = skin.ray_cast(Vector((0, -.18, 0)) + d * 2, -d)
+        if hit[0] is not None:
+            edge.append(hit[0] + hit[1] * .006)
+    m.append(tube(edge, .030, shade(main, -.30), seg=6).round())
+    out, back = [], []
+    for k in range(4, len(path)):
+        d = (path[min(k + 1, len(path) - 1)] - path[k - 1]).normalized()
+        n = Vector((d.y, -d.x, 0)) * -side
+        out.append(path[k] + n * girth[k] * 1.02)
+        if k > 9:
+            back.append(path[k] - n * girth[k] * 1.02)
+    m.append(tube(out + back[::-1], .027, shade(main, -.30), seg=6).round())
+    # the cuff, with two ribbons, a lining that closes it and a loop to hang it up
     m.append(lathe([(.30, -.14), (.43, -.14), (.50, -.08), (.515, .04), (.50, .17), (.44, .22), (.36, .21), (.33, .12), (.30, .0)], trim, seg=28).scale(1, .86, 1).turn(x=90).move(0, .40, 0).round(75))
     for z, c in ((-.03, shade(main, -.05)), (.09, patch)):
         m.append(lathe([(.500, z - .03), (.527, z - .012), (.527, z + .022), (.500, z + .04)], c, seg=28).scale(1, .86, 1).turn(x=90).move(0, .40, 0))
+    m.append(lathe([(.0, -.045), (.14, -.052), (.25, -.070), (.315, -.095)], shade("red_dark", -.10), seg=20).fade(shade("red_dark", -.50), 2, -.09, -.045).scale(1, .86, 1).turn(x=90).move(0, .40, 0).round())
     m.append(tube([(0, .56, .34), (0, .70, .42), (0, .79, .36), (0, .74, .25), (0, .58, .27)], .03, shade(patch, -.1), seg=7, smooth_path=2))
-    # a patch on the back of the hand
+    # a patch on the back of the hand, its points bent down to the cloth, and a heart in the palm
     top = skin.ray_cast(Vector((0, -.16, 2)), Vector((0, 0, -1)))[0].z
-    m.append(plate([(x * 1.18, z * 1.18) for x, z in (patch_shape or star(5, .24, .125))], .03, shade(patch, -.35), bevel=.01).turn(x=-90).move(0, -.16, top + .008))
-    m.append(plate(patch_shape or star(5, .24, .125), .07, patch, bevel=.018, steps=2).turn(x=-90).move(0, -.16, top + .014))
+    low = skin.ray_cast(Vector((0, -.22, -2)), Vector((0, 0, 1)))[0].z
+    lie = lambda k: lambda v: Vector((v.x, v.y, v.z - k * (v.x ** 2 + .35 * (v.y + .16) ** 2)))
+    shape = patch_shape or star(5, .27, .14)
+    m.append(plate([(x * 1.17, z * 1.17) for x, z in shape], .03, shade(patch, -.35), bevel=.01).turn(x=-90).move(0, -.16, top + .012).bend(lie(.75)))
+    m.append(plate(shape, .07, patch, bevel=.018, steps=2).turn(x=-90).move(0, -.16, top + .018).bend(lie(.75)))
+    for k, d, c in ((.275, .03, shade(main, -.45)), (.235, .06, trim)):
+        m.append(plate(heart(k, 24), d, c, bevel=.012).turn(x=90).move(0, -.22, low - .006).bend(lambda v: Vector((v.x, v.y, v.z + .55 * v.x ** 2 + .2 * (v.y + .22) ** 2))))
     return m
 
 
@@ -146,6 +186,27 @@ def coalby():
     return m
 
 
+def lump(nr):
+    """A lump of ice as it lies in the basket: blue glass with white edges."""
+    from ice import carve
+    cuts = [[(0, 4, .5), (90, -5, .47), (180, 6, .46), (270, 3, .5), (0, 88, .46), (0, -90, .48)],
+            [(20, 10, .5), (95, -8, .44), (160, 12, .52), (235, 4, .46), (300, -6, .5), (0, 80, .44), (0, -90, .46)],
+            [(0, 6, .56), (72, -4, .46), (144, 8, .50), (216, 2, .48), (288, 10, .46), (40, 66, .48), (0, -90, .42)]][nr]
+    m = Model("lump", ao=0, ground=False)
+    s = carve(cuts).bevel(.085, 1, 20).flat()
+    low, high, r = min(v.co.z for v in s.bm.verts), max(v.co.z for v in s.bm.verts), random.Random(nr + 3)
+    s.bm.normal_update()
+    sizes = sorted((f.calc_area() for f in s.bm.faces), reverse=True)
+    for f in s.bm.faces:
+        edge, k = f.calc_area() < sizes[len(cuts) - 1] * .98, r.uniform(-.10, .10)
+        for l in f.loops:
+            t = (l.vert.co.z - low) / (high - low)
+            c = "#f4fdff" if edge else shade(mix("#3f97dc", "#93dcfa", max(0, min(1, t * .8 + f.normal.z * .25 + .05))), k)
+            l[s.col] = (*rgb(c), .10 if edge else .16 * t)
+    m.node("body").add(s.scale(.30))
+    return m
+
+
 def hat_party():
     """The knitted cap he wears in Long Night."""
     m = Model("cap", ground=False)
@@ -157,4 +218,4 @@ def hat_party():
 
 
 if __name__ == "__main__":
-    run("hero", {"coalby": coalby, "cap": hat_party})
+    run("hero", {"coalby": coalby, "cap": hat_party, **{f"lump_{k}": (lambda k=k: lump(k)) for k in range(3)}})

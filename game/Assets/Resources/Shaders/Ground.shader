@@ -38,8 +38,9 @@ Shader "Mitts/Ground"
             float4 frag(V i) : SV_Target
             {
                 float2 xz = i.ws.xz; Melt m = MeltAt(xz); float4 big = Noise(xz * .021), mid = Noise(xz * .11), fine = Noise(xz * .47);
+                float away = smoothstep(24, 80, length(_WorldSpaceCameraPos - i.ws)); fine = lerp(fine, .5, away * .85);     // from far away its tiles would show as a grid
                 float3 v = normalize(_WorldSpaceCameraPos - i.ws); float rock = i.c.r, water = i.c.g;
-                float snow = SnowDepth(xz, m); float edge = snow + (fine.r - .5) * .35 + (mid.a - .5) * .25; snow = smoothstep(.22, .40, edge);
+                float snow = SnowDepth(xz, m); float edge = snow + (fine.r - .5) * .35 + (mid.a - .5) * .25 + (big.r - .5) * .30 * away; snow = smoothstep(.22, .40, edge);
                 float blade = Noise(xz * float2(1.7, 1.1)).r * .6 + Noise(xz * 3.3).b * .25; float bloom = smoothstep(.30, .52, m.bloom + (mid.r - .5) * .45 + (blade - .42) * .7) * (1 - rock);
                 float3 n = normalize(i.n); float2 slope = 0;
                 // what lies below the snow

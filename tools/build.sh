@@ -35,6 +35,8 @@ android() {
      "$JAVA_HOME/bin/keytool" -genkeypair -noprompt -alias mitts -keyalg RSA -keysize 4096 -sigalg SHA256withRSA -validity 14600 -storetype PKCS12 -keystore "$keys/mitts.keystore" -storepass:file "$keys/passphrase" -keypass:file "$keys/passphrase" -dname "CN=Hot Mitts, O=Nearby Games")
   fi
   [[ -s "$keys/mitts.keystore" && -s "$keys/passphrase" ]] || { echo "The signing folder $keys is incomplete." >&2; return 1; }
+  # Unity writes the passphrase into its Gradle project and its build plans and leaves it there. The next build makes these files again.
+  trap "grep -rlF --null -f '$keys/passphrase' '$root/build/projects/android/Library/Bee' | xargs -0 rm -f" EXIT
   ANDROID_KEYSTORE="$keys/mitts.keystore" ANDROID_KEY_ALIAS=mitts ANDROID_KEYSTORE_PASS="$(cat "$keys/passphrase")" run android Android Android
 }
 

@@ -17,6 +17,8 @@ namespace HotMitts
             Breath = G.BreathMax; Warmth = Mathf.Min(G.S.warmth, G.WarmthMax);
         }
 
+        /// <summary>The dandelion that fetches him when he is frozen: 0 still high above, 1 it has him, 2 it has let go and is gone. Below 0: none.</summary>
+        public float Seed = -1;
         public void Put(Vector3 p, float yaw) { Body.enabled = false; transform.position = p; Body.enabled = true; Speed = Vector3.zero; Facing = yaw; transform.rotation = Quaternion.Euler(0, yaw, 0); Gliding = Flopping = climbing = false; airTop = p.y; }
         /// <summary>Steam Hops that are left before he has to land.</summary>
         public int HopsLeft => Mathf.Max(0, G.Hops - hops); public bool InHome => (transform.position.Flat()).magnitude < v.HomeRadius;
@@ -51,8 +53,8 @@ namespace HotMitts
 
         void Show(float dt, float top)
         {
-            var local = Quaternion.Euler(0, -Facing, 0) * Speed.Flat() / Mathf.Max(1, top); Rig.Plump = 1 + .13f * G.Level(P.Stuffing) + (G.Has(P.GoldenMitts) ? .12f : 0); Rig.Golden = G.Has(P.GoldenMitts); Rig.Load = G.S.chips / (float)G.BasketRoom; Rig.Float = Gliding; Rig.Flop = Flopping; Rig.Throwing = throwT < .16f; float cold = Mathf.Clamp01(1 - Warmth / (G.WarmthMax * .28f)); Rig.Cold = Mathf.Lerp(Rig.Cold, cold, Ease.Towards(4, dt)); Rig.Frozen = Mathf.Lerp(Rig.Frozen, Frozen ? 1 : 0, Ease.Towards(Frozen ? 9 : 4, dt)); Rig.Heat = Warmth / G.WarmthMax; Rig.MittGlow = Mathf.Clamp01(Combo * .05f) * .35f;
-            Rig.Tick(local, Speed.Flat().magnitude, top, Ground_ || climbing, Speed.y, Breath < G.BreathMax * .25f ? 1 : 0, Frozen ? 0 : dt); Rig.Skin(); if (dandelion != null) { if (dandelion.Go.activeSelf != Gliding) dandelion.Go.SetActive(Gliding); if (Gliding) { float k = Ease.OutBack(Mathf.Clamp01(glideT * 4)); dandelion.T.localScale = Vector3.one * k; dandelion.T.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 2) * 5 - 6, Time.time * 20, Mathf.Sin(Time.time * 1.3f) * 6); } }
+            var local = Quaternion.Euler(0, -Facing, 0) * Speed.Flat() / Mathf.Max(1, top); Rig.Plump = 1 + .13f * G.Level(P.Stuffing) + (G.Has(P.GoldenMitts) ? .12f : 0); Rig.Golden = G.Has(P.GoldenMitts); Rig.Load = G.S.chips / (float)G.BasketRoom; Rig.Net = G.S.puffs / (float)G.NetRoom; Rig.Less = v.Eye.Less; Rig.Float = Gliding; Rig.Flop = Flopping; Rig.Throwing = throwT < .16f; float cold = Mathf.Clamp01(1 - Warmth / (G.WarmthMax * .28f)); Rig.Cold = Mathf.Lerp(Rig.Cold, cold, Ease.Towards(4, dt)); Rig.Frozen = Mathf.Lerp(Rig.Frozen, Frozen ? 1 : 0, Ease.Towards(Frozen ? 9 : 4, dt)); Rig.Heat = Warmth / G.WarmthMax; Rig.MittGlow = Mathf.Clamp01(Combo * .05f) * .35f;
+            Rig.Tick(local, Speed.Flat().magnitude, top, Ground_ || climbing, Speed.y, Breath < G.BreathMax * .25f ? 1 : 0, Frozen ? 0 : dt); Rig.Skin(); if (dandelion != null) { bool fetch = Seed >= 0 && Seed < 2; if (dandelion.Go.activeSelf != (Gliding || fetch)) dandelion.Go.SetActive(Gliding || fetch); if (fetch) { float k = Ease.OutCubic(Seed), off = Ease.InCubic(Seed - 1); dandelion.T.localScale = Vector3.one * (1.15f * Mathf.Min(1, Seed * 4) * (1 - off * .7f)); dandelion.T.localPosition = new Vector3(.5f * off, 1.42f + 4.5f * (1 - k) + 5 * off, 0); dandelion.T.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 2.4f) * 5, Time.time * 40, Mathf.Sin(Time.time * 1.7f) * 7); } if (Gliding) { float k = Ease.OutBack(Mathf.Clamp01(glideT * 4)); dandelion.T.localPosition = Rig.Grip; dandelion.T.localScale = Vector3.one * k; dandelion.T.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 2) * 5 - 6, Time.time * 20, Mathf.Sin(Time.time * 1.3f) * 6); } }
             if (Ground_ && Speed.Flat().sqrMagnitude > 4) { stepWait -= dt * Speed.Flat().magnitude; if (stepWait < 0) { stepWait = 2.05f; Step(); } }
         }
 

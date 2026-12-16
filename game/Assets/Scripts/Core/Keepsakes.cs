@@ -5,7 +5,11 @@ namespace HotMitts
 
     public static class Keepsakes
     {
-        public record Info(K Id, string Model, string Name, string Effect);
+        public record Info(K Id, string Model, string Name, string Effect)
+        {
+            /// <summary>The effect, with the key, the pad or the button on the screen that is in use.</summary>
+            public string Told => Effect.Replace("press T", Controls.Now switch { Controls.Kind.Touch => "tap the little house", Controls.Kind.Pad => "press down on the d-pad", _ => "press " + Controls.Key(Act.Home) });
+        }
 
         public static readonly Info[] All =
         {

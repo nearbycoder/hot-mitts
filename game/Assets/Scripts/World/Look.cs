@@ -9,6 +9,7 @@ namespace HotMitts
     {
         public struct Mood { public Color Zenith, Middle, Horizon, Cloud, Sun, Up, Side, Down, Fog, FogSun; public float SunPower, Density, Falloff, Start, MostFog, Stars, Cover, SunGlow, Aurora, Height, Turn, Snow, Wet, Exposure, Bloom; }
         static Color H(string s) => More.Hex(s).linear;
+        static readonly Color DarkRim = H("55306f"), DarkFog = H("3b2f6e"), DarkGlow = H("6b3f86"), Ink = More.Hex("0b1030"), Rime = More.Hex("bfe2ff"), Chilled = More.Hex("bcd8ff");
         public static readonly (float at, Mood mood)[] Moods =
         {
             (0f, new Mood { Zenith = H("10163f"), Middle = H("2b4384"), Horizon = H("7697cf"), Cloud = H("4b5f9c"), Sun = H("c4d6ff"), SunPower = 1.45f, Up = H("8ea8e2"), Side = H("566cb2"), Down = H("4d5a92"), Fog = H("6a88c8"), FogSun = H("a9c0ec"), Density = .026f, Falloff = .012f, Start = 11, MostFog = .985f, Stars = .9f, Cover = .42f, SunGlow = .30f, Aurora = .75f, Height = 33, Turn = 212, Snow = 1f, Wet = 0, Exposure = .22f, Bloom = 1.0f }),
@@ -24,6 +25,8 @@ namespace HotMitts
         public float Hush; public Vector4 Dawn, Glow;
         /// <summary>Scenes look further than Coalby can: 1 takes the fog away.</summary>
         public float Clear;
+        /// <summary>0..1: the camera looks down on the valley, from the stalk or a dandelion. The air is thinner and bluer up there, so that the whole valley can be seen.</summary>
+        public float High;
         static Mood Mix(Mood a, Mood b, float t)
         {
             var m = new Mood(); Color C(Color x, Color y) => Color.Lerp(x, y, t); float F(float x, float y) => Mathf.Lerp(x, y, t);
@@ -44,9 +47,11 @@ namespace HotMitts
             var v = new GameObject("grading"); v.transform.SetParent(transform, false); volume = v.AddComponent<Volume>(); volume.isGlobal = true; volume.priority = 10; var p = ScriptableObject.CreateInstance<VolumeProfile>(); volume.sharedProfile = p;
             bloom = p.Add<Bloom>(); bloom.intensity.Override(.8f); bloom.threshold.Override(1.05f); bloom.scatter.Override(.68f); bloom.highQualityFiltering.Override(false); bloom.maxIterations.Override(5);
             tone = p.Add<Tonemapping>(); tone.mode.Override(TonemappingMode.Neutral); colour = p.Add<ColorAdjustments>(); colour.saturation.Override(14); colour.contrast.Override(9); colour.postExposure.Override(.1f); edge = p.Add<Vignette>(); edge.intensity.Override(.22f); edge.smoothness.Override(.55f); edge.color.Override(More.Hex("0b1030"));
-            shade = p.Add<ShadowsVolumeOverride>(); Shadows(70, 3); Set(0, 0);
+            shade = p.Add<ShadowsVolumeOverride>(); Suit(Valley.Level.Full); Set(0, 0);
         }
 
+        /// <summary>Less work for phones and browsers: shadows end sooner, and on phones ice and snow go without glitter.</summary>
+        public void Suit(Valley.Level level) { if (level == Valley.Level.Full) Shadows(70, 3); else if (level == Valley.Level.Middle) Shadows(45, 2); else Shadows(34, 1); if (level == Valley.Level.Low) Shader.EnableKeyword("MITTS_LITE"); else Shader.DisableKeyword("MITTS_LITE"); }
         public void Shadows(float far, int cascades) { shade.maxShadowDistance.Override(far); shade.cascadeCount.Override(cascades); shade.cascadeSplit0.Override(cascades == 2 ? .22f : .13f); shade.cascadeSplit1.Override(.38f); shade.cascadeSplit2.Override(.6f); }
         public void Post(bool on) => volume.enabled = on;
 
@@ -57,15 +62,15 @@ namespace HotMitts
         public void Set(float thaw, float dt)
         {
             Thaw = thaw; time += dt; Now = At(thaw); var m = Now;
-            if (Night > 0) { var n = Moods[0].mood; n.Horizon = H("55306f"); n.Fog = H("3b2f6e"); n.FogSun = H("6b3f86"); n.Aurora = 1; n.Density = .016f; n.Snow = .6f; n.Exposure = .3f; n.Turn = m.Turn; m = Mix(m, n, Night); Now = m; }
-            if (Hush > 0) { m = Mix(m, Early, Hush); Now = m; } if (Clear > 0) { m.Density *= 1 - Clear; m.MostFog *= 1 - Clear * .6f; } Shader.SetGlobalVector("_Dawn", Dawn); Shader.SetGlobalVector("_DawnGlow", Glow);
+            if (Night > 0) { var n = Moods[0].mood; n.Horizon = DarkRim; n.Fog = DarkFog; n.FogSun = DarkGlow; n.Aurora = 1; n.Density = .016f; n.Snow = .6f; n.Exposure = .3f; n.Turn = m.Turn; m = Mix(m, n, Night); Now = m; }
+            if (Hush > 0) { m = Mix(m, Early, Hush); Now = m; } High = Valley.Now && Valley.Now.Eye ? Ease.Smooth(8, 27, Valley.Now.Eye.T.position.y) : 0; float thin = Mathf.Max(Clear, High * .66f); if (thin > 0) { m.Density *= 1 - thin; m.MostFog *= 1 - thin * .6f; } m.FogSun = Color.Lerp(m.FogSun, m.Fog, High * .75f); m.Exposure -= High * .09f * Mathf.Clamp01(thaw * 2); Shader.SetGlobalVector("_Dawn", Dawn); Shader.SetGlobalVector("_DawnGlow", Glow);
             var dir = Quaternion.Euler(m.Height, m.Turn, 0); Sun.transform.rotation = dir; Sun.color = m.Sun; Sun.intensity = m.SunPower * (1 + Flash * 2);
             Shader.SetGlobalVector("_Season", new Vector4(thaw, time, m.Snow, m.Wet)); Shader.SetGlobalVector("_SkyUp", (m.Up * (1 + Flash)).V(0)); Shader.SetGlobalVector("_SkySide", m.Side.V(0)); Shader.SetGlobalVector("_SkyDown", m.Down.V(0));
-            Shader.SetGlobalVector("_FogNear", m.Fog.V(0)); Shader.SetGlobalVector("_FogSun", m.FogSun.V(0)); Shader.SetGlobalVector("_FogParams", new Vector4(m.Density, m.Falloff, m.Start, m.MostFog));
+            Shader.SetGlobalVector("_FogNear", m.Fog.V(0)); Shader.SetGlobalVector("_FogSun", m.FogSun.V(0)); Shader.SetGlobalVector("_FogParams", new Vector4(m.Density, m.Falloff, m.Start, m.MostFog)); Shader.SetGlobalVector("_FogFar", new Color(m.Fog.r * .78f, m.Fog.g * .90f, m.Fog.b * 1.06f).V(Mathf.Lerp(.45f, .92f, High) * (1 - Hush)));
             Shader.SetGlobalVector("_SkyZenith", m.Zenith); Shader.SetGlobalVector("_SkyMiddle", m.Middle); Shader.SetGlobalVector("_SkyHorizon", m.Horizon); Shader.SetGlobalVector("_SkyCloud", m.Cloud); Shader.SetGlobalVector("_SkyExtra", new Vector4(m.Stars, m.Cover, m.SunGlow, m.Aurora));
             float gust = .5f + .5f * Mathf.PerlinNoise(time * .23f, 3); float wind = Mathf.Lerp(.9f, .32f, Ease.Smooth(.1f, .7f, thaw)) * (.6f + gust * .8f); Shader.SetGlobalVector("_Wind", new Vector4(.83f, .55f, wind, gust));
             for (int i = 0; i < 6; i++) { if (heatLeft[i] > 0) heatLeft[i] = Mathf.Max(0, heatLeft[i] - dt * heatBase[i].w); float k = heatLeft[i] < 0 ? 1 : heatLeft[i] * heatLeft[i]; heatColor[i] = heatBase[i] * k; } Shader.SetGlobalVectorArray("_Heat", heat); Shader.SetGlobalVectorArray("_HeatColor", heatColor);
-            if (volume) { Flash = Mathf.Max(0, Flash - dt * 1.6f); bloom.intensity.value = m.Bloom + Flash * .8f; colour.postExposure.value = m.Exposure + Flash * .5f; colour.saturation.value = Mathf.Lerp(Mathf.Lerp(10, 17, thaw), -38, Frost); edge.intensity.value = Mathf.Lerp(Mathf.Lerp(.30f, .17f, thaw), .52f, Frost); edge.color.value = Color.Lerp(More.Hex("0b1030"), More.Hex("bfe2ff"), Frost * .7f); colour.colorFilter.Override(Color.Lerp(Color.white, More.Hex("bcd8ff"), Frost * .6f)); }
+            if (volume) { Flash = Mathf.Max(0, Flash - dt * 1.6f); bloom.intensity.value = m.Bloom + Flash * .8f; colour.postExposure.value = m.Exposure + Flash * .5f; colour.contrast.value = 9 + High * 8; colour.saturation.value = Mathf.Lerp(Mathf.Lerp(10, 17, thaw) + High * 6, -38, Frost); edge.intensity.value = Mathf.Lerp(Mathf.Lerp(.30f, .17f, thaw), .52f, Frost); edge.color.value = Color.Lerp(Ink, Rime, Frost * .7f); colour.colorFilter.Override(Color.Lerp(Color.white, Chilled, Frost * .6f)); }
         }
     }
 }

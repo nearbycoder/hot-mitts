@@ -11,6 +11,8 @@ namespace HotMitts
         public void Build(Valley valley) => v = valley;
 
         public void Throw(Vector3 at, Vector3 speed, bool kernel = false) { var g = v.Fx.Keep(1, at, kernel ? .22f : .38f, kernel ? .22f : .38f, new Color(2.4f, .75f, .15f, 1), new Color(3.2f, 2.2f, .9f, 1)); balls.Add(new Ball { At = at, V = speed, Glow = g, Kernel = kernel }); }
+        /// <summary>The chips inside the pocket suns, for the save.</summary>
+        public int Chips { get { int n = 0; foreach (var s in stars) n += s.Chips; return n; } }
         public float WarmthAt(Vector3 p) { foreach (var s in stars) if ((s.At - p).magnitude < s.R * 2) return 1; return 0; }
 
         public void Tick(float dt)
@@ -27,7 +29,7 @@ namespace HotMitts
 
         void Burst(Vector3 p, float r, float k)
         {
-            int n = v.Ice.Blast(p, r, v.G.BlastDamage * k, Cause.Fireball); v.Sound.At("backdraft", p, 1, 1, 90); float near = Mathf.Clamp01(1 - (p - v.Hero.Feet).magnitude / 40); v.Eye.Jolt(.55f * near); v.Stop(.05f * near); v.Fx.Shell(p, r * 1.15f, new Color(2.4f, .8f, .2f, 1), .4f); v.Fx.Ring(p, r * 1.5f, new Color(2, .9f, .3f, .9f), .5f); v.Fx.Embers(p, 34, 8); v.Fx.Puff(p, new Color(.75f, .55f, .5f, .8f), 10, 3, 1.4f, .9f, Vector3.up * 2); v.Fx.Star(p, Fx.Gold, 6, .18f); v.Look.Flare(p + Vector3.up, r * 2.6f, new Color(1, .5f, .15f), 5, .55f); v.G.S.tally.bestBlast = Mathf.Max(v.G.S.tally.bestBlast, n);
+            int n = v.Ice.Blast(p, r, v.G.BlastDamage * k, Cause.Fireball); v.Sound.At("backdraft", p, 1, 1, 90); float near = Mathf.Clamp01(1 - (p - v.Hero.Feet).magnitude / 40); v.Eye.Jolt(.55f * near); v.Stop(.05f * near); v.Fx.Shell(p, r * 1.15f, new Color(2.4f, .8f, .2f, 1), .4f); v.Fx.Ring(p, r * 1.5f, new Color(2, .9f, .3f, .9f), .5f); v.Fx.Embers(p, 34, 8); v.Fx.Puff(p, new Color(.75f, .55f, .5f, .8f), 10, 3, 1.4f, .9f, Vector3.up * 2); v.Fx.Bang(p, 5.5f, .22f, false, 1.5f); v.Look.Flare(p + Vector3.up, r * 2.6f, new Color(1, .5f, .15f), 5, .55f); v.G.S.tally.bestBlast = Mathf.Max(v.G.S.tally.bestBlast, n);
         }
 
         void Pop(Vector3 p, float r, float k) { v.Ice.Blast(p, r, v.G.BlastDamage * k, Cause.Fireball); v.Sound.At("popcorn", p, .8f, 1, 80); v.Fx.Puff(p, new Color(1.1f, 1.0f, .8f, 1), 8, 3, .8f, .6f); v.Fx.Shell(p, r, new Color(2, 1.4f, .6f, .9f), .3f); v.Fx.Embers(p, 12, 6); }

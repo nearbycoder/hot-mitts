@@ -20,11 +20,17 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
 #thread { stroke: #ffc145; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--at) * 100); filter: drop-shadow(0 0 7px #ff8a3c); }
 #coalby { position: absolute; bottom: 12px; left: calc(2% + var(--at) * 96%); height: 74px; width: auto; translate: -50% 0; animation: hop .62s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 #message { position: relative; margin: 0; min-height: 1.4em; font: 800 clamp(19px, 2.8vh, 26px)/1.3 Grandstander, system-ui, sans-serif; }
-#retry { font: 800 22px/1 Grandstander, system-ui, sans-serif; color: #fff; background: #e5484d; border: 0; border-radius: 18px; padding: 16px 28px 14px; cursor: pointer; box-shadow: 0 6px 0 #9c2b33; outline: 2px dashed #ffffffbb; outline-offset: -8px; }
-#retry:active { translate: 0 5px; box-shadow: 0 1px 0 #9c2b33; }
+button { font: 800 22px/1 Grandstander, system-ui, sans-serif; color: #fff; background: #e5484d; border: 0; border-radius: 18px; padding: 16px 28px 14px; cursor: pointer; box-shadow: 0 6px 0 #9c2b33; outline: 2px dashed #ffffffbb; outline-offset: -8px; }
+button:active { translate: 0 5px; box-shadow: 0 1px 0 #9c2b33; }
 #boot.failed #seam { display: none; }
+
+/* A phone held upright: the card lies over the game, which keeps its wide shape underneath. */
+#upright { display: none; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; color: #fff3da; background: linear-gradient(#1c1a45, #3a3a86 60%, #6f7fc9); text-align: center; font: 800 20px/1.35 Grandstander, system-ui, sans-serif; }
+#upright img { height: 132px; animation: tip 2.8s cubic-bezier(.5, 0, .2, 1) infinite; } #upright h1 { margin: 8px 0 0; font-size: 38px; line-height: 1.05; } #upright p { margin: 0; max-width: 17em; } #upright button { margin-top: 10px; } #upright .hint { font-size: 16px; opacity: .85; }
+@media (orientation: portrait) and (pointer: coarse) { #upright { display: flex; } canvas { width: 100vh; height: 100vw; } }
+@keyframes tip { 0%, 25% { transform: none; } 55%, 85% { transform: rotate(90deg); } 100% { transform: none; } }
 @keyframes snow { to { transform: translate(60px, 240px); } }
 @keyframes breathe { 50% { transform: translateY(-6px) scale(1.012); } }
 @keyframes hop { from { transform: scale(1.06, .94); } to { transform: translateY(-11px) scale(.97, 1.04); } }
 @media (max-height: 430px) { #boot { gap: 8px; padding: 2vh 0; } #logo { width: min(440px, 92vh); } #seam { height: 56px; } #coalby { height: 54px; } }
-@media (prefers-reduced-motion: reduce) { #snow, #logo, #coalby { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #snow, #logo, #coalby, #upright img { animation: none; } }

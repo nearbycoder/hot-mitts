@@ -17,7 +17,7 @@ Shader "Mitts/Ice"
         UNITY_INSTANCING_BUFFER_START(Inst)
             UNITY_DEFINE_INSTANCED_PROP(float4, _Each)  // kind / 3, damage, random, flash
         UNITY_INSTANCING_BUFFER_END(Inst)
-        struct In { float4 p : POSITION; float3 n : NORMAL; float4 c : COLOR; float4 e : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+        struct In { float4 p : POSITION; float4 n : NORMAL; float4 c : COLOR; float4 e : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
         ENDHLSL
         Pass
         {
@@ -29,21 +29,22 @@ Shader "Mitts/Ice"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ MITTS_LITE
-            struct V { float4 cs : SV_POSITION; float3 n : TEXCOORD0; float3 ws : TEXCOORD1; float4 c : COLOR; nointerpolation float4 e : TEXCOORD2; };
+            struct V { float4 cs : SV_POSITION; float4 n : TEXCOORD0;     // n.w: how much lamplight from a frozen window comes out here
+                float3 ws : TEXCOORD1; float4 c : COLOR; nointerpolation float4 e : TEXCOORD2; };
             V vert(In i)
             {
                 V o; UNITY_SETUP_INSTANCE_ID(i);
-                o.ws = TransformObjectToWorld(i.p.xyz); o.n = TransformObjectToWorldNormal(i.n); o.c = i.c; o.e = i.e;
+                o.ws = TransformObjectToWorld(i.p.xyz); o.n = float4(TransformObjectToWorldNormal(i.n.xyz), i.n.w); o.c = i.c; o.e = i.e;
             #ifdef UNITY_INSTANCING_ENABLED
-                o.e = UNITY_ACCESS_INSTANCED_PROP(Inst, _Each); o.c = float4(saturate(i.p.y + .5), i.c.g, 0, 1);
+                o.e = UNITY_ACCESS_INSTANCED_PROP(Inst, _Each); o.c = float4(saturate(i.p.y + .5), i.c.g, 0, 1); o.n.w = 0;
             #endif
                 o.cs = TransformWorldToHClip(o.ws); return o;
             }
             float4 frag(V i) : SV_Target
             {
                 SeeThrough(i.ws, i.cs);
-                float3 n = normalize(i.n), v = normalize(_WorldSpaceCameraPos - i.ws); float nv = saturate(dot(n, v));
-                int kind = (int)(i.e.x * 3 + .5); float damage = i.e.y, rnd = i.e.z, open = i.c.a;
+                float3 n = normalize(i.n.xyz), v = normalize(_WorldSpaceCameraPos - i.ws); float nv = saturate(dot(n, v));
+                int kind = (int)(i.e.x * 3 + .5); float damage = i.e.y, rnd = frac(i.e.z * 7.97), tone = floor(i.e.z * 7.97) / 3.5 - 1, open = i.c.a;     // tone: every heap leans a little towards mint or lilac
                 // flat faces: pick the plane they lie in
                 float3 a = abs(n); float2 uv = a.y > a.x && a.y > a.z ? i.ws.xz : a.x > a.z ? i.ws.zy : i.ws.xy; uv += rnd * 7.3;
                 float3 side = a.y > a.x && a.y > a.z ? float3(v.x, v.z, v.y) : a.x > a.z ? float3(v.z, v.y, v.x) : float3(v.x, v.y, v.z);
@@ -53,7 +54,7 @@ Shader "Mitts/Ice"
                 float veins = deep.g * .65 + deep.a * .55; float fres = pow(1 - nv, 3);
                 float shade; float3 sun = SunLight(i.ws, n, .25, shade); sun = lerp(sun, dot(sun, float3(.3, .59, .11)) * float3(.80, 1.0, 1.14), .7);   // ice stays cool, even in warm light
                 // painted into the corners: how high in the block (r), tint of the facet (g), whether it is a thin bevel (b)
-                float3 top = _IceTop[kind].rgb, low = _IceDeep[kind].rgb; float high = i.c.r, facet = lerp(.80, 1.12, i.c.g), bevel = i.c.b;
+                float3 lean = lerp(1, tone < 0 ? float3(.80, 1.03, .93) : float3(1.16, .91, 1.03), abs(tone) * (1 - _Chip)), top = _IceTop[kind].rgb * lean, low = _IceDeep[kind].rgb * lean * lean; float high = i.c.r, facet = lerp(.80, 1.12, i.c.g), bevel = i.c.b;
                 float3 light = SkyLight(n) * lerp(.42, 1, open) + sun; float3 inside = lerp(_SkySide.rgb, _SkyUp.rgb, high) * lerp(.5, 1, open) + _MainLightColor.rgb * .20 * open;
                 // the body is clear and dark, with light that gathers towards the top and in the veins
                 float core = saturate(high * .55 + veins * .50 + (n.y * .5 + .5) * .30 - .04); float3 c = lerp(low * .80, lerp(low, top, .62), core) * lerp(light, inside, .5) * facet * 1.25;
@@ -80,8 +81,10 @@ Shader "Mitts/Ice"
                     c = lerp(c, float3(.10, .16, .30) * light, crack * .5) + crack * lerp(float3(2.6, .62, .08), float3(3.2, 1.7, .5), damage) * (.5 + damage);
                     c += float3(.5, .16, .03) * damage * .35;
                 }
-                c += i.e.w * float3(1.3, 1.15, .95);
-                return float4(Fogged(c, i.ws), 1);
+                if (_Chip > .5) c += i.e.w * float3(1.3, 1.15, .95); else if (i.e.w > .001) c = lerp(c, lerp(float3(1.25, .24, .04), float3(1.60, .48, .12), saturate(high * .7 + bevel * .5 + veins * .3)), saturate(i.e.w));   // a hit flashes hot, so that it shows on white ice too
+                // a lamp is still burning behind this ice: amber, strongest in the veins, and it gets through the fog better than anything else
+                float lamp = i.n.w * (.9 + .1 * sin(_Season.y * 1.3 + i.ws.x * .21 + i.ws.z * .17)) * (1 - _Season.x * .45); float3 amber = lerp(float3(.95, .26, .04), float3(1.75, .95, .26), lamp * lamp); lamp = saturate(lamp * (.62 + veins * .75 + bevel * .25)) * (1 - cap * .6);
+                c = lerp(c, amber * (.42 + veins * .95 + high * .25) * facet, lamp * .85); return float4(lerp(Fogged(c, i.ws), amber * (.5 + veins * .6), lamp * .42), 1);
             }
             ENDHLSL
         }
@@ -93,7 +96,7 @@ Shader "Mitts/Ice"
             #pragma fragment frag
             #pragma multi_compile_instancing
             struct V { float4 cs : SV_POSITION; };
-            V vert(In i) { V o; UNITY_SETUP_INSTANCE_ID(i); o.cs = ShadowClip(TransformObjectToWorld(i.p.xyz), TransformObjectToWorldNormal(i.n)); return o; }
+            V vert(In i) { V o; UNITY_SETUP_INSTANCE_ID(i); o.cs = ShadowClip(TransformObjectToWorld(i.p.xyz), TransformObjectToWorldNormal(i.n.xyz)); return o; }
             half4 frag(V i) : SV_Target { return 0; }
             ENDHLSL
         }

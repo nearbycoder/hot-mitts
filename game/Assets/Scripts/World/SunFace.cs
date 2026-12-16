@@ -6,7 +6,7 @@ namespace HotMitts
     /// <summary>The Sun himself: an enormous sleeper in a nightcap behind the northern hills. He snores, and every time somebody toots at him he wakes up a little more.</summary>
     public class SunFace : MonoBehaviour
     {
-        const float Side = 14, Out = 262, Size = 50, Low = 69, High = 118, Breath = 5;   // degrees from north, metres from the hearth, his radius, how high he rests and rises
+        public const float Side = 14; const float Low = 58, High = 88, Out = 262, Size = 50, Breath = 5;   // degrees from north, metres from the hearth, his radius, how high he rests and rises
         Valley v; Puppet p; Material skin; Transform cap, capMid, capTip, pom, bubble, sleep, smile, rays; readonly Transform[] lid = new Transform[2], pupil = new Transform[2]; readonly Vector3[] pupilAt = new Vector3[2]; readonly Transform[] zed = new Transform[3]; Vector3 capAt, sleepAt, bubbleAt; readonly float[] open = new float[2];
         readonly Transform[] pillow = new Transform[5]; Material wool, halo, ink; Transform glow; float t, snoreWait, yawn = 9, yawnWait = 9, wink = 9, wave = 9, blink = 9, blinkWait = 4, gone = -1, spin, smiling; Vector2 look; bool fresh = true;
 
@@ -38,6 +38,9 @@ namespace HotMitts
             letter = new Mesh { name = "zed" }; letter.SetVertices(pos); letter.SetNormals(nor); letter.SetColors(col); letter.SetTriangles(tri, 0); letter.RecalculateBounds(); return letter;
         }
 
+        /// <summary>1: there is music in the square, and he nods and hops to it.</summary>
+        public float Lean; float leaning;
+
         // ---- for scenes --------------------------------------------------------------------------------
 
         /// <summary>One eye, quickly, so that nobody else sees it.</summary>
@@ -60,7 +63,8 @@ namespace HotMitts
             // ---- yawning, when he is neither here nor there
             if (a is > .45f and < .84f && (yawnWait -= dt) < 0 && v.Playing) Yawn(); float gape = Ease.Smooth(0, .9f, yawn) * (1 - Ease.Smooth(1.7f, 2.5f, yawn));
             float waving = wave < 2.4f ? Mathf.Sin(wave * 8.5f) * Ease.Hump(wave / 2.4f) : 0, sway = less ? 0 : Mathf.Sin(t * .5f) * .8f;
-            float y = Mathf.Lerp(Low, High, full) + (inAir * 1.2f + Mathf.Sin(t * .8f) * full * 1.6f) * (less ? .4f : 1); p.T.position = new Vector3(p.T.position.x, y, p.T.position.z); float fat = 1 + .022f * inAir + .05f * gape + .04f * full; p.T.localScale = new Vector3(Size * (fat + .008f * inAir), Size * (fat + .05f * gape), Size * fat); p.T.rotation = Quaternion.Euler(Mathf.Lerp(9, 14, full) - gape * 9 - inAir * 1.5f, Side + 180, sway + waving * 9);
+            leaning = Mathf.MoveTowards(leaning, Lean * full, dt * .5f); bool ball = leaning > .5f && v.Wild.Dancing; float nod = ball && !less ? Mathf.Sin(v.Wild.Beat * Mathf.PI * .5f) : 0, hop = ball ? Mathf.Abs(Mathf.Sin(v.Wild.Beat * Mathf.PI)) * (less ? .5f : 2.2f) : 0;
+            float y = Mathf.Lerp(Low, High, full) + hop + (inAir * 1.2f + Mathf.Sin(t * .8f) * full * 1.6f) * (less ? .4f : 1); p.T.position = new Vector3(p.T.position.x, y, p.T.position.z); float fat = 1 + .022f * inAir + .05f * gape + .04f * full; p.T.localScale = new Vector3(Size * (fat + .008f * inAir), Size * (fat + .05f * gape), Size * fat); p.T.rotation = Quaternion.Euler(Mathf.Lerp(9, 14, full) - gape * 9 - inAir * 1.5f, Side + 180, sway + waving * 9 + nod * 5);
             // ---- eyes
             if ((blinkWait -= dt) < 0) { blinkWait = Random.Range(2.5f, 6); blink = 0; } float lazy = Mathf.Lerp(1.1f, .22f, full), shut = blink < lazy ? Mathf.Pow(Ease.Hump(blink / lazy), .6f) : 0; Eye(0, a < .3f ? Part(.10f, .3f, a) * .34f : a < .6f ? Mathf.Lerp(.34f, .56f, Part(.42f, .6f, a)) : Mathf.Lerp(.56f, 1, Part(.72f, 1, a)), shut, gape, dt); Eye(1, a < .6f ? Part(.42f, .6f, a) * .48f : Mathf.Lerp(.48f, 1, Part(.72f, 1, a)), shut, gape, dt);
             var d = p.T.InverseTransformDirection((hero - p.T.position).normalized); var to = new Vector2(Mathf.Clamp(d.x * .30f, -.065f, .065f), Mathf.Clamp(d.y * .22f, -.07f, .05f)); look = Vector2.Lerp(look, to, Ease.Towards(4, dt)); for (int i = 0; i < 2; i++) pupil[i].localPosition = pupilAt[i] + new Vector3(look.x, look.y, Mathf.Abs(look.x) * .14f + Mathf.Abs(look.y) * .34f);
@@ -70,8 +74,8 @@ namespace HotMitts
             float blown = asleep * Ease.InOut(Part(.50f, .86f, c)) * (c < .885f ? 1 : 0); bool on = blown > .02f && !happy && gape < .05f; if (bubble.gameObject.activeSelf != on) { bubble.gameObject.SetActive(on); if (!on && c > .88f && v.Fx && dt > 0 && asleep > .5f) v.Fx.Star(bubble.position + p.T.forward * 8, Fx.Frost, 26, .22f); } if (on) { float w = 1 + .05f * Mathf.Sin(t * 13) * blown; bubble.localScale = new Vector3(w, 2 - w, 1) * (.25f + 2.1f * blown); bubble.localPosition = bubbleAt + new Vector3(.02f, .17f + .10f * blown, .05f); }
             // ---- rays: folded away for the night
             spin += dt * (full * 7 + .4f); float unfold = Mathf.Lerp(.93f, 1.05f, Mathf.Clamp01(a * .55f + full * .6f)) + .012f * inAir + gape * .06f + full * .02f * Mathf.Sin(t * 2.1f) + Mathf.Abs(waving) * .05f; rays.localRotation = Quaternion.Euler(0, 0, spin + waving * 6); rays.localScale = new Vector3(unfold, unfold, 1);
-            Cap(dt, full, inAir, waving, gape); Zeds(asleep); Colours(a, full, inAir);
-            for (int i = 0; i < 5; i++) { int o = i - 2; float ang = (Side + o * (9.5f + full * 5)) * Mathf.Deg2Rad, r = Out - 46 + Mathf.Abs(o) * 5; pillow[i].position = new Vector3(Mathf.Sin(ang) * r, 27 - Mathf.Abs(o) * 1.5f - (o == 0 ? 12 : 0) - full * 30 + inAir * (o == 0 ? .5f : .9f) + Mathf.Sin(t * .4f + i * 2) * .7f, Mathf.Cos(ang) * r); pillow[i].localScale = new Vector3(5.4f, 5.6f + (i * 7 % 3) * .4f, 5.5f) * (1 + .012f * inAir); }
+            Cap(dt, full, inAir, waving, gape); Zeds(asleep); Colours(a, full, inAir, asleep);
+            for (int i = 0; i < 5; i++) { int o = i - 2; float ang = (Side + o * (9.5f + full * 5)) * Mathf.Deg2Rad, r = Out - 46 + Mathf.Abs(o) * 5; pillow[i].position = new Vector3(Mathf.Sin(ang) * r, (o == 0 ? 6 : 10 + Mathf.Abs(o) * 4) - full * 24 + inAir * (o == 0 ? .5f : .9f) + Mathf.Sin(t * .4f + i * 2) * .7f, Mathf.Cos(ang) * r); pillow[i].localScale = new Vector3(5.4f, 5.6f + (i * 7 % 3) * .4f, 5.5f) * (1 + .012f * inAir); }
         }
 
         void Eye(int i, float k, float shut, float gape, float dt)
@@ -98,13 +102,14 @@ namespace HotMitts
             }
         }
 
-        static readonly Color Dusk = new Color(.98f, .70f, .74f), Rosy = new Color(1, .84f, .76f), Gold = new Color(1.05f, .84f, .60f);
-        void Colours(float a, float full, float inAir)
+        static readonly Color Dusk = new Color(1.04f, .83f, .66f), Rosy = new Color(1, .84f, .76f), Gold = new Color(1.05f, .84f, .60f);
+        void Colours(float a, float full, float inAir, float asleep)
         {
-            float thaw = v.Look ? v.Look.Thaw : 0, night = v.Look ? v.Look.Night : 0, day = Ease.Smooth(.05f, .6f, thaw) * (1 - night); var tint = Color.Lerp(Color.Lerp(Dusk, Rosy, day), Gold, Mathf.Max(full, Ease.Smooth(.45f, .85f, thaw) * (1 - night))); skin.SetColor("_Tint", tint); skin.SetFloat("_Glow", Mathf.Lerp(Mathf.Lerp(.74f, 1.10f, day), 1.62f, full) + a * .12f + inAir * .05f); skin.SetFloat("_Fog", Mathf.Lerp(Mathf.Lerp(.40f, .34f, day), .04f, full));
+            float thaw = v.Look ? v.Look.Thaw : 0, night = v.Look ? v.Look.Night : 0, day = Ease.Smooth(.05f, .6f, thaw) * (1 - night); var tint = Color.Lerp(Color.Lerp(Dusk, Rosy, day), Gold, Mathf.Max(full, Ease.Smooth(.45f, .85f, thaw) * (1 - night))); skin.SetColor("_Tint", tint); // asleep in the dark he glows like an ember that somebody breathes on
+            float ember = (1 - day) * (1 - full) * (.5f + .5f * asleep); skin.SetFloat("_Glow", Mathf.Lerp(Mathf.Lerp(.84f, 1.10f, day), 1.62f, full) + a * .12f + inAir * (.05f + .18f * ember)); skin.SetFloat("_Fog", Mathf.Lerp(Mathf.Lerp(.20f, .32f, day), .04f, full));
             wool.SetColor("_Tint", Color.Lerp(new Color(.62f, .66f, .92f), Color.white, day)); wool.SetFloat("_Glow", Mathf.Lerp(.7f, 1.3f, day)); wool.SetFloat("_Fog", Mathf.Lerp(.62f, .42f, day));
             // the glow in the sky and in the mist is around him
-            var eye = v.Eye ? v.Eye.T.position : Vector3.up * 3; var way = (p.T.position - eye).normalized; Shader.SetGlobalVector("_SunAt", way); glow.SetPositionAndRotation(p.T.position + way * 14, Quaternion.LookRotation(way)); glow.localScale = Vector3.one * (Size * (4.4f + .25f * inAir + full * 1.4f)); var w = Color.Lerp(new Color(.62f, .30f, .26f), new Color(.80f, .50f, .26f), day) * Mathf.Lerp(.85f, 1.1f, full) * (.80f + .20f * inAir); w.a = 1; var c = (Color32)w; if (c.r == hazeCol[0].r && c.g == hazeCol[0].g) return; for (int i = 0; i < 4; i++) hazeCol[i] = c; haze.colors32 = hazeCol;
+            var eye = v.Eye ? v.Eye.T.position : Vector3.up * 3; var way = (p.T.position - eye).normalized; Shader.SetGlobalVector("_SunAt", way); glow.SetPositionAndRotation(p.T.position + way * 14, Quaternion.LookRotation(way)); glow.localScale = Vector3.one * (Size * (4.4f + .25f * inAir + full * 1.4f)); var w = Color.Lerp(new Color(.98f, .47f, .24f), new Color(.80f, .50f, .26f), day) * Mathf.Lerp(.88f, 1.1f, full) * (.80f - .12f * ember + (.20f + .12f * ember) * inAir); w.a = 1; var c = (Color32)w; if (c.r == hazeCol[0].r && c.g == hazeCol[0].g) return; for (int i = 0; i < 4; i++) hazeCol[i] = c; haze.colors32 = hazeCol;
         }
     }
 }

@@ -33,7 +33,7 @@ namespace HotMitts
     /// </summary>
     public class Finale : MonoBehaviour
     {
-        Valley v; Film film; IEnumerator play, after, rest; Action end; float dt, age, T; bool open; readonly List<Transform> lights = new List<Transform>(); readonly List<(float at, float up, Vector3 p, Color c)> rockets = new List<(float, float, Vector3, Color)>(); Vector3 stage, bed; float leaf = 1; int beat;
+        Valley v; Film film; IEnumerator play, after, rest; Action end; float dt, age, T; bool open; readonly List<Transform> lights = new List<Transform>(); readonly List<(float at, float up, Vector3 p, Color c)> rockets = new List<(float, float, Vector3, Color)>(); Vector3 stage, bed, perch; float leaf = 1; int beat;
         Game G => v.G; Save S => v.G.S; static readonly Color Warm = new Color(1.5f, .80f, .30f);
         /// <summary>A scene is running: Coalby, the clock of the Long Night and the music wait for it.</summary>
         public bool On => play != null;
@@ -66,7 +66,7 @@ namespace HotMitts
         public void Leave()
         {
             foreach (var l in lights) v.Fx.Done(l); lights.Clear(); if (open) { open = false; film.Close(); } var e = end; end = null; e?.Invoke(); play = after; after = null; if (On) return;
-            rockets.Clear(); v.Look.Glow = default; v.Hero.Rig.Cheer = 0; v.Hero.Riding = v.Hero.Busy = false; v.Eye.Borrowed = false; v.UI.Hud.Show(v.Playing); Controls.Quiet();
+            rockets.Clear(); v.Look.Glow = default; v.Village.Stalk.Hold(false); if (!Owes) v.Wild.Sun.Lean = 0; v.Hero.Rig.Cheer = 0; v.Hero.Riding = v.Hero.Busy = false; v.Eye.Borrowed = false; v.UI.Hud.Show(v.Playing); Controls.Quiet();
         }
 
         // ---- helpers for shots -------------------------------------------------------------------------
@@ -78,17 +78,17 @@ namespace HotMitts
         Transform Light(int kind, Vector3 at, float r, Color c, float power = 1.5f) { var t = v.Fx.Keep(kind, at, r, 1, c, new Color(2.4f, 1.9f, 1.1f), power); lights.Add(t); return t; }
         void Face(float yaw) { v.Hero.Facing = yaw; v.Hero.transform.rotation = Quaternion.Euler(0, yaw, 0); }
         void Place(Vector3 p, float yaw) { v.Hero.Put(p, yaw); stage = p; }
-        /// <summary>Coalby on a leaf half way to the Sun, and the camera on the same side, so that the bud is out of the way.</summary>
+        /// <summary>Coalby on a leaf beside the bud, and the camera on the same side, so that there is nothing between him and the Sun. A leaf reaches some three metres out.</summary>
         void Stand()
         {
-            var top = v.Village.Stalk.TopAt; var ahead = (Sun - top).Flat().normalized; Physics.SyncTransforms(); var p = v.Hero.Feet; leaf = 1;
-            for (int i = 0; i < 14; i++) { float turn = (60 + (i / 2 + 1) / 2 * (i / 2 % 2 == 0 ? -10 : 10)) * (i % 2 == 0 ? 1 : -1); var q = top + Quaternion.Euler(0, turn, 0) * ahead * 1.7f + Vector3.up * .9f; float y = v.FloorAt(q); if (Mathf.Abs(y - top.y) > 1.4f) continue; p = new Vector3(q.x, y, q.z); leaf = turn < 0 ? -1 : 1; break; }
-            Place(p, Mathf.Atan2(ahead.x, ahead.z) * Mathf.Rad2Deg); var (at, look) = Over(0); v.Eye.Cut(at, look, 50);
+            v.Village.Stalk.Hold(true); var top = v.Village.Stalk.Crown; var ahead = (Sun - top).Flat().normalized; var p = v.Hero.Feet; leaf = 1;
+            for (int i = 0; i < 48; i++) { float turn = (96 + (i / 2 % 8 + 1) / 2 * (i / 2 % 2 == 0 ? -9 : 9)) * (i % 2 == 0 ? 1 : -1); var q = top + Quaternion.Euler(0, turn, 0) * ahead * (2.15f - i / 16 * .25f) + Vector3.up * .9f; float y = v.FloorAt(q); if (Mathf.Abs(y - top.y) > 1.4f) continue; p = new Vector3(q.x, y, q.z); leaf = turn < 0 ? -1 : 1; break; }
+            Place(p, Mathf.Atan2(ahead.x, ahead.z) * Mathf.Rad2Deg); perch = p - top; var (at, look) = Over(0); v.Eye.Cut(at, look, 50);
         }
         (Vector3, Vector3) Over(float k) { var h = stage + Vector3.up * .8f; var ahead = (Sun - h).Flat().normalized; var side = Vector3.Cross(Vector3.up, ahead) * leaf; return (h - ahead * (4.7f - k * .4f) + side * (3.3f - k * .2f) + Vector3.up * (.8f - k * .3f), h + ahead * 9 + side * 1.3f + Vector3.up * (1.3f + k * .4f)); }
         void Beside(float k) { Stay(); var (at, look) = Over(k); Shot(at, look, 50); }
-        /// <summary>The leaf sways in the wind; he does not slide off it while the camera looks.</summary>
-        void Stay() { float y = v.FloorAt(stage + Vector3.up * .8f); if (Mathf.Abs(y - stage.y) < .8f) stage.y = y; if ((v.Hero.Feet - stage).Flat().magnitude > .25f || v.Hero.Feet.y < stage.y - .15f) v.Hero.Put(stage, v.Hero.Facing); }
+        /// <summary>The leaf sways in the wind, and he sways with it.</summary>
+        void Stay() { var p = v.Village.Stalk.Crown + perch; float y = v.FloorAt(p + Vector3.up * .8f); if (Mathf.Abs(y - p.y) < .8f) p.y = y; stage = p; if ((v.Hero.Feet - stage).Flat().magnitude > .01f || v.Hero.Feet.y < stage.y - .15f) v.Hero.Put(stage, v.Hero.Facing); }
         bool At(float when) => T >= when && T - dt < when;
         /// <summary>The front of warm light on its way south. bloom: it also wakes whatever grows there.</summary>
         void Front(float far, float dark, float glow, float width, bool bloom)
@@ -107,15 +107,16 @@ namespace HotMitts
         // ---- the beginning -----------------------------------------------------------------------------
 
         /// <summary>The first seconds of a new game.</summary>
-        public void Begin() => Run(Opening(), () => { v.Look.Clear = 0; v.Eye.Snap(v.Hero.Chest + Vector3.up * .95f, 0, 10); });
+        public void Begin() => Run(Opening(), () => { v.Look.Clear = 0; v.Look.Dawn = v.Look.Glow = default; v.Village.HearthPower = 1; v.Eye.Snap(v.Hero.Chest + Vector3.up * .95f, 0); });
         IEnumerator Opening()
         {
             Place(v.HomeSpot, 0); Cut(By(-.55f, -.30f, 3.3f), By(0, .06f, 0), 46); film.Say("The Sun has overslept. Again.");
             for (T = 0; T < 3.5f; T += dt) { float k = T / 3.5f; v.Look.Clear = .9f; Shot(By(Mathf.Lerp(-.55f, -.35f, k), -.30f, Mathf.Lerp(3.3f, 2.9f, k)), By(0, .06f, 0), 46); if (At(.3f)) v.Sound.Play("sun_snore", .6f); yield return null; }
-            film.Say("This time the whole valley froze solid."); Cut(new Vector3(24, 34, -78), new Vector3(0, 2, 26), 50);
-            for (T = 0; T < 3.5f; T += dt) { float k = T / 3.5f; v.Look.Clear = .62f; Shot(new Vector3(Mathf.Lerp(24, 16, k), Mathf.Lerp(34, 25, k), Mathf.Lerp(-78, -62, k)), new Vector3(0, 2, 26), 50); yield return null; }
-            film.Say("Only one small stove is still warm."); var h = v.Hero.Chest; Face(180); Cut(h + new Vector3(1.9f, .55f, -5.4f), h + new Vector3(0, .25f, 0), 40);
-            for (T = 0; T < 3.2f; T += dt) { float k = Ease.InOut(T / 3.2f); v.Look.Clear = Mathf.Lerp(.3f, 0, k); Shot(h + new Vector3(Mathf.Lerp(1.9f, .9f, k), Mathf.Lerp(.55f, .40f, k), Mathf.Lerp(-5.4f, -4.5f, k)), h + new Vector3(0, .25f, 0), 40); if (At(1.1f)) { v.Hero.Rig.Hop(1.1f); v.Sound.Play("helper_hop", .5f, .8f); } if (At(1.7f)) { v.Hero.Rig.Puff(); v.Sound.Play("toot", .45f); v.Fx.SteamAt(v.Hero.Rig.Chimney + Vector3.up * .3f, 6, .5f, Vector3.up * 2); } yield return null; }
+            film.Say("This time the whole valley froze solid."); // from the north-west, so that the mantelpiece shows its face; the fire in the square is the only light there is
+            Vector3 hill = new Vector3(-50, 33, 52), near_ = new Vector3(-34, 21, 37), mid = new Vector3(3, 1, -9); v.Look.Dawn = new Vector4(0, 0, 10, .80f); Cut(hill, mid, 46);
+            for (T = 0; T < 3.5f; T += dt) { float k = T / 3.5f; v.Look.Clear = .62f; v.Village.HearthPower = 1.5f; v.Look.Glow = new Vector4(1.5f, .58f, .10f, 0) * (.80f + .04f * Mathf.Sin(T * 9) + .03f * Mathf.Sin(T * 23)); v.Look.Glow.w = 17; Shot(Vector3.Lerp(hill, near_, k), mid, 46); yield return null; } v.Look.Dawn = v.Look.Glow = default; v.Village.HearthPower = 1;
+            film.Say("Only one small stove is still warm."); var h = v.Hero.Chest; Face(192); // from low down: the small stove in front, the big sleeper behind him
+            for (T = 0; T < 3.2f; T += dt) { float k = Ease.InOut(T / 3.2f); v.Look.Clear = Mathf.Lerp(.5f, .1f, k); var at = h + Vector3.Lerp(new Vector3(1.75f, -.35f, -5.7f), new Vector3(1.25f, -.30f, -4.9f), k); var look = at + Quaternion.Euler(-6.5f, -1.5f, 0) * Vector3.forward * 9; if (T == 0) Cut(at, look, 43); else Shot(at, look, 43); if (At(1.1f)) { v.Hero.Rig.Hop(1.1f); v.Sound.Play("helper_hop", .5f, .8f); } if (At(1.7f)) { v.Hero.Rig.Puff(); v.Sound.Play("toot", .45f); v.Fx.SteamAt(v.Hero.Rig.Chimney + Vector3.up * .3f, 6, .5f, Vector3.up * 2); } yield return null; }
             Face(0);
         }
 
@@ -138,8 +139,9 @@ namespace HotMitts
             }
             film.Say(null); var back = new Vector3(stage.x + 2, Mathf.Max(30, stage.y + 14), stage.z - 66); var mid = new Vector3(10, 17, 40); Cut(back, mid, 52); v.Sound.Play("sun_burst", .6f, .7f);
             for (T = 0; T < 2.5f; T += dt) { float k = T / 2.5f, far = Mathf.Lerp(Reach(150), Reach(-70), k); v.Look.Clear = .62f; Shot(back + new Vector3(0, -4 * k, 6 * k), mid + Vector3.back * (14 * k), 52); Front(far, .72f * (1 - k * .5f), 1.9f, 30, false); Sparkle(far, Vector3.zero, 70, 40); yield return null; }
-            v.Look.Glow = default; v.Look.Clear = .5f; Stand(); var (near, _) = Over(1); Face(Mathf.Atan2(near.x - stage.x, near.z - stage.z) * Mathf.Rad2Deg); v.Hero.Rig.Cheer = 1; var h = v.Hero.Chest; near = h + (near - h) * .8f; Cut(near, h + Vector3.up * .5f, 46); v.Fx.Glitter(h + Vector3.up, Fx.Gold, 30, 4);
-            for (T = 0; T < 1.7f; T += dt) { v.Look.Clear = Mathf.Max(0, .5f - T); if (At(.1f) || At(.8f)) v.Hero.Rig.Hop(1.2f); if (T < .1f) Stay(); Shot(near + Vector3.up * (T * .12f), h + Vector3.up * .5f, 46); yield return null; }
+            // Coalby on the left, the Sun on the right
+            v.Look.Glow = default; v.Look.Clear = .5f; Stand(); var (near, _) = Over(1); Face(Mathf.Atan2(near.x - stage.x, near.z - stage.z) * Mathf.Rad2Deg); v.Hero.Rig.Cheer = 1; var h = v.Hero.Chest; near = h + (near - h) * 1.02f; var both = near + ((h - near).Flat().normalized + (Sun - near).Flat().normalized).normalized * 5 + Vector3.up * .55f; Cut(near, both, 46); v.Fx.Glitter(h + Vector3.up, Fx.Gold, 30, 4);
+            for (T = 0; T < 1.7f; T += dt) { v.Look.Clear = Mathf.Clamp(1.7f - T, 0, .5f); if (At(.1f) || At(.8f)) v.Hero.Rig.Hop(1.2f); if (T < .1f) Stay(); Shot(near + Vector3.up * (T * .12f), both, 46); yield return null; }
         }
 
         Vector3 Nose => By(0, -.07f, .42f);
@@ -221,39 +223,81 @@ namespace HotMitts
         string[] Story()
         {
             var t = S.tally; var o = new List<string>(); int asleep = 0; foreach (var f in S.neighbours) if (!f) asleep++; string N(long n, string one, string many) => n == 1 ? "one " + one : More.Short(n) + " " + many;
-            o.Add(S.mode == Mode.LongNight ? "The Sun says he saw the light and got curious." : "The Sun says he was only resting his eyes.");
-            o.Add(S.mode == Mode.HighSummer ? (best ? $"{More.Clock(S.finishSeconds)}. Nobody has ever been faster, as far as you know." : $"{More.Clock(S.finishSeconds)}. Your best is {More.Clock(App.Me.Profile.bestSummer)}.") : S.mode == Mode.LongNight ? $"Night {Mathf.Min(S.night + 1, Night.Nights)}, after {More.Clock(S.finishSeconds)}." : $"It took {More.Clock(S.finishSeconds)}, {N(t.blocks, "block", "blocks")} of ice and {N(t.punches, "punch", "punches")}." + (best ? " Your quickest yet." : ""));
-            o.Add($"{N(t.puffs, "puff", "puffs")} boiled, {N(t.seeds, "sunseed", "sunseeds")} grown, {N(t.hugs, "hug", "hugs")} given."); o.Add(t.frozen == 0 ? "You never froze once. Not even a bit." : t.frozen == 1 ? "You froze once. It happens to the best stoves." : $"You froze {t.frozen} times. Nobody was counting.");
-            if (asleep > 0) o.Add(asleep == 1 ? "One neighbour slept through all of it. Go and wake them." : $"{asleep} neighbours slept through all of it. Go and wake them."); if (opened && S.mode == Mode.Cosy) o.Add("Two new seasons are open on the title page."); return o.ToArray();
+            o.Add("sun|" + (S.mode == Mode.LongNight ? "The Sun says he saw the light and got curious." : "The Sun says he was only resting his eyes."));
+            o.Add("u_clock|" + (S.mode == Mode.HighSummer ? (best ? $"{More.Clock(S.finishSeconds)}. Nobody has ever been faster, as far as you know." : $"{More.Clock(S.finishSeconds)}. Your best is {More.Clock(App.Me.Profile.bestSummer)}.") : S.mode == Mode.LongNight ? $"Night {Mathf.Min(S.night + 1, Night.Nights)}, after {More.Clock(S.finishSeconds)}." : $"It took {More.Clock(S.finishSeconds)}, {N(t.blocks, "block", "blocks")} of ice and {N(t.punches, "punch", "punches")}." + (best ? " Your quickest yet." : "")));
+            o.Add($"puff|{N(t.puffs, "puff", "puffs")} boiled, {N(t.seeds, "sunseed", "sunseeds")} grown, {N(t.hugs, "hug", "hugs")} given."); o.Add("b_frozen|" + (t.frozen == 0 ? "You never froze once. Not even a bit." : t.frozen == 1 ? "You froze once. It happens to the best stoves." : $"You froze {t.frozen} times. Nobody was counting."));
+            if (asleep > 0) o.Add("neighbour|" + (asleep == 1 ? "One neighbour slept through all of it. Go and wake them." : $"{asleep} neighbours slept through all of it. Go and wake them.")); if (opened && S.mode == Mode.Cosy) o.Add("m_night|Two new seasons are open on the title page."); return o.ToArray();
         }
 
         // where the dance starts in the music, and its beats a minute
         const float Waltz = 25.6f, Tempo = 98;
-        /// <summary>A dance round the hearth, for as long as the credits take.</summary>
+        bool Calm => v.UI.LessMotion;
+        /// <summary>Where to look from 'at', so that 'mid' stands at x, y of the picture (-1 to 1, 0 is the middle). wide: the angle of view from bottom to top.</summary>
+        Vector3 Aim(Vector3 at, Vector3 mid, float x, float y, float wide) { float tall = Mathf.Tan(wide * .5f * Mathf.Deg2Rad); var d = mid - at; float yaw = Mathf.Atan2(d.x, d.z) - Mathf.Atan(x * tall * v.Eye.Cam.aspect), up = Mathf.Atan2(d.y, d.Flat().magnitude) - Mathf.Atan(y * tall); return at + new Vector3(Mathf.Sin(yaw) * Mathf.Cos(up), Mathf.Sin(up), Mathf.Cos(yaw) * Mathf.Cos(up)) * 10; }
+
+        /// <summary>
+        /// A dance round the hearth, for as long as the credits take. Coalby stands before the fire in the middle of his friends, the Sun leans over the hills, and every eight beats
+        /// something else happens. The camera swings slowly to and fro on the south side and keeps the party clear of the cloth with the text; only at the very end it goes back, over the whole valley.
+        /// </summary>
         IEnumerator Party()
         {
-            v.Music.Set("ending"); if (Mathf.Abs(v.Music.At("ending") - Waltz) > .4f) v.Music.Seek("ending", Waltz); v.Wild.Tempo = Tempo; v.Wild.Dance(true); v.Wild.Beat = Mathf.Max(0, v.Music.At("ending") - Waltz) * Tempo / 60; Place(Ground.On(new Vector2(5.4f, -5.0f), .1f), 180); v.Hero.Rig.Cheer = 1; v.Village.Stalk.Open = 1; bool done = false, asked = false; beat = -1; var h = Ground.On(Vector2.zero, 0);
+            v.Music.Set("ending"); if (Mathf.Abs(v.Music.At("ending") - Waltz) > .4f) v.Music.Seek("ending", Waltz); v.Wild.Tempo = Tempo; v.Wild.Dance(true); v.Wild.Beat = Mathf.Max(0, v.Music.At("ending") - Waltz) * Tempo / 60; v.Wild.Sun.Lean = 1; v.Village.Stalk.Open = 1; v.Hero.Rig.Cheer = 1; EndingPage page = null; bool done = false, bow = false; beat = -1; float aside = 0, back = 0, hug = 9, leap = 9, twirl = 9, rain = 9, air = 0; var h = Ground.On(Vector2.zero, 1.2f); var rig = v.Hero.Rig;
             for (T = 0; !done; T += dt)
             {
-                float near = Ease.InOut((T - 9) / 9), a = -.24f - .03f * (1 - Mathf.Cos(T * .12f)), r = Mathf.Lerp(12.4f, 29, near), up = Mathf.Lerp(2.5f, 9.5f, near); var at = h + new Vector3(Mathf.Sin(a) * r, up, -Mathf.Cos(a) * r); var to = h + Vector3.up * Mathf.Lerp(4.3f, 12.4f, near); float wide = Mathf.Lerp(58, 60, near); if (T == 0) Cut(at, to, wide); else Shot(at, to, wide);
-                int now = Mathf.FloorToInt(v.Wild.Beat); if (now != beat) { beat = now; v.Crew.Cheer(1); v.Hero.Rig.Hop(1.1f); v.Hero.Speed = Vector3.up * 4.4f; v.Hero.Ground_ = false; } Face(v.Hero.Facing + dt * 130); if (UnityEngine.Random.value < dt * (T < 9 ? 2.6f : .8f)) Fire(); if (!asked && T > 5.8f) { asked = true; v.UI.Menus.Ending(S.mode == Mode.LongNight ? "The night is over" : S.mode == Mode.HighSummer ? best ? "Summer, in record time" : "Summer, in good time" : "Summer at last", Story(), () => done = true); } yield return null;
+                // ---- the camera. Coalby stands on the edge of the hearth, so that he can be seen over the ring
+                float a = -.30f + .15f * Mathf.Sin(T * .12f - .4f), r = 14.4f + .7f * Mathf.Sin(T * .083f), crane = Ease.InOut((T - 1.3f) / 4.6f); if (page != null) { aside = Mathf.Lerp(aside, page.Taken, Ease.Towards(1.7f, dt)); if (page.Left < 11) back = Mathf.Min(1, back + dt / 11); } float far = Ease.InOut(back);
+                var out_ = new Vector3(Mathf.Sin(a), 0, -Mathf.Cos(a)); var spot = Ground.On((out_ * 1.52f).XZ(), .54f); var orbit = h + out_ * Mathf.Lerp(r, 34, far) + Vector3.up * Mathf.Lerp(3.5f + .4f * Mathf.Sin(T * .07f), 11, far); var wide = Mathf.Lerp(45, 60, crane); var at = Vector3.Lerp(spot + Quaternion.Euler(0, 20, 0) * out_ * 4.6f + Vector3.up * 1.0f, orbit, crane);
+                var look = Vector3.Lerp(Aim(at, spot + Vector3.up * 1.3f, 0, -.05f, wide), Aim(at, h, -aside, Mathf.Lerp(-.40f, -.34f, far), wide), crane); if (T == 0) Cut(at, look, wide); else Shot(Above(at), look, wide);
+
+                // ---- what happens on the beat
+                float b = v.Wild.Beat, f = b % 1, cam = Mathf.Atan2(out_.x, out_.z) * Mathf.Rad2Deg; int now = Mathf.FloorToInt(b), style = now / 8 % 4; hug += dt; leap += dt; twirl += dt; rain += dt;
+                if (now != beat)
+                {
+                    beat = now; if (hug > 1.4f) { rig.Land(3.5f); rig.Hop(.9f); if (style == 2) rig.Jab(now & 1, new Vector3((now & 1) == 0 ? .5f : -.5f, 2.25f, .55f), .42f); } if (style == 3 && now % 4 == 0) twirl = 0;
+                    if (now % 8 == 0 && now > 0 && page != null && !bow) switch (now / 8 % 9)
+                    {
+                        case 0: Cannons(26); break;
+                        case 1: v.Wild.Rise(4); break;
+                        case 2: if (v.Crew.Cuddle()) hug = 0; break;
+                        case 3: v.Village.Kettle.Whistle(); break;
+                        case 4: leap = 0; rig.Puff(); v.Sound.Play("steam_hop", .5f); v.Fx.SteamAt(spot, 9, .8f, Vector3.down * 3); break;
+                        case 5: rig.Toot(); v.Sound.Play("toot", .6f); v.Fx.SteamAt(rig.Chimney + Vector3.up * .3f, 8, .6f, Vector3.up * 2.6f); v.Fx.Ring(spot, 12, new Color(1.6f, 1.1f, .5f, .8f), 1.3f); v.Wild.Sun.Wave(); v.Wild.Critters.Geese(); Cannons(22); break;
+                        case 6: rain = 0; v.Sound.Play("good", .35f, 1.2f); break;
+                        case 7: for (int i = 0; i < 4; i++) Fire(); break;
+                        case 8: v.Wild.Rise(16); break;
+                    }
+                }
+                // a golden shower from the bud, high up
+                if (rain < 3.6f && UnityEngine.Random.value < dt * 46) { var p = UnityEngine.Random.insideUnitCircle * 8; v.Fx.Dots(new Vector3(p.x, h.y + 8.5f, p.y), Fx.Gold, 1, .4f, .38f, 2.4f, Vector3.down * 2.2f); }
+                if (UnityEngine.Random.value < dt * (T < 8 ? 1.8f : back >= 1 ? 2.6f : .7f) * (Calm ? .5f : 1)) Fire();
+
+                // ---- Coalby: on his toes, his face to the camera
+                float high = Mathf.Abs(Mathf.Sin(f * Mathf.PI)) * (Calm ? .16f : style == 1 ? .42f : .28f); if (hug < 1.4f) high = 0; if (leap < 1.25f) { high = 2.9f * 4 * (leap / 1.25f) * (1 - leap / 1.25f); if (leap + dt >= 1.25f) { v.Fx.Ring(spot, 6, new Color(2.2f, 1.3f, .5f, .9f), .7f); v.Fx.Confetti(spot + Vector3.up * .4f, 34, 4, Vector3.up * 6); v.Sound.Play("land", .5f); rig.Land(9); } }
+                air = high; v.Hero.Put(spot + Vector3.up * air, v.Hero.Facing); rig.Cheer = hug < 1.4f || style == 2 ? 0 : 1; if (hug > 1.4f) Face(Mathf.LerpAngle(v.Hero.Facing, cam + Mathf.Sin(b * Mathf.PI * .5f) * 26, Ease.Towards(9, dt)) + (twirl < .8f && !Calm ? 450 * dt : 0));
+
+                // ---- the cloth with the text, and the last bow
+                if (page == null && T > 5.2f) { v.UI.Menus.Ending(S.mode == Mode.LongNight ? "The night is over" : S.mode == Mode.HighSummer ? best ? "Summer, in record time" : "Summer, in good time" : "Summer at last", Story(), () => done = true); page = v.UI.Menus.Top as EndingPage; Cannons(34); }
+                if (!bow && page != null && page.Left <= 0) { bow = true; Cannons(44); v.Wild.Rise(16); leap = 0; v.Sound.Play("neighbour_free", .5f); for (int i = 0; i < 6; i++) Fire(); } yield return null;
             }
-            S.tips &= ~Owed; v.Keep(); v.Wild.Dance(false); v.Village.Stalk.Open = 0; v.Hero.Rig.Cheer = 0; v.Eye.Snap(v.Hero.Chest + Vector3.up * .95f, 0, 14); v.UI.Say("The valley is yours. Take your time.", 4);
+            S.tips &= ~Owed; v.Keep(); v.Wild.Dance(false); v.Village.Stalk.Open = 0; v.Hero.Rig.Cheer = 0; Place(v.HomeSpot, 0); v.Eye.Snap(v.Hero.Chest + Vector3.up * .95f, 0); v.UI.Say("The valley is yours. Take your time.", 4);
         }
+        /// <summary>Scraps of cloth from both sides of the ring.</summary>
+        void Cannons(int n) { var c = v.Eye.T.right.Flat().normalized; for (int i = -1; i < 2; i += 2) { var p = Ground.On((c * (i * 6.6f)).XZ(), .6f); v.Fx.Confetti(p, n, 3.4f, Vector3.up * 17 - c * (i * 6)); v.Fx.Puff(p, Fx.Steam, 5, 1, .6f, .6f, Vector3.up * 2); } v.Sound.Play("popcorn", .5f, .8f); }
 
         static readonly Color[] Petals = { new Color(1, .30f, .48f, .95f), new Color(1, .72f, .12f, .95f), new Color(.20f, .80f, .62f, .95f), new Color(1, .45f, .14f, .95f), new Color(.62f, .42f, 1, .95f), new Color(1, .95f, .88f, .95f) };
         /// <summary>Seeds that shoot up behind the dancers and burst into petals.</summary>
-        void Fire() { var c = v.Eye.T; var q = c.position + c.forward.Flat().normalized * UnityEngine.Random.Range(30f, 52f) + c.right.Flat().normalized * UnityEngine.Random.Range(-25f, 25f); rockets.Add((T + UnityEngine.Random.Range(.8f, 1.1f), UnityEngine.Random.Range(8f, 14f), Ground.On(new Vector2(q.x, q.z), 1), Petals[UnityEngine.Random.Range(0, Petals.Length)])); v.Sound.Play("jump", .22f, 1.5f); }
+        /// <summary>A rocket beside the Sun, never in front of his face.</summary>
+        void Fire() { var c = v.Eye.T; var d = -c.position.Flat().normalized; float side = UnityEngine.Random.value < .6f ? UnityEngine.Random.Range(-27f, -13f) : UnityEngine.Random.Range(8f, 17f); var q = c.position + d * UnityEngine.Random.Range(32f, 54f) + new Vector3(d.z, 0, -d.x) * side; rockets.Add((T + UnityEngine.Random.Range(.8f, 1.1f), UnityEngine.Random.Range(8f, 14f), Ground.On(new Vector2(q.x, q.z), 1), Petals[UnityEngine.Random.Range(0, Petals.Length)])); v.Sound.Play("jump", .22f, 1.5f); }
         void Rocket(int i)
         {
             var (when, up, p, c) = rockets[i]; float left = Mathf.Max(0, when - T); var now = p + Vector3.up * (up * (1 - left * left)); if (left > 0) { v.Fx.Dots(now, Fx.Gold, 1, .6f, .7f, .5f); return; } rockets.RemoveAt(i);
-            v.Fx.Puff(now, c, 44, 10.5f, 1.15f, 2.2f, Vector3.down * .8f); v.Fx.Puff(now, Color.Lerp(c, Color.white, .6f), 12, 5, .7f, 1.7f, Vector3.down * .5f); v.Fx.Dots(now, Fx.Gold, 26, 11, .8f, 1.4f); v.Fx.Star(now, Fx.Gold, 9, .2f); v.Look.Flare(now, 34, c, 1, .5f); v.Sound.Play("popcorn", .4f);
+            v.Fx.Puff(now, c, 44, 10.5f, 1.15f, 2.2f, Vector3.down * .8f); v.Fx.Puff(now, Color.Lerp(c, Color.white, .6f), 12, 5, .7f, 1.7f, Vector3.down * .5f); v.Fx.Dots(now, Fx.Gold, 26, 11, .8f, 1.4f); if (!Calm) { v.Fx.Star(now, Fx.Gold, 9, .2f); v.Look.Flare(now, 34, c, 1, .5f); } v.Sound.Play("popcorn", .4f);
         }
 
         // ---- the bad end of the Long Night -------------------------------------------------------------
 
         /// <summary>The hearth went out, or Coalby froze out there.</summary>
-        public void Lost(bool froze) { v.Music.Set(""); Run(Out(froze), null, Dark_(froze)); }
+        public void Lost(bool froze) { v.Lost = true; App.Me.Forget(S.mode); v.Music.Set(""); Run(Out(froze), null, Dark_(froze)); }
         IEnumerator Out(bool froze)
         {
             float dark = v.Night.Dark; var fire = Ground.On(Vector2.zero, 1.3f); if (froze) { var h = v.Hero.Chest; for (T = 0; T < 2.4f; T += dt) { Shot(h + new Vector3(1.6f, 1.2f + T * .5f, -5 - T * .8f), h, 42); v.Night.Dark = Mathf.Lerp(dark, 1, T / 2); yield return null; } }
@@ -263,7 +307,7 @@ namespace HotMitts
         IEnumerator Dark_(bool froze)
         {
             var t = S.tally; var p = App.Me.Profile; bool far = S.seconds > p.bestNight, done = false; if (far) p.bestNight = S.seconds; var lines = new[] { (froze ? "Nobody was left to feed it. " : "") + (S.night == 0 ? "Not one night. Winter is almost embarrassed for you." : $"You kept the fire going for {(S.night == 1 ? "one night" : S.night + " nights")} of {Night.Nights}." + (far && S.night > 1 ? " Longer than ever." : "")), $"{Mathf.FloorToInt(v.Ice.Whole * 100)}% of the valley was free, after {More.Clock(S.seconds)}.", $"{More.Short(t.seeds)} sunseeds grown. Most of them burned rather well.", "It was only a bad dream. Coalby wakes up by a warm fire." };
-            App.Me.Forget(S.mode); v.UI.Menus.Ending("The hearth went out", lines, () => done = true); for (T = 0; !done; T += dt) { v.Village.HearthPower = 0; v.Night.Dark = 1; float a = .36f + T * .03f; Shot(new Vector3(Mathf.Sin(a) * 13, 4.6f, -Mathf.Cos(a) * 13), new Vector3(0, 1.4f, 0), 46); yield return null; }
+            v.UI.Menus.Ending("The hearth went out", lines, () => done = true); for (T = 0; !done; T += dt) { v.Village.HearthPower = 0; v.Night.Dark = 1; float a = .36f + T * .03f; Shot(new Vector3(Mathf.Sin(a) * 13, 4.6f, -Mathf.Cos(a) * 13), new Vector3(0, 1.4f, 0), 46); yield return null; }
             App.Me.Lose();
         }
     }

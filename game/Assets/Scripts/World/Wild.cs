@@ -38,6 +38,8 @@ namespace HotMitts
         public float Tempo = 112, Beat; public bool Dancing { get; private set; } public int Dancers { get; private set; } public float RingTurn { get; private set; }
         /// <summary>All thawed neighbours come to the hearth and dance around it, until they are sent home again.</summary>
         public void Dance(bool on) { if (Dancing == on) return; Dancing = on; Beat = 0; RingTurn = 0; Dancers = FreeCount; int k = 0; foreach (var f in Folks) if (f.N.Free) f.Dance(k++, Dancers, on); }
+        /// <summary>So many of the dancers go up under their dandelions and come down again.</summary>
+        public void Rise(int n) { for (int i = 0, from = Random.Range(0, 16); i < 16 && n > 0; i++) if (Folks[(from + i * 5) % 16].Rise()) n--; }
         public Vector3 RingAt(float angle) { float a = angle * Mathf.Deg2Rad; return Ground.On(new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * 5.5f, .01f); }
 
         // ---- notes in the air -----------------------------------------------------------------------------------

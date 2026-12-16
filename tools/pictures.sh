@@ -20,6 +20,7 @@ for f in Grandstander-Heavy:grandstander Fredoka-Body:fredoka; do
   cp "game/Assets/Resources/Fonts/${f%:*}.ttf" "build/${f#*:}.ttf"; woff2_compress "build/${f#*:}.ttf" > /dev/null 2>&1; mv "build/${f#*:}.woff2" web/fonts/; rm "build/${f#*:}.ttf"
 done
 cp web/fonts/grandstander.woff2 "$page/boot/"
+cp game/Assets/Resources/Fonts/*-OFL.txt web/fonts/; cp game/Assets/Resources/Fonts/Grandstander-OFL.txt "$page/boot/" # the licence goes wherever the letters go
 
 # names and texts of the patches, straight from the game
 python3 - <<'P'

@@ -30,14 +30,24 @@ public static class BuildGame
         var web = Type.GetType("UnityEditor.WebGL.UserBuildSettings, UnityEditor.WebGL.Extensions")?.GetProperty("codeOptimization");
         web?.SetValue(null, Enum.Parse(web.PropertyType, quick ?? "RuntimeSpeed"));
         var to = Path.Combine(OutDir, "web"); if (Directory.Exists(to)) Directory.Delete(to, true);
-        Run(BuildTarget.WebGL, BuildTargetGroup.WebGL, to);
+        Run(BuildTarget.WebGL, BuildTargetGroup.WebGL, to); Pack(to);
+    }
 
+    /// <summary>Gets a finished web build ready for a host such as GitHub Pages.</summary>
+    public static void Pack(string to)
+    {
         // The host does not compress the data file, so it is packed here. The page unpacks it and needs its real size.
-        string data = Path.Combine(to, "Build", "web.data"), page = Path.Combine(to, "index.html");
+        string files = Path.Combine(to, "Build"), data = Path.Combine(files, "web.data"), page = Path.Combine(to, "index.html");
         if (!File.Exists(data) || !File.ReadAllText(page).Contains("size: 0,")) return;
         var size = new FileInfo(data).Length;
         using (var from = File.OpenRead(data)) using (var file = File.Create(data + ".pack")) using (var zip = new GZipStream(file, System.IO.Compression.CompressionLevel.SmallestSize)) from.CopyTo(zip);
-        File.WriteAllText(page, File.ReadAllText(page).Replace("size: 0,", $"size: {size},")); File.Delete(data);
+        File.Delete(data);
+
+        // Browsers keep what they know for some minutes without asking. Under the same address a new release would run the old program with the new data, so every build gets addresses of its own.
+        using var sum = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        foreach (var f in Directory.GetFiles(files).OrderBy(f => f, StringComparer.Ordinal).Append(Path.Combine(to, "page.js")).Append(Path.Combine(to, "page.css"))) sum.AppendData(File.ReadAllBytes(f));
+        var id = BitConverter.ToString(sum.GetHashAndReset(), 0, 5).Replace("-", "").ToLowerInvariant(); Directory.Move(files, $"{files}-{id}");
+        File.WriteAllText(page, File.ReadAllText(page).Replace("size: 0,", $"size: {size},").Replace("\"Build/", $"\"Build-{id}/").Replace("./page.js", $"./page.js?v={id}").Replace("./page.css", $"./page.css?v={id}"));
     }
 
     public static void Mac() => Run(BuildTarget.StandaloneOSX, BuildTargetGroup.Standalone, Path.Combine(OutDir, "mac", PlayerSettings.productName + ".app"));

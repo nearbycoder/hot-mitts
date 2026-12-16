@@ -71,6 +71,8 @@ namespace HotMitts
         }
 
         /// <summary>The end of winter, a medal: everybody who is awake hops for joy.</summary>
+        /// <summary>At the party: the nearest dancer jumps into his arms. It counts for nothing, it is only nice.</summary>
+        public bool Cuddle() { Helper best = null; float d = 9; foreach (var h in all) { float q = (h.At - v.Hero.Feet).magnitude; if (q < d && h.Awake) { d = q; best = h; } } if (best == null || !v.Wild.Dancing) return false; var to = best.At - v.Hero.Feet; v.Hero.Facing = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg; v.Hero.Rig.Hug(); best.Hugged(); v.Sound.Play("hug", .7f); return true; }
         public void Cheer(float seconds) => cheer = Mathf.Max(cheer, seconds);
 
         static readonly string[][] Lines = { new[] { "I was only resting my coils.", "Did I miss any ice?", "Crumbs. I'm up.", "Warm! Hot! Ready!" }, new[] { "Oh. That is nice. Careful, though.", "Not a drop spilled. Probably.", "Is it four o'clock already?", "One lump of hug, please." }, new[] { "Hmph. Very well. One more.", "This never happened.", "Mind the moustache.", "Strong. As it should be." }, new[] { "Again! Again!", "Was I good? I was good.", "Wuff. I mean: hello.", "You smell like toast." } };
@@ -100,7 +102,7 @@ namespace HotMitts
 
         void Lands(ref Slice s, Vector3 to)
         {
-            var ice = v.Ice; int b = s.Block; var back = (s.From - to).Flat().normalized; var skin = to + (back + Vector3.up * .35f).normalized * (ice.Half[b].x * .9f); if (ice.State[b] == 0) b = ice.Closest(to, 2); v.Fx.Puff(skin, new Color(1f, .78f, .42f, .9f), 2, .9f, .30f, .4f, back); v.Fx.Dots(skin, Fx.Gold, 4, 2.6f, .10f, .4f, back * 1.5f); v.Fx.Star(skin, Fx.Ember, .8f, .10f);
+            var ice = v.Ice; int b = s.Block; var back = (s.From - to).Flat().normalized; var skin = to + (back + Vector3.up * .35f).normalized * (ice.Half[b].x * .9f); if (ice.State[b] == 0) b = ice.Closest(to, 2); v.Fx.Puff(skin, new Color(1f, .78f, .42f, .9f), 2, .9f, .30f, .4f, back); v.Fx.Dots(skin, Fx.Gold, 4, 2.6f, .10f, .4f, back * 1.5f); v.Fx.Bang(skin, .95f, .13f);
             if (b >= 0)
             {
                 // what breaks jumps towards the toaster instead of into the heap, where nobody can fetch it

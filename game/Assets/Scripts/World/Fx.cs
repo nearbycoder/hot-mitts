@@ -9,11 +9,13 @@ namespace HotMitts
     /// <summary>Splinters, sparks, steam, snow and rings of light. All bursts come out of a few shared particle systems.</summary>
     public class Fx : MonoBehaviour
     {
-        ParticleSystem dots, stars, smoke, shards, flakes, rain, fluff, streaks; public float Amount = 1; public bool Lite; Transform eye; ParticleSystem.EmitParams e;
+        ParticleSystem dots, stars, smoke, shards, flakes, rain, fluff, streaks, bangs, drops, scraps; public float Amount = 1; public bool Lite, Calm; Transform eye; ParticleSystem.EmitParams e;
         public static readonly Color Ember = new Color(3.2f, 1.15f, .22f), Gold = new Color(2.6f, 1.7f, .5f), Frost = new Color(.75f, 1.1f, 1.7f), Steam = new Color(.96f, .97f, 1f), SnowC = new Color(.86f, .92f, 1f), Mint = new Color(.5f, 2.0f, 1.3f), Rose = new Color(2.3f, .75f, 1.0f);
+        /// <summary>Splinters have to show on snow: deeper than the ice they come from.</summary>
+        static readonly Color[] ShardC = { new Color(.52f, .82f, 1f), new Color(.36f, .72f, 1f), new Color(.48f, .58f, 1f), new Color(.74f, .57f, 1f) };
         public static readonly Color[] IceC = { new Color(.80f, .91f, 1f), new Color(.42f, .74f, 1f), new Color(.42f, .50f, 1f), new Color(.62f, .48f, 1f) };
 
-        static Material Spark(int shape, bool add, float lit = 0) => Art.Shared("spark " + shape + add + lit, "Spark", m => { m.SetFloat("_Shape", shape); m.SetFloat("_Add", add ? 1 : 0); m.SetFloat("_Dst", (float)(add ? BlendMode.One : BlendMode.OneMinusSrcAlpha)); m.SetFloat("_Lit", lit); });
+        static Material Spark(int shape, bool add, float lit = 0, float cover = 0, float pull = 0) => Art.Shared("spark " + shape + add + lit + cover + pull, "Spark", m => { m.SetFloat("_Shape", shape); m.SetFloat("_Add", add ? 1 : 0); m.SetFloat("_Dst", (float)(add && cover == 0 ? BlendMode.One : BlendMode.OneMinusSrcAlpha)); m.SetFloat("_Lit", lit); m.SetFloat("_Cover", cover); m.SetFloat("_Pull", pull); if (shape == 6 || shape == 8) m.renderQueue = 3010; });
 
         ParticleSystem Make(string name, Material skin, int most, float gravity, bool grow, ParticleSystemRenderMode mode = ParticleSystemRenderMode.Billboard, Mesh mesh = null)
         {
@@ -25,8 +27,10 @@ namespace HotMitts
 
         public void Build(Transform camera)
         {
-            eye = camera; dots = Make("dots", Spark(0, true), 1400, .35f, false); stars = Make("stars", Spark(1, true), 300, 0, false); smoke = Make("smoke", Spark(2, false, 1), 700, -.02f, true); streaks = Make("streaks", Spark(5, true), 300, .5f, false, ParticleSystemRenderMode.Stretch);
-            var sr = streaks.GetComponent<ParticleSystemRenderer>(); sr.velocityScale = .05f; sr.lengthScale = 1.5f; shards = Make("shards", Art.ToySnow, 900, 2.0f, false, ParticleSystemRenderMode.Mesh, Art.Mesh("chip_0"));
+            eye = camera; dots = Make("dots", Spark(0, true, 0, .75f), 1400, .35f, false); stars = Make("stars", Spark(1, true, 0, .75f), 300, 0, false); smoke = Make("smoke", Spark(2, false, 1), 700, -.02f, true); streaks = Make("streaks", Spark(8, false, 0, 0, .6f), 300, .5f, false, ParticleSystemRenderMode.Stretch);
+            bangs = Make("bangs", Spark(6, false), 40, 0, false); var bs = bangs.sizeOverLifetime; bs.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, .82f, 0, 2.2f), new Keyframe(.25f, 1.05f, .3f, .3f), new Keyframe(1, 1.18f))); var bc = bangs.colorOverLifetime; var bg = new Gradient(); bg.SetKeys(new[] { new GradientColorKey(Color.white, 0) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(0, 1) }); bc.color = bg;
+            drops = Make("drops", Spark(7, false, 1), 260, 1.6f, false, ParticleSystemRenderMode.Stretch); var dr = drops.GetComponent<ParticleSystemRenderer>(); dr.velocityScale = .022f; dr.lengthScale = 1;
+            var sr = streaks.GetComponent<ParticleSystemRenderer>(); sr.velocityScale = .07f; sr.lengthScale = 2.2f; shards = Make("shards", Art.Shared("toy splinter", "Toy", m => { m.SetFloat("_Snow", 0); m.SetFloat("_Gloss", .7f); m.SetFloat("_Frost", .45f); m.SetColor("_Flash", new Color(.50f, .80f, 1.15f, .20f)); }), 900, 1.7f, false, ParticleSystemRenderMode.Mesh, Art.Mesh("chip_0")); shards.GetComponent<ParticleSystemRenderer>().SetMeshes(new[] { Art.Mesh("chip_0"), Art.Mesh("chip_1"), Art.Mesh("chip_2") }, 3);
             var sl = smoke.limitVelocityOverLifetime; sl.enabled = true; sl.dampen = .12f; sl.limit = .6f; var rs = smoke.rotationOverLifetime; rs.enabled = true; rs.z = new ParticleSystem.MinMaxCurve(-.5f, .5f);
             var col = shards.collision; col.enabled = !Lite; col.type = ParticleSystemCollisionType.World; col.mode = ParticleSystemCollisionMode.Collision3D; col.collidesWith = 1 << On.Ground; col.bounce = .35f; col.dampen = .4f; col.quality = ParticleSystemCollisionQuality.Low; col.maxCollisionShapes = 32;
             flakes = Weather("snowfall", Spark(4, false, 1), Lite ? 900 : 2200, new Vector3(46, 1, 46), 11, 5.5f, new Vector2(.035f, .10f), ParticleSystemRenderMode.Billboard); rain = Weather("rain", Spark(5, false, 1), 900, new Vector3(34, 1, 34), 13, .9f, new Vector2(.018f, .03f), ParticleSystemRenderMode.Stretch); fluff = Weather("fluff", Spark(0, false, 1), 160, new Vector3(44, 14, 44), 3, 9, new Vector2(.05f, .11f), ParticleSystemRenderMode.Billboard);
@@ -57,14 +61,55 @@ namespace HotMitts
         public void Star(Vector3 at, Color c, float size, float life = .16f) { e.rotation = Random.Range(0f, 360f); Emit(stars, at, Vector3.zero, size, life, Tint(c, 1)); e.rotation = 0; }
         public void Puff(Vector3 at, Color c, int n, float speed, float size, float life, Vector3 push = default) { for (int i = N(n); i > 0; i--) { e.rotation = Random.Range(0f, 360f); Emit(smoke, at + Ball * size * .3f, Ball * speed + push, size * Random.Range(.7f, 1.3f), life * Random.Range(.7f, 1.2f), new Color(c.r, c.g, c.b, c.a * Random.Range(.55f, .85f))); } e.rotation = 0; }
         public void Streaks(Vector3 at, Color c, int n, float speed, float life, Vector3 push = default) { var k = Tint(c, 1); for (int i = N(n); i > 0; i--) { var v = Ball.normalized * speed * Random.Range(.5f, 1.2f) + push; Emit(streaks, at, v, .07f, life * Random.Range(.6f, 1.1f), k); } }
-        public void Shards(Vector3 at, float spread, int kind, int n, float speed, Vector3 push) { var c = IceC[kind]; for (int i = N(n); i > 0; i--) { e.rotation3D = new Vector3(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)); e.angularVelocity3D = Ball * 700; Emit(shards, at + Ball * spread, Ball * speed + push + Vector3.up * speed * .5f, Random.Range(.5f, 1.7f), Random.Range(.5f, 1.0f), new Color(c.r, c.g, c.b, 0)); } e.ResetRotation(); e.ResetAngularVelocity(); }
+        void Shard(Vector3 at, Vector3 v, int kind, float size, float life) { var c = ((Random.value < .3f ? IceC[kind] : ShardC[kind]) * Random.Range(.84f, 1.04f)).gamma; e.rotation3D = new Vector3(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)); e.angularVelocity3D = Ball * 800; Emit(shards, at, v, size, life, new Color(c.r, c.g, c.b, 0)); e.ResetRotation(); e.ResetAngularVelocity(); }
+        public void Shards(Vector3 at, float spread, int kind, int n, float speed, Vector3 push) { for (int i = N(n); i > 0; i--) Shard(at + Ball * spread, Ball * speed + push + Vector3.up * speed * .5f, kind, Random.Range(.7f, 2.2f), Random.Range(.5f, 1.0f)); }
+        /// <summary>The star of a comic book: hot where a mitt lands, cold where ice bursts.</summary>
+        public void Bang(Vector3 at, float size, float life = .15f, bool cold = false, float pull = .5f) { var to = eye.position - at; float far = to.magnitude; pull = Mathf.Min(pull, far * .6f); at += to * (pull / Mathf.Max(far, .01f)); size = Mathf.Min(size, far * .36f) * (1 - pull / Mathf.Max(far, .01f)); at.y = Mathf.Max(at.y, Ground.At(at.x, at.z) + size * .46f); if (Calm) { size *= .7f; life *= 1.3f; } e.rotation = Random.Range(0f, 360f); Emit(bangs, at, Vector3.zero, size, life, cold ? new Color(.16f, .50f, 1) : new Color(1, .36f, .03f)); e.rotation = 0; }
 
-        /// <summary>A mitt lands on ice.</summary>
-        public void Smack(Vector3 at, Vector3 back, int kind, float power) { Star(at + back * .2f, Gold, 1.1f + power * .9f, .11f); Streaks(at, Ember, 5 + (int)(power * 6), 5 + power * 3, .26f, back * 3); Shards(at, .12f, kind, 3 + (int)(power * 3), 2.4f + power, back * 2); Puff(at, SnowC, 2, .7f, .45f + power * .2f, .5f, back); }
-        public void Shatter(Vector3 at, float size, int kind, Vector3 push, float k = 1) { Shards(at, size * .4f, kind, (int)(8 * k), 3.4f, push); Puff(at, Color.Lerp(SnowC, IceC[kind], .35f), (int)(3 * k) + 1, 1.0f, size * 1.0f, .65f, push * .35f); Dots(at, Frost, (int)(5 * k), 2.6f, .16f, .5f, push * .5f); }
+        /// <summary>A mitt lands on ice. power: 0 at the start, 1 with everything sewn on.</summary>
+        public void Smack(Vector3 at, Vector3 back, int kind, float power)
+        {
+            // seen from the camera Coalby stands right in front of what he hits: the star peeks out above his shoulder
+            Vector3 r = eye.right, u = eye.up, f = eye.forward, d0 = at - eye.position, d1 = Valley.Now.Hero.Chest - eye.position; float deep = Vector3.Dot(d0, f), body = Vector3.Dot(d1, f), pull = .5f; if (deep > body && body > 2)
+            {
+                pull = Mathf.Max(.2f, deep - body - .75f); var o = new Vector2(Vector3.Dot(d0, r) / deep - Vector3.Dot(d1, r) / body, Vector3.Dot(d0, u) / deep - Vector3.Dot(d1, u) / body); var want = o + new Vector2(0, .045f); float m = want.magnitude; float least = .085f + power * .035f; if (m < least) want *= least / Mathf.Max(m, .001f); at += (r * (want.x - o.x) + u * (want.y - o.y)) * deep;
+            }
+            Bang(at, 1.6f + power * 2.1f, .14f + power * .05f, false, pull); int n = N(7 + power * 7); float a0 = Random.value * 6.28f;
+            for (int i = 0; i < n; i++) { float a = a0 + (i + Random.Range(-.3f, .3f)) * 6.283f / n, far = Random.Range(.4f, .65f) + power * .5f; var d = r * Mathf.Cos(a) + u * Mathf.Sin(a); Emit(streaks, at + d * far, d * Random.Range(4.5f, 8.5f) * (1 + power * .5f) + back, .17f + power * .07f, Random.Range(.14f, .26f), i % 3 == 0 ? new Color(1, .74f, .10f) : new Color(1, .33f, .03f)); }
+            for (int i = N(4 + power * 4); i > 0; i--) Shard(at + Ball * .12f, (r * Random.Range(-1f, 1f) + u * Random.Range(.5f, 1.7f)) * (3.2f + power) + back * 2.5f, kind, Random.Range(.7f, 1.3f), Random.Range(.4f, .7f)); Puff(at, SnowC, 2, .7f, .45f + power * .2f, .5f, back);
+        }
+        /// <summary>A block bursts. The splinters fly up and to both sides, and never across Coalby. k: less of it when many burst at once.</summary>
+        public void Shatter(Vector3 at, float size, int kind, Vector3 push, float k = 1)
+        {
+            Vector3 r = eye.right.Flat().normalized, near = (eye.position - at).normalized, d = at - Valley.Now.Hero.Chest; float x = Vector3.Dot(d, r); bool before = Vector3.Dot(d, near) > -.6f && Mathf.Abs(x) < 4, close = d.sqrMagnitude < 25; int n = N((9 + size * 4) * k);
+            for (int i = 0; i < n; i++) { bool big = i % 4 == 0; float side = (i & 1) == 0 || before ? Mathf.Sign(x) : -Mathf.Sign(x); Shard(at + near * size * .3f + Ball * size * .38f, r * side * Random.Range(1.6f, 5.6f) + Vector3.up * Random.Range(3f, 7.4f) + near * (before ? 0 : Random.Range(.2f, 1.8f)) + push * .2f + Ball, kind, (big ? Random.Range(2.3f, 3.3f) : Random.Range(1.1f, 2.1f)) * Mathf.Lerp(.8f, 1.15f, size - .8f), Random.Range(.65f, 1.1f)); }
+            if (!(before && close) && Random.value < k * 1.6f) Puff(at, Color.Lerp(SnowC, IceC[kind], .35f), k > .9f ? 3 : 1, 1.0f, size * (close ? .7f : 1), .6f, close ? r * Mathf.Sign(x) * 1.6f + Vector3.up - near : push * .35f); Dots(at, Frost, (int)(5 * k), 2.6f, .16f, .5f, push * .5f);
+        }
+        /// <summary>The very last block of a heap: everything at once.</summary>
+        public void Last(Vector3 at, int kind) { Bang(at + Vector3.up * .3f, 4.2f, .3f); Shards(at, .5f, kind, 26, 5, Vector3.up * 4); Streaks(at, Gold, 22, 11, .45f, Vector3.up * 2); Shell(at, 4.5f, new Color(2.2f, 1.3f, .4f, .9f), .5f); }
         public void SteamAt(Vector3 at, int n, float size, Vector3 push) => Puff(at, Steam, n, .5f, size, 1.1f, push);
         public void Embers(Vector3 at, int n, float speed) => Dots(at, Ember, n, speed, .13f, .9f, Vector3.up * .8f);
         public void Glitter(Vector3 at, Color c, int n = 18, float speed = 3) { Dots(at, c, n, speed, .20f, .9f); Star(at, c, 2.2f, .3f); }
+
+        /// <summary>A fat drop of water that flies in a bow.</summary>
+        public void Drop(Vector3 at, Vector3 v, float size, float life) => Emit(drops, at, v, size, life, new Color(.42f, .80f, 1f));
+
+        static Mesh grid; static Mesh Grid { get { if (grid) return grid; const int a = 40, b = 32; var p = new Vector3[(a + 1) * (b + 1)]; var uv = new Vector2[p.Length]; var t = new int[a * b * 6]; for (int y = 0; y <= b; y++) for (int x = 0; x <= a; x++) uv[y * (a + 1) + x] = new Vector2(x / (float)a, y / (float)b); for (int y = 0, k = 0; y < b; y++) for (int x = 0; x < a; x++) { int i = y * (a + 1) + x; t[k++] = i; t[k++] = i + a + 1; t[k++] = i + 1; t[k++] = i + 1; t[k++] = i + a + 1; t[k++] = i + a + 2; } return grid = new Mesh { name = "jet", vertices = p, uv = uv, triangles = t, bounds = new Bounds(new Vector3(0, 10, 0), new Vector3(14, 26, 14)) }; } }
+        /// <summary>The water of a geyser. Finds sets its height, thickness and crown while it blows.</summary>
+        public MeshRenderer Jet(Vector3 at, int i) { var go = new GameObject("jet"); go.transform.SetParent(transform, false); go.transform.position = at; go.AddComponent<MeshFilter>().sharedMesh = Grid; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = Art.Shared("jet " + i, "Jet", m => m.SetFloat("_Seed", i * 1.7f)); r.shadowCastingMode = ShadowCastingMode.Off; return r; }
+
+        static readonly Color[] Cloths = { More.Hex("e5484d"), More.Hex("ff8a3c"), More.Hex("ffc145"), More.Hex("4fcf9d"), More.Hex("55b7f2"), More.Hex("ff8fa8"), More.Hex("8a5cd0"), More.Hex("fff3da") };
+        /// <summary>Little scraps of cloth in the colours of the quilt. They fly up, turn over and take their time to come down.</summary>
+        public void Confetti(Vector3 at, int n, float speed, Vector3 push)
+        {
+            if (!scraps)
+            {
+                // a square with a fold in the middle
+                var m = new Mesh { name = "scrap", vertices = new[] { new Vector3(-.5f, .12f, -.5f), new Vector3(0, 0, -.5f), new Vector3(.5f, .12f, -.5f), new Vector3(-.5f, .12f, .5f), new Vector3(0, 0, .5f), new Vector3(.5f, .12f, .5f) }, triangles = new[] { 0, 3, 1, 1, 3, 4, 1, 4, 2, 2, 4, 5 }, colors32 = new[] { new Color32(255, 255, 255, 255), new Color32(225, 225, 225, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(225, 225, 225, 255), new Color32(255, 255, 255, 255) } }; m.RecalculateNormals();
+                scraps = Make("confetti", Art.Shared("confetti", "Toy", k => { k.SetFloat("_Snow", 0); k.SetFloat("_Fade", 0); k.SetFloat("_Gloss", .1f); k.SetFloat("_Glow", 1.25f); k.SetFloat("_Cull", 0); }), Lite ? 120 : 280, .30f, false, ParticleSystemRenderMode.Mesh, m); var sl = scraps.limitVelocityOverLifetime; sl.enabled = true; sl.dampen = .06f; sl.limit = 1.3f; var size = scraps.sizeOverLifetime; size.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, .4f), new Keyframe(.06f, 1), new Keyframe(.86f, 1), new Keyframe(1, 0)));
+            }
+            for (int i = N(n); i > 0; i--) { var c = Cloths[Random.Range(0, Cloths.Length)]; e.rotation3D = new Vector3(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360)); e.angularVelocity3D = Ball * 420; Emit(scraps, at + Ball * .4f, Ball * speed + push * Random.Range(.6f, 1.15f), Random.Range(.20f, .36f), Random.Range(4.2f, 6.6f), new Color(c.r, c.g, c.b, .35f)); } e.ResetRotation(); e.ResetAngularVelocity();
+        }
 
         // ---- big shapes of light -------------------------------------------------------------------------
 

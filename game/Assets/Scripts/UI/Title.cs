@@ -19,7 +19,7 @@ namespace HotMitts
         /// <summary>at once: no flight from where the camera is now.</summary>
         public void Begin(bool atOnce)
         {
-            on = true; time = 0; Place(); stand = Spot; turn = stand + 150; if (!parked) { parked = true; home = v.Hero.Feet; homeYaw = v.Hero.Facing; } v.Hero.Body.enabled = false; var r = v.Hero.Rig; r.Plump = 1 + .13f * v.G.Level(P.Stuffing); r.Golden = v.G.Has(P.GoldenMitts); Put(); v.Eye.Borrowed = true; if (atOnce) v.Eye.T.SetPositionAndRotation(v.Eye.SceneAt, Quaternion.LookRotation(v.Eye.SceneLook - v.Eye.SceneAt));
+            on = true; time = 0; Place(); stand = Spot; turn = stand + 150; if (!parked) { parked = true; home = v.Hero.Feet; homeYaw = v.Hero.Facing; } v.Hero.Body.enabled = false; var r = v.Hero.Rig; r.Plump = 1 + .13f * v.G.Level(P.Stuffing); r.Golden = v.G.Has(P.GoldenMitts); r.Load = v.G.S.chips / (float)v.G.BasketRoom; r.Net = v.G.S.puffs / (float)v.G.NetRoom; Put(); v.Eye.Borrowed = true; if (atOnce) v.Eye.T.SetPositionAndRotation(v.Eye.SceneAt, Quaternion.LookRotation(v.Eye.SceneLook - v.Eye.SceneAt));
         }
         /// <summary>Gives the camera back and puts Coalby where he was.</summary>
         public void End() { if (!on) return; on = false; v.Eye.Borrowed = false; if (parked) v.Hero.Put(home, homeYaw); parked = false; v.Eye.Yaw = homeYaw; }
@@ -73,9 +73,9 @@ namespace HotMitts
         public override void Lay()
         {
             shadow = Bits.Dusk(More.Hex("17103d").Alpha(.76f)).At(0, 0, null, 0); shadow.style.width = 900; Add(shadow);
-            column = Kit.Column().At(64 + Menus.Edge().x, 0, null, 0); column.style.width = 470; column.style.justifyContent = Justify.Center; Add(column); RegisterCallback<GeometryChangedEvent>(_ => { float k = Mathf.Min(1, layout.height / 890); column.style.transformOrigin = new TransformOrigin(0, Length.Percent(50)); column.style.scale = new Scale(new Vector3(k, k, 1)); });
+            column = Kit.Column().At(64 + Menus.Edge().x, 0); column.style.width = 470; column.style.justifyContent = Justify.Center; Add(column); RegisterCallback<GeometryChangedEvent>(_ => { float k = Mathf.Min(1, layout.height / 890), h = layout.height / k; column.style.top = (layout.height - h) / 2; column.style.height = h; column.style.transformOrigin = new TransformOrigin(0, Length.Percent(50)); column.style.scale = new Scale(new Vector3(k, k, 1)); });
             column.Add(logo = new Logo(148)); var line = Kit.Text("The sun overslept. The stove did not.", 23, Kit.Cream, false, 1, Kit.Night).Gap(8, 2, 0, 22); column.Add(line); slides.Add(logo); slides.Add(line);
-            var s = App.Read((Mode)Profile.last) ?? App.Read(Mode.Cosy) ?? App.Read(Mode.HighSummer) ?? App.Read(Mode.LongNight); float h = Menus.Thumbs ? 92 : 76;
+            var s = App.Latest(); float h = Menus.Thumbs ? 92 : 76;
             if (s != null) { var m = s.mode; First = Line(Button("u_play", "Continue", Modes.Name(m) + " · " + Mathf.FloorToInt(s.thaw * 100 + .01f) + "% thawed · " + Menus.Span(s.seconds) + "\n" + When(s.when), Kit.Orange, 124, () => Menus.Start(m, false), 40)); Line(Button("mitt", "New game", null, Kit.Teal, h, () => Menus.Push(new ModesPage()), 29)); }
             else { First = Line(Button("u_play", "Play", "Dapplebrook, deep winter", Kit.Orange, 112, () => Menus.Start(Mode.Cosy, false), 42)); Line(Button("m_summer", "Other ways to play", null, Kit.Teal, h, () => Menus.Push(new ModesPage()), 27)); }
             Line(Button("u_badge", "Badges", null, Kit.Plum, h, () => Menus.Push(new BadgesPage()), 25), Button("u_settings", "Settings", null, Kit.Blue, h, () => Menus.Push(new SettingsPage()), 25));
@@ -106,7 +106,7 @@ namespace HotMitts
 
         public override void Tick(float dt)
         {
-            time += dt; logo.Tick(dt, Calm); if (Knocked) return; ask.style.opacity = .8f + .2f * Mathf.Sin(time * 3); var k = UnityEngine.InputSystem.Keyboard.current; var g = UnityEngine.InputSystem.Gamepad.current; if (k != null && k.anyKey.wasPressedThisFrame || g != null && g.buttonSouth.wasPressedThisFrame) Knock();
+            time += dt; logo.Tick(dt, Calm); var e = Menus.Edge(); column.style.left = 64 + e.x; sign.style.right = 26 + e.y; if (Knocked) return; ask.style.opacity = .8f + .2f * Mathf.Sin(time * 3); var k = UnityEngine.InputSystem.Keyboard.current; var g = UnityEngine.InputSystem.Gamepad.current; if (k != null && k.anyKey.wasPressedThisFrame || g != null && g.buttonSouth.wasPressedThisFrame) Knock();
         }
     }
 
@@ -126,7 +126,7 @@ namespace HotMitts
         {
             bool open = App.Allowed(m); var s = App.Read(m); double best = m == Mode.Cosy ? Profile.bestCosy : m == Mode.HighSummer ? Profile.bestSummer : Profile.bestNight; var colour = open ? Modes.Colour(m) : More.Hex("6f6b8c"); var c = Hang(colour, i * 386, 352, 700); c.Pad(28, 0); c.style.alignItems = Align.Center; c.style.paddingTop = 48; c.style.paddingBottom = 30;
             var pic = new Disc(176, Kit.Dark(colour, .30f), Kit.Honey.Alpha(.9f)); var sign = Kit.Icon(Modes.Icon(m), 136); pic.Add(sign); if (!open) { sign.style.unityBackgroundImageTintColor = new Color(.5f, .48f, .62f, .55f); pic.Add(Kit.Icon("u_lock", 76).At(null, null, -8, -8)); } c.Add(pic); c.Add(Head(Modes.Name(m), colour, 37).Gap(0, 16, 0, 8));
-            c.Add(Kit.Text(m == Mode.Cosy ? "One frozen valley, two large mitts and all the time in the world." : m == Mode.HighSummer ? "Every patch and keepsake from the start. The only thing missing is time." : "One life and a hungry hearth. Feed it for twelve nights, or winter keeps the valley.", 23, Kit.Cream).Middle().Wrap(296)); c.Add(Grow());
+            c.Add(Kit.Text(m == Mode.Cosy ? "One frozen valley, two large mitts and all the time in the world." : m == Mode.HighSummer ? "Every patch and keepsake from the start. The only thing missing is time." : "One spare dandelion and a hungry hearth. Feed it for twelve nights, or winter keeps the valley.", 23, Kit.Cream).Middle().Wrap(296)); c.Add(Grow());
             if (!open) { c.Add(Kit.Text("Wake the Sun in Cosy, then this one is yours.", 22, Kit.Honey).Middle().Wrap(280)); return; }
             if (best > 0) c.Add(Fact("u_star", (m == Mode.LongNight ? "Longest: " : "Best: ") + More.Clock(best))); if (s != null) c.Add(Fact("u_clock", Mathf.FloorToInt(s.thaw * 100 + .01f) + "% thawed, " + Menus.Span(s.seconds)));
             Press Button(string text, string icon, Color k, Action tap) { var b = Press.Make(text, k, tap, 26, 290, icon); b.style.height = Menus.Thumbs ? 90 : 72; b.Pad(12, 0); c.Add(b.Gap(0, 14)); First ??= b; return b; }

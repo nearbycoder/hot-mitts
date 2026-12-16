@@ -47,7 +47,7 @@ namespace HotMitts
         {
             this.ui = ui; this.Fill().Solid(); generateVisualContent += Draw; dust.generateVisualContent += DrawDust; over.style.position = Position.Absolute; over.style.left = over.style.top = 0; over.style.transformOrigin = new TransformOrigin(0, 0); over.usageHints = UsageHints.DynamicTransform; Add(over); Add(dust);
             for (int i = 0; i < 5; i++) { over.Add(heads[i] = Kit.Text(Titles[i], 28, i == 4 ? Kit.Honey : Kit.Cream, true, 1.5f, new Color(.12f, .06f, .2f, 1))); heads[i].style.position = Position.Absolute; heads[i].usageHints = UsageHints.DynamicTransform; } heads[4].Middle().style.width = 400; over.Add(share = Kit.Text("", 27, Kit.Cream, true, 1.5f, new Color(.1f, .2f, .15f, 1)).Middle()); share.style.position = Position.Absolute; share.style.width = 94;
-            RegisterCallback<PointerDownEvent>(Down); RegisterCallback<PointerMoveEvent>(Drag); RegisterCallback<PointerUpEvent>(Up); RegisterCallback<PointerLeaveEvent>(_ => hover = -1); RegisterCallback<PointerCancelEvent>(_ => finger = false); RegisterCallback<WheelEvent>(e => { pan -= new Vector2(e.delta.x, e.delta.y) * 26; e.StopPropagation(); });
+            RegisterCallback<PointerDownEvent>(Down); RegisterCallback<PointerMoveEvent>(Drag); RegisterCallback<PointerUpEvent>(Up); RegisterCallback<PointerLeaveEvent>(_ => hover = -1); RegisterCallback<PointerCancelEvent>(e => { if (e.pointerId == held) finger = dragging = false; }); RegisterCallback<WheelEvent>(e => { pan -= new Vector2(e.delta.x, e.delta.y) * 26; e.StopPropagation(); });
         }
 
         public void Enter(Game g) { this.g = g; for (int i = 0; i < (int)P.Count; i++) { fresh[i] = false; sew[i] = -1; born[i] = 1; pop[i] = default; pop[i].X = 1; lift[i] = flash[i] = 0; } grow = -1; size = g.S.size; Look(); }
@@ -82,7 +82,7 @@ namespace HotMitts
         // ---- opening, closing, growing, sewing -----------------------------------------------------------
 
         float grow = -1; Rect growFrom; int ticks; float calm; int streak;
-        public void Open() { size = g.S.size; grow = -1; snap = true; Look(); panTo = pan = Vector2.zero; Aim(0); Follow(); snap = true; Aim(0); unroll = 0; dir = 1; shown = -9999; gust = 0; sheen = -1; for (int i = 0; i < grains.Length; i++) grains[i].Left = 0; for (int i = 0; i < sew.Length; i++) { sew[i] = -1; born[i] = 1; pop[i].X = 1; pop[i].V = 0; } }
+        public void Open() { finger = dragging = false; size = g.S.size; grow = -1; snap = true; Look(); panTo = pan = Vector2.zero; Aim(0); Follow(); snap = true; Aim(0); unroll = 0; dir = 1; shown = -9999; gust = 0; sheen = -1; for (int i = 0; i < grains.Length; i++) grains[i].Left = 0; for (int i = 0; i < sew.Length; i++) { sew[i] = -1; born[i] = 1; pop[i].X = 1; pop[i].V = 0; } }
         public void Roll() { if (unroll < 0) unroll = 1; dir = -1; if (grow >= 0) { grow = -1; born.AsSpan().Fill(1); } }
 
         /// <summary>The thread goes round a patch. first: the cloth itself is new.</summary>
@@ -138,13 +138,14 @@ namespace HotMitts
 
         // ---- pointer -----------------------------------------------------------------------------------
 
-        bool finger, dragging; Vector2 downAt, last; float tapAt; int tapOn = -1;
+        bool finger, dragging; int held; Vector2 downAt, last; float tapAt; int tapOn = -1;
         int Hit(Vector2 at) { var q = (at - from) / zoom; foreach (var p in Patches.All) { var d = q - mids[(int)p.Id]; float h = Half(p.Id) + 3; if (Mathf.Abs(d.x) < h && Mathf.Abs(d.y) < h && Inner(size).Contains(mids[(int)p.Id])) return (int)p.Id; } return -1; }
-        void Down(PointerDownEvent e) { finger = true; dragging = false; downAt = last = e.localPosition; this.CapturePointer(e.pointerId); }
-        void Drag(PointerMoveEvent e) { var at = (Vector2)e.localPosition; if (!finger) { int h = e.pointerType == UnityEngine.UIElements.PointerType.mouse ? Hit(at) : -1; if (h != hover) { hover = h; if (h >= 0) ui.App.Sound.Play("ui_move", .22f); } return; } if (!dragging && (at - downAt).magnitude > 14) { dragging = true; last = at; } if (dragging) { pan += at - last; last = at; } }
+        // only the first finger counts: with two the quilt would jump back and forth between them
+        void Down(PointerDownEvent e) { if (finger && e.pointerId != held || e.button > 0) return; finger = true; held = e.pointerId; dragging = false; downAt = last = e.localPosition; this.CapturePointer(e.pointerId); }
+        void Drag(PointerMoveEvent e) { var at = (Vector2)e.localPosition; if (!finger) { int h = e.pointerType == UnityEngine.UIElements.PointerType.mouse ? Hit(at) : -1; if (h != hover) { hover = h; if (h >= 0) ui.App.Sound.Play("ui_move", .22f); } return; } if (e.pointerId != held) return; if (!dragging && (at - downAt).magnitude > 14) { dragging = true; last = at; } if (dragging) { pan += at - last; last = at; } }
         void Up(PointerUpEvent e)
         {
-            this.ReleasePointer(e.pointerId); if (!finger) return; finger = false; if (dragging) { dragging = false; panTo = pan; return; } int h = Hit(e.localPosition); if (h < 0 || Busy || dir < 0) { tapOn = -1; return; } float now = Time.unscaledTime; bool again = tapOn == h && now - tapAt < .45f; tapOn = h; tapAt = now; if (again) Again?.Invoke((P)h); else { Choose((P)h); Pick?.Invoke((P)h); }
+            this.ReleasePointer(e.pointerId); if (!finger || e.pointerId != held) return; finger = false; if (dragging) { dragging = false; panTo = pan; return; } int h = Hit(e.localPosition); if (h < 0 || Busy || dir < 0) { tapOn = -1; return; } float now = Time.unscaledTime; bool again = tapOn == h && now - tapAt < .45f; tapOn = h; tapAt = now; if (again) Again?.Invoke((P)h); else { Choose((P)h); Pick?.Invoke((P)h); }
         }
         public void Choose(P p) { Sel = p; Marked = true; Follow(); }
 

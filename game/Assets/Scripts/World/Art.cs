@@ -87,20 +87,31 @@ namespace HotMitts
         // ---- materials -----------------------------------------------------------------------------
 
         public static Shader Shade(string name) { var s = Resources.Load<Shader>("Shaders/" + name); if (!s) Debug.LogError("No shader " + name); return s; }
-        public static Material New(string shader) => new Material(Shade(shader)) { hideFlags = HideFlags.DontSave };
+        /// <summary>A material of its own for one valley: it goes when the valley goes.</summary>
+        public static Material New(string shader) => new Material(Shade(shader));
 
         /// <summary>One shared material per key.</summary>
-        public static Material Shared(string key, string shader, System.Action<Material> set = null) { if (!materials.TryGetValue(key, out var m) || !m) { m = New(shader); m.name = key; set?.Invoke(m); materials[key] = m; } return m; }
+        public static Material Shared(string key, string shader, System.Action<Material> set = null) { if (!materials.TryGetValue(key, out var m) || !m) { m = New(shader); m.name = key; m.hideFlags = HideFlags.DontSave; set?.Invoke(m); materials[key] = m; } return m; }
 
         public static Material Toy => Shared("toy", "Toy");
         public static Material ToyClean => Shared("toy clean", "Toy", m => { m.SetFloat("_Snow", 0); m.SetFloat("_Gloss", .35f); });
         public static Material ToyHero => Shared("toy hero", "Toy", m => { m.SetFloat("_Snow", 0); m.SetFloat("_Gloss", .45f); m.SetFloat("_Fade", 0); m.SetFloat("_Glow", 2.6f); });
-        public static Material ToyTree => Shared("toy tree", "Toy", m => { m.SetFloat("_Snow", .85f); m.SetFloat("_Sway", 1f); m.SetFloat("_Gloss", .08f); });
+        // what stands in the valley many times over: see Alike
+        public static Material ToyProp => Shared("toy prop", "Toy", m => m.enableInstancing = true);
+        public static Material ToyTree => Shared("toy tree", "Toy", m => { m.SetFloat("_Snow", .85f); m.SetFloat("_Sway", 1f); m.SetFloat("_Gloss", .08f); m.enableInstancing = true; });
+        public static Material ToyHill => Shared("toy hill", "Toy", m => { m.SetFloat("_Snow", 0); m.SetFloat("_Gloss", .1f); m.enableInstancing = true; });
         public static Material ToySnow => Shared("toy snow", "Toy", m => { m.SetFloat("_Snow", 0); m.SetFloat("_Gloss", .1f); });
+        /// <summary>Windows with a lamp behind them: no snow on them, and they show through most of the fog.</summary>
+        public static Material ToyLamp => Shared("toy lamp", "Toy", m => { m.SetFloat("_Snow", 0); m.SetFloat("_Gloss", .3f); m.SetFloat("_Glow", 2.0f); m.SetFloat("_Fog", .38f); });
+        public static Material Rock => Shared("rock", "Rock");
         public static Material ToyMany => Shared("toy many", "Toy", m => { m.SetFloat("_Snow", 0); m.SetFloat("_Gloss", .4f); m.enableInstancing = true; });
         public static Material IceHeap => Shared("ice heap", "Ice");
         public static Material IceMany => Shared("ice many", "Ice", m => m.enableInstancing = true);
         public static Material IceChips => Shared("ice chips", "Ice", m => { m.enableInstancing = true; m.SetFloat("_Chip", 1); });
+
+        static MaterialPropertyBlock alike;
+        /// <summary>Lets equal parts be drawn together in one go. Their material must allow instancing; the block keeps them out of the pipeline's own batching, which draws one by one.</summary>
+        public static Puppet Alike(Puppet p) { if (alike == null) { alike = new MaterialPropertyBlock(); alike.SetVector("_Each", new Vector4(1, 1, 1, 0)); } foreach (var s in p.Skins.Values) s.SetPropertyBlock(alike); return p; }
 
         // ---- simple shapes -------------------------------------------------------------------------
 

@@ -50,6 +50,9 @@ namespace HotMitts
         public void Jump(float power) { if (!(now is Do.Nap or Do.Hug or Do.Arrive or Do.Dance) && !air) Hop(power); }
         public void LookAt(Vector3 p, float seconds) { gazeAt = p; gazeLeft = seconds; }
 
+        /// <summary>How many chips (Picnic: puffs) it has on it, for the save.</summary>
+        public virtual int Load => 0;
+
         // ---- for the sorts -----------------------------------------------------------------------------
 
         /// <summary>Nothing to do: find something. Called now and then, one helper per frame.</summary>
@@ -192,7 +195,7 @@ namespace HotMitts
             var ahead = Quaternion.Euler(0, h.Facing, 0); var arms = h.Feet + ahead * new Vector3(0, .34f, 1.0f); yaw = wantYaw = h.Facing + 180; floor = Way.Floor(At, .5f); joy = 1; swing = since > leap * .5f && since < hold ? Ease.Hump((since - leap * .5f) / (hold - leap * .5f)) : 0;
             if (since < leap) { float k = since / leap; At = Vector3.Lerp(hugFrom, arms, Ease.InOut(k)) + Vector3.up * Ease.Hump(k) * .5f; }
             else if (since < hold) { At = arms + Vector3.up * .12f * swing; squash.X = .10f + .05f * Mathf.Sin(since * 19); squash.V = 0; if ((zzz -= dt) < 0) { zzz = .085f; Crew.Heart(At + Vector3.up * .95f); } }
-            else { float k = (since - hold) / (down - hold); var to = h.Feet + ahead * new Vector3(0, 0, 1.4f); to.y = Way.Floor(to + Vector3.up * .5f, .6f); if (k < 1) At = Vector3.Lerp(arms, to, k) + Vector3.up * Ease.Hump(k) * .45f; else { At = to; Rest(.5f); Land(5); Hop(4.6f); } }
+            else { float k = (since - hold) / (down - hold); var to = h.Feet + ahead * new Vector3(0, 0, 1.4f); to.y = Way.Floor(to + Vector3.up * .5f, .6f); if (k < 1) At = Vector3.Lerp(arms, to, k) + Vector3.up * Ease.Hump(k) * .45f; else if (V.Wild.Dancing) { At = to; Land(5); Start(Do.Dance); } else { At = to; Rest(.5f); Land(5); Hop(4.6f); } }
         }
 
         /// <summary>The party at the end: the helpers have a ring of their own between the hearth and the neighbours. turn: their place in it.</summary>

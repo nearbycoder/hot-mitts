@@ -632,8 +632,8 @@ def cottage_a():
     b.put(window(.62, .62, "round", "cream", (1, 1), sill=False, seed=6), -2.6, 0, 3.45, -90)
     b.put(window(1.0, 1.0, "low", "cream", (1, 1), shutters="teal", seed=7), .9, 2.06, 1.25, 180)
     b.add("body", [s.turn(z=180).move(0, 2.03, 0) for s in ivy(((1.95, .75, .5), (2.15, 1.35, .42), (1.75, 1.75, .36), (2.2, 2.1, .34), (1.25, .6, .34)), 3)])
-    b.put(chimney(1.25, 1.0, [(0, 1.1, 0, 0), (1.9, 1, 0, 0), (2.5, .62, -.1, 0), (4.3, .56, .08, .05), (5.9, .64, -.12, 0)], "#b3a49e", 10, 1, 3), 2.95, .3, 0)
-    return b.warp(crook(5, .12, .05, .03, 2)).model("body", "snow", "lit", at={"snow": (0, 0, 3), "lit": (0, 0, 1.6)}, ao=.45, ao_reach=.8)
+    b.put(chimney(1.25, 1.0, [(0, 1.1, 0, 0), (1.9, 1, 0, 0), (2.5, .64, -.1, 0), (4.5, .56, .10, .05), (6.6, .54, -.14, -.04), (8.5, .64, .06, 0)], "#b3a49e", 14, 1, 3), 2.95, .3, 0)
+    return b.warp(crook(5, .12, .05, .03, 2)).model("body", "snow", "lit", "smoke", at={"snow": (0, 0, 3), "lit": (0, 0, 1.6), "smoke": (3.2, .4, 9.2)}, ao=.45, ao_reach=.8)
 
 
 def rail(points, color, h=.8, posts=3, w=.07, top="wood_light"):
@@ -691,9 +691,9 @@ def cottage_b():
     b.put(window(.9, 1.1, "low", "cream", (1, 1), shutters="teal", seed=12), 0, 2.07, 4.0, 180)
     b.add("body", [s.turn(z=180).move(0, 1.92, 0) for s in ivy(((1.2, .9, .55), (1.35, 1.6, .45), (.85, 2.1, .4), (1.2, 2.55, .34), (.5, .75, .4)), 5)], [bloom(.15, "red", "sun", 5).turn(x=80, z=180).move(x, 2.2, z) for x, z in ((-1.1, 1.2), (-1.3, 1.9), (-.75, 2.0))])
     # a tin chimney with a little hat, of the same make as Coalby's
-    b.add("body", tube([(1.1, 1.2, 6.6), (1.1, 1.2, 7.9), (1.28, 1.1, 8.3), (1.2, 1.15, 9.0)], .17, "iron", seg=8), lathe([(.17, 8.98), (.36, 9.04), (.32, 9.12), (.0, 9.34)], "brass", seg=8).move(1.2, 1.15, .12), lathe([(.2, 7.75), (.24, 7.8), (.2, 7.85)], "brass", seg=8).move(1.1, 1.2, 0))
-    b.add("snow", drift(.66, .66, .22, 7, 2).move(1.2, 1.15, 9.24))
-    return b.warp(crook(8, -.2, .06, .02, -2)).model("body", "snow", "lit", at={"snow": (0, 0, 6), "lit": (0, 0, 3)}, ao=.45, ao_reach=.8)
+    b.add("body", tube([(1.1, 1.2, 6.6), (1.1, 1.2, 7.9), (1.36, 1.05, 8.4), (1.30, 1.1, 9.3), (1.08, 1.2, 9.7), (1.14, 1.15, 10.6)], .18, "iron", seg=8), lathe([(.17, 8.98), (.40, 9.04), (.36, 9.14), (.0, 9.40)], "brass", seg=8).move(1.14, 1.15, 1.70), lathe([(.2, 7.75), (.24, 7.8), (.2, 7.85)], "brass", seg=8).move(1.1, 1.2, 0))
+    b.add("snow", drift(.72, .72, .24, 7, 2).move(1.14, 1.15, 10.86))
+    return b.warp(crook(8, -.2, .06, .02, -2)).model("body", "snow", "lit", "smoke", at={"snow": (0, 0, 6), "lit": (0, 0, 3), "smoke": (1.2, 1.2, 11.1)}, ao=.45, ao_reach=.8)
 
 
 def thatch(f, spans, n, color="#e0b358", seed=0, lip=.2):
@@ -730,7 +730,10 @@ def cottage_c():
     b.add("body", lathe([(.95, 4.42), (1.02, 4.52), (.9, 4.66), (.4, 4.84), (.24, 4.95), (.22, 5.02), (.38, 5.18), (.40, 5.34), (.27, 5.5), (0, 5.55)], "teal", seg=14).round(50))
     b.add("snow", blanket(f, 16, 4, .34, v=(0, .97), wrap=True, seed=3, lumps=.35))
     b.add("snow", drift(.82, .82, .26, 8, 4).move(0, 0, 5.44))
-    # the spout is the chimney, the handle is for nobody
+    # a stovepipe through the lid: tea wants a fire
+    b.add("body", tube([(-1.1, .9, 3.6), (-1.15, .95, 5.6), (-.92, .85, 6.1), (-.98, .88, 7.3)], .19, "iron", seg=8), lathe([(.2, -.12), (.42, -.04), (.38, .06), (0, .34)], "brass", seg=8).move(-.98, .88, 7.46), lathe([(.22, -.05), (.27, 0), (.22, .05)], "brass", seg=8).move(-1.14, .94, 5.4))
+    b.add("snow", drift(.76, .76, .24, 7, 6).move(-.98, .88, 7.64))
+    # the spout and the handle are for nobody
     spout = [(2.3, .1, .95), (3.0, .1, 1.15), (3.45, .1, 1.9), (3.6, .1, 2.9), (4.0, .1, 3.75)]
     b.add("body", tube(spout, [.55, .46, .36, .28, .3], "wall_mint", seg=9, caps=False, smooth_path=1).fade(shade("wall_mint", .4), 2, 1.0, 2.9).round())
     b.add("body", lathe([(.26, -.06), (.36, -.06), (.38, .06), (.26, .08), (.22, -.12), (0, -.12)], "teal", seg=9).paint("black", where=lambda c, n: c.z < -.08 and n.z > 0).turn(y=24).move(4.0, .1, 3.75))
@@ -744,7 +747,7 @@ def cottage_c():
     for a, c in ((-48, ("red", "sun")), (48, ("sun", "pink")), (150, None), (-140, None)):
         w = Bits().put(window(.95, .95, "round", "cream", (1, 1), flowers=c, seed=a, bed=.2), 0, -2.58, 1.2)
         b.put(w, turn=a)
-    return b.warp(crook(5, .0, .0, .0, 0)).model("body", "snow", "lit", at={"snow": (0, 0, 3), "lit": (0, 0, 1.6)}, ao=.45, ao_reach=.8)
+    return b.warp(crook(5, .0, .0, .0, 0)).model("body", "snow", "lit", "smoke", at={"snow": (0, 0, 3), "lit": (0, 0, 1.6), "smoke": (-.98, .88, 7.9)}, ao=.45, ao_reach=.8)
 
 
 def awning(w, d, z0, z1, stripes, a="red", c="cream", scallop=.22):
@@ -824,7 +827,7 @@ def bakery():
     # the oven: a brick dome with its own chimney
     o = Bits()
     o.add("body", masonry(circle(1.45, 18), [(0, 1), (.9, 1.03), (1.5, .9), (1.95, .62), (2.2, .3)], "brick", 7, .15, 5, .05, end=True))
-    o.put(chimney(.95, .95, [(1.6, 1, 0, 0), (3.6, .85, .1, 0), (6.0, .95, -.08, .05)], "brick", 10, 2, 7))
+    o.put(chimney(.95, .95, [(1.6, 1, 0, 0), (3.6, .85, .1, 0), (6.2, .78, -.12, .05), (8.7, .95, .06, 0)], "brick", 14, 2, 7))
     o.add("body", border(inset(arch(.8, .75), -.15), arch(.8, .75), .22, "stone_light", speckle=.1).move(0, -1.35, .5), sheet(arch(.8, .75), -1.42, "#3a2430").move(0, 0, .5))
     o.add("lit", sheet([(x * .8, z * .72) for x, z in arch(.8, .75)], -1.44, "ember", 1).fade("flame", 2, .5, 0).move(0, 0, .5))
     o.add("snow", drift(2.3, 2.3, .3, 10, 4).move(0, 0, 1.75))
@@ -833,15 +836,18 @@ def bakery():
     b.put(window(1.0, 1.1, "arch", "cream", (1, 1), shutters="red", seed=3), 3.75, 0, 1.4, 90)
     b.put(window(.8, .8, "round", "cream", (1, 1), sill=False), 3.72, 0, 3.85, 90)
     b.put(window(1.1, 1.1, "low", "cream", (1, 1), shutters="red", seed=4), 1.7, 2.24, 1.4, 180)
-    return b.warp(crook(6, .08, .04, .02, 1.5)).model("body", "snow", "lit", at={"snow": (0, 0, 3.6), "lit": (0, 0, 1.6)}, ao=.45, ao_reach=.8)
+    return b.warp(crook(6, .08, .04, .02, 1.5)).model("body", "snow", "lit", "smoke", at={"snow": (0, 0, 3.6), "lit": (0, 0, 1.6), "smoke": (-4.5, .5, 9.4)}, ao=.45, ao_reach=.8)
 
 
 def clock_tower():
     """Stone below, timber above, a face in front and a bell on top. It has been ten past ten for a while."""
-    b = Bits()
-    b.add("body", masonry(square(4.2, 4.2, 4), [(0, 1.06), (.8, 1.0), (6.5, .80)], STONE, 9, .16, 3, .07))
-    b.add("body", cobbles([(-1.2, -1.96, 1.6, 0), (1.5, -1.9, 3.0, 0), (-1.4, -1.83, 4.6, 0), (1.95, -.6, 2.2, 90), (1.87, .8, 4.0, 90), (-1.95, .5, 2.6, -90), (-1.85, -.7, 4.4, -90), (.4, 1.94, 2.0, 180), (-.8, 1.86, 3.9, 180)], .62, .36, shade(STONE, .15), 5))
-    b.add("body", block(4.9, 4.9, .5, BASE, .14, base=True))
+    UP = 5.0        # so much of it is stone, that the face looks out of the deepest snow
+    low, b = Bits(), Bits()
+    wall = lambda h: 2.13 - .042 * h       # how far the wall is from the middle
+    low.add("body", masonry(square(4.2, 4.2, 4), [(0, 1.06), (.8, 1.0), (6.5 + UP, .80)], STONE, 13, .16, 3, .07))
+    for k, (x, h, a) in enumerate(((-1.2, 1.6, 0), (1.5, 3.0, 0), (-1.4, 4.6, 0), (1.2, 6.2, 0), (.9, 8.2, 0), (-.8, 10.2, 0), (-.6, 2.2, 90), (.8, 4.0, 90), (-.9, 7.2, 90), (.7, 9.8, 90), (.5, 2.6, -90), (-.7, 4.4, -90), (.9, 7.9, -90), (.4, 2.0, 180), (-.8, 3.9, 180), (.7, 6.8, 180))):
+        low.add("body", [s.turn(z=a) for s in cobbles([(x, -wall(h) + .03, h, 0)], .62, .36, shade(STONE, .15), 5 + k)])
+    low.add("body", block(4.9, 4.9, .5, BASE, .14, base=True))
     # the room with the clock
     b.add("body", block(4.3, 4.3, .3, "wood", .07).move(0, 0, 6.55))
     b.add("body", walls(square(3.9, 3.9, 1), [(6.7, 1), (9.4, 1.03)], "#ffe6bd").fade("#fff3da", 2, 7, 9.4))
@@ -856,7 +862,7 @@ def clock_tower():
     # the face
     y, z = -2.02, 8.0
     b.add("body", sheet(disc(1.22, 24), -.10, "enamel").fade("cream_dark", 2, .4, -1.2, .6).move(0, y, z), border(disc(1.5, 24), disc(1.2, 24), .24, "brass").move(0, y, z))
-    b.add("lit", sheet(disc(1.2, 24), -.108, "#fff1b8", .75).move(0, y, z))
+    b.add("lit", sheet(disc(1.2, 24), -.108, "#ffe39a", .75).move(0, y, z))
     for i in range(12):
         big = i % 3 == 0
         b.add("body", slab([(x, p + (.82 if big else .93)) for x, p in rect(.14 if big else .08, .28 if big else .16)], .14, "red" if big else "navy").turn(y=30 * i).move(0, y, z))
@@ -885,15 +891,17 @@ def clock_tower():
     for a in range(4):
         b.add("snow", drift(4.4, .4, .2, 6, a).move(0, -2.17, 9.6).turn(z=90 * a), drift(3.9, .34, .16, 6, a + 5).move(0, -2.08, 6.68).turn(z=90 * a))
     b.add("snow", drift(2.0, .3, .2, 8, 3).move(0, y - .14, z + 1.42), icicles([(x, -2.7, 11.15) for x in (-2.2, -1.1, .4, 1.9)], .45, 5))
+    b = low.put(b, 0, 0, UP)
     # the door and the windows of the stairs
     b.add("body", [s.move(0, -2.16, .45) for s in planks(1.3, 2.3, 4, "teal", hi=lambda x: 1.65 + math.sqrt(max(0, .65 ** 2 - x * x)), seed=3)])
     b.add("body", border(inset(arch(1.32, 2.3), -.22), arch(1.32, 2.3), .24, BASE, speckle=.14, bed=.2).move(0, -2.16, .45), ball(.08, "brass", detail=1).move(.42, -2.34, 1.5))
     b.add("body", block(2.0, 1.0, .25, STONE, .06, base=True).move(0, -2.8, 0), block(1.7, .6, .22, STONE, .06, base=True).move(0, -2.6, .24))
-    b.put(window(.55, .95, "arch", "cream", (0, 1), bed=.2), 0, -1.84, 4.5)
-    for a, zz in ((90, 1.7), (90, 4.6), (180, 3.0), (270, 3.4)):
-        b.put(Bits().put(window(.55, .95, "arch", "cream", (0, 1), bed=.2), 0, -2.09 + .06 * zz, zz), turn=a)
-    lean = lambda p: V((p.x + .22 * math.sin(p.z * .28), p.y, p.z)) * .94
-    at = {"hand_h": (0, y - .15, z), "hand_m": (0, y - .21, z), "bell": (0, 0, 11.1), "snow": (0, 0, 10), "lit": (0, 0, 6)}
+    b.put(window(.55, .95, "arch", "cream", (0, 1), bed=.2), 0, -wall(4.9) + .02, 4.5)
+    b.put(window(.55, .95, "arch", "cream", (0, 1), bed=.2), .1, -wall(7.9) + .02, 7.4)
+    for a, zz in ((90, 1.7), (90, 5.2), (180, 3.0), (180, 7.0), (270, 3.4)):
+        b.put(Bits().put(window(.55, .95, "arch", "cream", (0, 1), bed=.2), 0, -wall(zz + .4) + .02, zz), turn=a)
+    lean = lambda p: V((p.x + .26 * math.sin(p.z * .22), p.y, p.z)) * .94
+    at = {"hand_h": (0, y - .15, z + UP), "hand_m": (0, y - .21, z + UP), "bell": (0, 0, 11.1 + UP), "snow": (0, 0, 10 + UP), "lit": (0, 0, 8)}
     return b.warp(lean).model("body", "hand_h", "hand_m", "bell", "snow", "lit", at={k: lean(V(p)) for k, p in at.items()}, ao=.45, ao_reach=.9)
 
 
@@ -906,14 +914,15 @@ def railing_ring(r, z, spans, color="cream", h=.75, posts=3, top="wood_light"):
 def windmill():
     """Plump, whitewashed, with patchwork sails."""
     b = Bits()
-    hub = V((0, -2.35, 7.1))
+    UP = 3.0        # tall enough for the sails to turn above the deepest snow
+    hub = V((0, -2.45, 8.9 + UP))
     b.add("body", masonry(circle(2.45, 18), [(0, 1.06), (.5, 1.0), (1.9, .95)], STONE, 4, .16, 3, .06))
-    shell = [(1.88, 2.36), (3.0, 2.2), (5.0, 1.82), (7.0, 1.5), (7.5, 1.45)]
+    shell = [(1.88, 2.36), (3.0, 2.2), (5.0, 1.9), (7.4, 1.72), (8.8 + UP, 1.5), (9.3 + UP, 1.45)]
     r_at = lambda z: next(a[1] + (c[1] - a[1]) * (z - a[0]) / (c[0] - a[0]) for a, c in zip(shell, shell[1:]) if z <= c[0])
-    b.add("body", walls(circle(1, 18), shell, "#fff3df").fade("#f7d9ae", 2, 4.5, 1.9))
-    for z in (5.1, 7.3):
+    b.add("body", walls(circle(1, 18), shell, "#fff3df").fade("#f7d9ae", 2, 5.5, 1.9))
+    for z in (5.6, 9.1 + UP):
         b.add("body", lathe([(r_at(z - .12) - .02, z - .12), (r_at(z) + .07, z - .08), (r_at(z) + .05, z + .08), (r_at(z + .1) - .02, z + .12)], "wood", seg=18))
-    spots = [(a, z) for a, z in ((-38, 3.9), (62, 5.7), (-120, 6.0))]
+    spots = [(a, z) for a, z in ((-38, 4.3), (62, 6.9), (-120, 7.4), (24, 7.6), (-70, 10.2), (50, 10.6))]
     for i, (a, z) in enumerate(spots):
         b.add("body", [s.move(0, -r_at(z) + .03, 0).turn(z=a) for s in bricks(0, z, 4, "terracotta", i)])
     # the gallery
@@ -924,8 +933,8 @@ def windmill():
     b.add("body", railing_ring(3.0, z + .05, [(45 * i + 22.5, 45 * i + 67.5) for i in range(8)], "cream", .7, 2))
     b.add("snow", lathe([(3.12, z + .02), (3.1, z + .17), (2.7, z + .25), (2.1, z + .27)], SNOW, seg=14).fade(SNOW_LOW, 2, z + .2, z + .05).rough(.07, 1.5, 4).round())
     # the cap: an upturned boat with shingles
-    cap = spun([(.02, 9.55), (.75, 9.4), (1.4, 8.85), (1.75, 8.1), (1.85, 7.45)])
-    b.add("body", shingles(cap, 5, lambda row: (6, 8, 10, 11, 12)[row], "teal", wrap=True, seed=4, lip=.1), lathe([(1.4, 7.5), (1.8, 7.4), (1.84, 7.56)], "teal_dark", seg=16), lathe([(.16, 9.5), (.2, 9.62), (.07, 9.72), (.13, 9.86), (.0, 10.0)], "brass", seg=8))
+    cap = spun([(.02, 11.35 + UP), (.75, 11.2 + UP), (1.4, 10.65 + UP), (1.75, 9.9 + UP), (1.85, 9.25 + UP)])
+    b.add("body", shingles(cap, 5, lambda row: (6, 8, 10, 11, 12)[row], "teal", wrap=True, seed=4, lip=.1), lathe([(1.4, 9.3), (1.8, 9.2), (1.84, 9.36)], "teal_dark", seg=16).move(0, 0, UP), lathe([(.16, 11.3), (.2, 11.42), (.07, 11.52), (.13, 11.66), (.0, 11.8)], "brass", seg=8).move(0, 0, UP))
     b.add("snow", blanket(cap, 14, 4, .34, v=(0, .94), wrap=True, seed=6, lumps=.35), icicles([cap(u, 1) for u in (.06, .2, .32, .55, .8, .93)], .4, 2))
     b.add("body", block(1.0, 1.0, .9, "wood", .1).move(0, -1.55, hub.z + .05), rod(.2, 1.9, "wood_dark", seg=8).turn(x=90).move(0, -.5, hub.z))
     # sails, each with its own cloth
@@ -941,14 +950,14 @@ def windmill():
                 s.append(sheet([(x + .6, h + 1.38 + .95 * i) for x, h in star(5, .27, .13)], .035, shade(c, .55) if c != "cream" else "red"))
         for x in s:
             x.ao = .5
-        b.add("sails", [x.turn(y=90 * k + 12).move(*hub) for x in s])
+        b.add("sails", [x.scale(1.24, 1, 1.24).turn(y=90 * k + 12).move(*hub) for x in s])
     b.add("sails", lathe([(.34, -.15), (.36, .05), (.28, .2), (.12, .3), (0, .32)], "brass", seg=10).turn(x=90).move(*hub))
     # door and windows
     b.add("body", [s.move(0, -2.36, .3) for s in planks(1.15, 2.0, 4, "red", hi=lambda x: 1.42 + math.sqrt(max(0, .575 ** 2 - x * x)), seed=3, depth=.16)])
     b.add("body", border(inset(arch(1.17, 2.0), -.2), arch(1.17, 2.0), .3, "#cbbdb0", speckle=.14, bed=.35).move(0, -2.36, .3), ball(.07, "brass", detail=1).move(.36, -2.58, 1.2), block(1.7, .8, .28, STONE, .06, base=True).move(0, -2.9, 0))
-    for a, z_, w_ in ((0, 4.1, .75), (80, 5.5, .7), (180, 4.0, .8), (-85, 2.0, .7)):
+    for a, z_, w_ in ((0, 4.1, .75), (80, 6.2, .7), (180, 4.0, .8), (-60, 6.6, .7), (-85, 2.0, .7), (-42, 10.1, .7), (48, 9.0, .7), (150, 9.6, .7)):
         b.put(Bits().put(window(w_, w_ * 1.3, "arch", "cream", (1, 1), bed=.3, seed=a), 0, -r_at(z_ + .3) - .03, z_), turn=a)
-    return b.model("body", "sails", "snow", "lit", at={"sails": hub, "snow": (0, 0, 5), "lit": (0, 0, 4)}, ao=.45, ao_reach=.8)
+    return b.model("body", "sails", "snow", "lit", at={"sails": hub, "snow": (0, 0, 6), "lit": (0, 0, 5)}, ao=.45, ao_reach=.8)
 
 
 def bandstand():
@@ -981,6 +990,8 @@ def bandstand():
     b.add("body", weave(hem, "teal", wrap=True).fade(shade("teal", .25), 2, 2.95, 2.6))
     b.add("body", weave([[dome(j / 16, v) - V((0, 0, .06)) for j in range(16)] for v in (0, .5, 1)], "#f2c98f", wrap=True, flip=True).fade("wood", 2, 3.6, 5), lathe([(2.55, 2.88), (2.75, 2.88), (2.75, 3.08), (2.55, 3.08)], "wood_light", seg=16))
     b.add("body", lathe([(.3, 5.0), (.34, 5.12), (.14, 5.22), (.1, 5.34), (.22, 5.5), (.2, 5.66), (.05, 5.8), (.0, 6.1)], "brass", seg=10))
+    # a pennant on a tall pole: the one thing here that no winter can bury
+    b.add("body", tube([(0, 0, 5.7), (0, 0, 9.1)], .06, "cream", seg=6), ball(.16, "brass", detail=1).move(0, 0, 9.15), weave([[(.04 + 1.9 * t, .10 * math.sin(t * 6), 8.95 - .42 * t - (1 - t) * .9 * k) for t in (0, .25, .5, .75, 1)] for k in (0, 1)], "red").round(), weave([[(.04 + 1.9 * t, .10 * math.sin(t * 6) + .01, 8.95 - .42 * t - (1 - t) * .9 * k) for t in (0, .25, .5, .75, 1)] for k in (0, 1)], "red_dark", flip=True).round())
     b.add("snow", blanket(dome, 18, 4, .32, v=(.03, .95), wrap=True, seed=4, lumps=.35), icicles([dome(u, 1) - V((0, 0, .1)) for u in (.05, .17, .31, .48, .66, .82, .93)], .4, 4))
     for a, b_ in [(a, a + 45) for a in angles[:-1]]:
         b.add("snow", snow_on([at(a + 3, r - .12, 1.31).lerp(at(b_ - 3, r - .12, 1.31), t) for t in (0, .5, 1)], .09, int(a), 4))
@@ -1507,48 +1518,72 @@ def rock(size, seed):
     return b.model("body", ao=.45, ao_reach=.5 * size)
 
 
-def cliff(seed):
-    """Ten metres of rock for the edge of the valley: a wall that steps back twice on its way up, with snow on every step."""
-    r = random.Random(seed + 11)
-    b = Bits()
-    n = 8
-    tops = [4.6, 5.6, 6.9, 6.3, 6.8, 5.4, 4.5, 5.2, 4.3] if seed % 2 else [4.2, 4.9, 4.4, 5.7, 6.4, 7.0, 6.0, 6.6, 5.0]
-    steps = ((-2.1, 0), (-1.9, .26), (-.95, .31), (-.7, .62), (.15, .68), (.4, .98), (1.6, 1.0), (2.2, 0))      # (depth, part of the height)
-    rows = []
-    for k, (y, t) in enumerate(steps):
-        row = []
-        for j in range(n + 1):
-            x = -5 + 10 * j / n
-            rim = j in (0, n)
-            bulge = (.0 if rim else .55 * math.sin(j * 2.1 + seed * 2 + k * .35) + r.uniform(-.2, .2)) if k < 7 else 0
-            z = tops[j] * t + (r.uniform(-.28, .28) if 0 < k < 5 else 0)
-            row.append(V((x + (0 if rim else r.uniform(-.3, .3)), y + bulge + (.5 if rim and k < 5 else 0), z - (.1 if t == 0 else 0))))
-        rows.append(row)
-    wall = weave(rows[::-1], STONE).flat()
-    wall.bm.normal_update()
-    for f in wall.bm.faces:
-        k = .36 * max(0, f.normal.z) + r.uniform(-.14, .07)
-        for l in f.loops:
-            l[wall.col] = (*mix(shade(STONE, k), "#6b6187", .55 * max(0, 1 - l.vert.co.z / 4)), 0)
-    b.add("body", wall)
-    for j in (0, n):        # both ends are closed
-        b.add("body", face([row[j] for row in rows], shade(STONE, -.12), out=(j - 1, 0, 0)).flat().fade("#6b6187", 2, 4, 0, .5))
-    for k, thick in ((1, .3), (3, .3), (5, .5)):
-        a, c = rows[k], rows[k + 1]
-        out, up = V((0, -.16, 0)), V((0, 0, thick))
-        lay = [[p + V((0, .02, -.12)) for p in a], [p + out + up * .45 for p in a], [p.lerp(q, .35) + up * r.uniform(.9, 1.25) for p, q in zip(a, c)], [q + up * .9 + V((0, .1, 0)) for q in c]]
-        if k == 5:
-            lay.append([q + V((0, .25, .25)) for q in c])
-            lay.append([q + V((0, .12, -.2)) for q in c])
-        snow = weave(lay[::-1], SNOW).round(100)
-        for i, f in enumerate(snow.bm.faces):
+CRAG = "#8c98cc"       # the rock of the valley's rim is as blue as the mountains behind it. Snow and grass come from its shader
+
+
+def tor(w, d, h, seed, at=(0, 0), lean=(0, 0), sides=6, tip=(0, 0), soft=.055, step=0):
+    """One big stone that stands on end: broad chiselled faces, a sloping top, and every edge rounded by the weather. tip: how much the top slopes along x and y. step: where its wall steps back, 0 to 1."""
+    r = random.Random(seed)
+    cols = [(2 * math.pi * (k + r.uniform(-.27, .27)) / sides + .7 * seed, r.uniform(.84, 1.12)) for k in range(sides)]
+
+    def part(rings, seed):
+        q_ = random.Random(seed)
+        pts = []
+        for t, q in rings:
+            for a, k in cols:
+                k *= q * q_.uniform(.96, 1.04)
+                x, y = math.sin(a) * k * w / 2, -math.cos(a) * k * d / 2
+                pts.append((x + lean[0] * t * h, y + lean[1] * t * h, h * t * (1 + (tip[0] * x / w + tip[1] * y / d) * 2 * t)))
+        s = hull(pts, CRAG)
+        bmesh.ops.dissolve_limit(s.bm, angle_limit=math.radians(13), verts=s.bm.verts, edges=s.bm.edges)
+        s.bm.normal_update()
+        planes = [(f.normal.copy(), f.verts[0].co + V((at[0], at[1], 0))) for f in s.bm.faces]
+        bmesh.ops.delete(s.bm, geom=[f for f in s.bm.faces if f.normal.z < -.8], context="FACES")
+        if soft:
+            s.bevel(soft * min(w, d), 1, 16)
+        s.bm.normal_update()
+        for f in s.bm.faces:
+            n = f.normal
+            k = .20 * max(0, n.z) ** 1.5 + .15 * n.x - .04 * max(0, n.y) + q_.uniform(-.07, .05)
             for l in f.loops:
-                if any((l.vert.co - p).length < .01 for p in (*lay[0], *lay[1])):
-                    l[snow.col] = (*mix(SNOW, SNOW_LOW, .8), 0)
-        b.add("snow", snow)
-    for i, (x, h) in enumerate(((-3.1, 1.5), (.9, 1.1), (3.6, 1.8))):
-        b.add("body", boulder(2.1, 1.7, h, 9, seed + 60 + i, at=(x, -2.3)))
-    return b.model("body", "snow", at={"snow": (0, .8, 2.5)}, ao=.5, ao_reach=1.5)
+                l[s.col] = (*mix(shade(CRAG, k), "#54568f", .60 * max(0, 1 - l.vert.co.z / (h * .6)) ** 1.2), 0)
+        s.smooth, s.planes = 48, planes
+        return s.move(*at)
+    if not step:
+        return [part(((0, 1.14), (.5, 1.0), (.88, .84), (1, .62)), seed)]
+    return [part(((0, 1.18), (step * .8, 1.08), (step, .96)), seed), part(((step * .5, .92), (.5 + step * .5, .84), (.93, .72), (1, .52)), seed + 100)]
+
+
+def crag(kind, far=False):
+    """Rock for the rim of the valley. The game sets them in clusters, deep in the hillside: a wall, a tor, a ledge, a whale's back and a pair of needles. far: for those that nobody comes close to, with a fifth of the corners."""
+    tor = (lambda *a, **k: globals()["tor"](*a, **{**k, "soft": 0})) if far else globals()["tor"]
+    body = {
+        "wall": [tor(7.0, 5.2, 7.2, 3, (-.3, .5), (.03, .07), tip=(.20, -.08), step=.55), tor(5.4, 4.4, 5.0, 8, (4.4, .2), (.06, .05), tip=(-.26, 0)), tor(5.2, 4.2, 5.4, 5, (-4.7, .4), (-.04, .05), tip=(.28, 0)), tor(3.4, 2.8, 2.2, 14, (1.9, -2.5), tip=(.25, .2), sides=5)],
+        "tor": [tor(6.2, 5.4, 9.8, 21, (0, .4), (.06, .05), tip=(-.20, -.1), step=.48), tor(4.8, 4.2, 6.0, 23, (3.4, -.3), (.05, 0), tip=(-.36, 0), sides=5), tor(4.2, 3.6, 3.6, 26, (-3.2, -.7), (-.06, 0), tip=(.34, 0), sides=5)],
+        "ledge": [tor(9.0, 5.6, 4.2, 31, (-1.2, .8), (0, .08), tip=(.26, 0), sides=7), tor(5.8, 4.8, 6.4, 35, (3.4, 1.2), (.05, .06), tip=(.24, -.1), step=.6), tor(5.6, 3.6, 2.1, 33, (-2.6, -1.9), (0, .05), tip=(-.22, 0))],
+        "whale": [tor(10.0, 7.0, 3.8, 41, (0, 0), (0, .05), sides=8, tip=(-.22, -.1), soft=.07), tor(5.2, 4.4, 2.9, 43, (-4.8, -.8), tip=(.3, 0), sides=5), tor(3.6, 3.0, 1.9, 46, (3.6, -2.7), tip=(-.2, .2), sides=5)],
+        "needles": [tor(4.8, 4.2, 8.6, 51, (-2.1, .1), (-.08, .03), tip=(.30, 0), sides=5, step=.5), tor(4.2, 3.8, 6.4, 57, (2.0, .4), (.10, .03), tip=(-.32, 0), sides=5), tor(5.6, 4.2, 2.9, 54, (.2, -1.1), tip=(.1, .2))],
+    }[kind]
+    stones = [s for group in body for s in (group if isinstance(group, list) else [group])]     # what is inside another stone goes
+    for s in stones:
+        bmesh.ops.delete(s.bm, geom=[f for f in s.bm.faces if any(all((v.co - co).dot(n) < -.02 for v in f.verts for n, co in o.planes) for o in stones if o is not s)], context="FACES")
+    return Bits(body=body).model("body", ao=.62, ao_reach=2.6)
+
+
+def fir(seed, far=False):
+    """A pine for far slopes: three hats on a stick, and not a needle more."""
+    r = random.Random(seed)
+    b = Bits(body=[tube([(0, 0, -.6), (0, 0, 1.6)], [.22, .18], "wood_dark", seg=3 if far else 4, caps=False).round()])
+    for k, (w, z0, z1) in enumerate(((1.75, 1.0, 3.9), (1.36, 2.7, 5.5), (.92, 4.4, 7.2))):
+        n, rim, off = 8 if far else 10, [], r.uniform(0, .6)
+        for j in range(n):
+            a, q = 2 * math.pi * j / n + off, w * (1.12 if j % 2 else .84) * r.uniform(.94, 1.06)
+            rim.append(V((math.sin(a) * q, -math.cos(a) * q, z0 - (.18 if j % 2 else 0))))
+        s = weave([[V((0, 0, z1))] * n, rim] + ([] if far and k else [[V((0, 0, z0 + .35))] * n]), "#3a8568", wrap=True)
+        s.fade("#6fb48c", 2, z0 + (z1 - z0) * .45, z0 - .1, .75).paint("#215648", where=lambda c, q: q.z < -.2)
+        s.round(60).lean = (None, .38)
+        b.add("body", s)
+    return b.model("body", ao=.35, ao_reach=1)
 
 
 # ---- things that stand around -----------------------------------------------------------------------------------------
@@ -2026,7 +2061,7 @@ MODELS = {
     "grass_a": lambda: grass(5, .42, .075, 1, "#a9dd58"), "grass_b": lambda: grass(5, .56, .065, 2, "#c4e468"), "grass_c": lambda: grass(8, .38, .085, 3, "#93d352", 2),
     **{f"flower_{i}": (lambda i=i: flower(i)) for i in range(8)},
     "mushroom": mushroom, "fern": fern, "reed": reed, "lily": lily, "clover": clover,
-    **{f"rock_{i}": (lambda i=i, s=s: rock(s, i)) for i, s in enumerate((.8, 1.6, 2.6, 4.0))}, "cliff_0": lambda: cliff(0), "cliff_1": lambda: cliff(1),
+    **{f"rock_{i}": (lambda i=i, s=s: rock(s, i)) for i, s in enumerate((.8, 1.6, 2.6, 4.0))}, **{f"crag_{i}{f}": (lambda k=k, f=f: crag(k, bool(f))) for i, k in enumerate(("wall", "tor", "ledge", "whale", "needles")) for f in ("", "_far")}, "fir": lambda: fir(2), "fir_far": lambda: fir(2, True),
     "well": well, "bench": bench, "fence": fence, "gate": gate, "bridge": bridge, "jetty": jetty, "rowboat": rowboat, "mailbox": mailbox, "haystack": haystack, "wheelbarrow": wheelbarrow, "barrel": barrel, "beehive": beehive,
     "scarecrow": scarecrow, "snowman": snowman, "stall": stall, "birdbath": birdbath, "swing": swing, "arch": garden_arch, "stones": stones,
     "butterfly": butterfly, "bird": bird, "duck": duck, "ducklet": ducklet, "bee": bee, "bunny": bunny,

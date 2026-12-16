@@ -14,7 +14,7 @@ namespace HotMitts
         class Place { public Vector3 At; public float Yaw; public bool Sit, Wet, Home; }
 
         public readonly Neighbour N; public readonly int Id; readonly Puppet p; readonly string ask; Doing doing; float t, yaw, waveT = 9, waveWait, talkT = 9, jolt = 9, hail, sylWait, checkWait, blink = 9, blinkWait, lookYaw, lookPitch, lookW, gait, speed, act, wheel, skipped; int syl, route; uint said; int last = -1;
-        Vector3 pos, from, push; float flyLen, flyHigh; Place place, home, spot, visit; Folk chat; float sayT = 9, stayLeft; Puppet seed; Pose now, ice; Quaternion propIce, hold; readonly Quaternion[] lidRest = new Quaternion[2]; readonly Transform root, body, head, armR, armL, legR, legL, prop, tail, ring, beard, tassel, wheelsF, wheelsB; readonly Transform[] lid = new Transform[2], ears = new Transform[2], braids = new Transform[2]; Quaternion tailRest, tasselRest; readonly Quaternion[] earRest = new Quaternion[2]; float hip; int ringAt, beatSeen; bool told;
+        Vector3 pos, from, push; float flyLen, flyHigh; Place place, home, spot, visit; Folk chat; float sayT = 9, stayLeft; Puppet seed; Pose now, ice; Quaternion propIce, hold; readonly Quaternion[] lidRest = new Quaternion[2]; readonly Transform root, body, head, armR, armL, legR, legL, prop, tail, ring, beard, tassel, wheelsF, wheelsB; readonly Transform[] lid = new Transform[2], ears = new Transform[2], braids = new Transform[2]; Quaternion tailRest, tasselRest; readonly Quaternion[] earRest = new Quaternion[2]; float hip; int ringAt, beatSeen; bool told; const float Trip = 4.9f; float trip = 9;
         Wild Wild => V.Wild; bool Busy => talkT < 2.6f;
         public bool Settled => doing is Doing.Stay or Doing.Dance;
 
@@ -128,9 +128,12 @@ namespace HotMitts
         void Fly(float dt)
         {
             float k = Mathf.Clamp01(t / flyLen); var to = place.At; var was = pos; float up = Ease.Smooth(0, .30f, k) * (1 - Ease.Smooth(.62f, 1, k)); var flat = Vector3.Lerp(from, to, Ease.InOut(Mathf.Clamp01(k * 1.06f - .03f))); pos = flat.With(y: Mathf.Lerp(from.y, to.y, k) + flyHigh * up + Mathf.Sin(t * 2.3f + Id) * .25f * up); var d = (pos - was).Flat(); if (d.sqrMagnitude > 1e-5f) Turn(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 5, dt);
-            if (seed == null) { seed = Art.Make("dandelion", p.T, Art.ToyClean, On.Helper); seed.T.localPosition = armL.position - p.T.position; } if (!seed.Go.activeSelf) seed.Go.SetActive(true); float grown = Ease.OutBack(Mathf.Clamp01(t * 3)) * (1 - Ease.Smooth(.96f, 1, k)); seed.T.localScale = Vector3.one * (.85f * grown); seed.T.localPosition = new Vector3(-.25f, hip + .95f, .05f); seed.T.localRotation = Quaternion.Euler(Mathf.Sin(t * 2) * 6, t * 24, Mathf.Sin(t * 1.4f) * 7 + 6);
+            Hang(Ease.OutBack(Mathf.Clamp01(t * 3)) * (1 - Ease.Smooth(.96f, 1, k)), t);
             if (k < 1) return; pos = to; doing = place == null ? Doing.Stay : Wild.Dancing ? Doing.Dance : Doing.Stay; t = 0; seed.Go.SetActive(false); now.Flat = .22f; if (!Near(50)) return; V.Fx.Puff(pos, place.Wet ? new Color(.7f, .9f, 1, .8f) : Fx.SnowC, 7, 1.8f, .5f, .5f); V.Sound.At(place.Wet ? "stalk_drink" : "land", pos, .5f, 1.2f); waveWait = 0;
         }
+
+        /// <summary>The dandelion over the left hand.</summary>
+        void Hang(float grown, float t) { if (seed == null) { seed = Art.Make("dandelion", p.T, Art.ToyClean, On.Helper); seed.T.localPosition = armL.position - p.T.position; } if (!seed.Go.activeSelf) seed.Go.SetActive(true); seed.T.localScale = Vector3.one * (.85f * grown); seed.T.localPosition = new Vector3(-.25f, hip + .95f, .05f); seed.T.localRotation = Quaternion.Euler(Mathf.Sin(t * 2) * 6, t * 24, Mathf.Sin(t * 1.4f) * 7 + 6); }
 
         void Stay(float dt)
         {
@@ -174,9 +177,13 @@ namespace HotMitts
             if (d < 14 && Clear(pos, to)) { doing = Doing.Walk; return; } if (d > 40) from = to.normalized * 34 + new Vector3(0, Ground.At(to.normalized.x * 34, to.normalized.z * 34) + 7, 0); flyLen = 2.4f + (from - to).magnitude / 15 + k * .07f; flyHigh = 7; doing = Doing.Fly;
         }
 
+        /// <summary>Up over the heads of the others under a dandelion, and down again in time for the next part. False: not dancing, or up there already.</summary>
+        public bool Rise() { if (doing != Doing.Dance || trip < Trip) return false; trip = 0; V.Sound.At("rescue", pos, .3f, 1.3f); return true; }
+
         void Ring(float dt)
         {
-            float b = Wild.Beat; int part = (int)(b / 8) % 4; float a = 360f / Mathf.Max(1, Wild.Dancers) * ringAt + Wild.RingTurn; pos = Vector3.Lerp(pos, Wild.RingAt(a), Ease.Towards(14, dt)); float look = a + 180; if (part == 1) look = a + 90; else if (part == 3) look += 360 * Ease.InOut(Mathf.Clamp01(b % 8 / 4)) * (ringAt % 2 == 0 ? 1 : -1); Turn(look, 16, dt); Room(V.Hero.Feet, (V.Hero.Feet - pos).magnitude, dt); wheel += dt * (part == 1 ? 420 : 60); int beat = (int)b; if (beat != beatSeen) { beatSeen = beat; if (beat % 8 == ringAt % 8 && Near(40)) Wild.Note(pos + Vector3.up * 1.7f); }
+            float up = 0; if (trip < Trip) { trip += dt; float k = Mathf.Clamp01(trip / Trip); up = (2.9f + ringAt % 3 * .8f) * Ease.Smooth(.04f, .42f, k) * (1 - Ease.Smooth(.60f, .98f, k)); Hang(Ease.OutBack(Mathf.Clamp01(trip * 3)) * (1 - Ease.Smooth(.97f, 1, k)), trip); if (k >= 1) seed.Go.SetActive(false); }
+            float b = Wild.Beat; int part = (int)(b / 8) % 4; float a = 360f / Mathf.Max(1, Wild.Dancers) * ringAt + Wild.RingTurn; pos = Vector3.Lerp(pos, Wild.RingAt(a) + Vector3.up * up, Ease.Towards(14, dt)); float look = a + 180; if (part == 1) look = a + 90; else if (part == 3) look += 360 * Ease.InOut(Mathf.Clamp01(b % 8 / 4)) * (ringAt % 2 == 0 ? 1 : -1); Turn(look, 16, dt); Room(V.Hero.Feet, (V.Hero.Feet - pos).magnitude, dt); wheel += dt * (part == 1 ? 420 : 60); int beat = (int)b; if (beat != beatSeen) { beatSeen = beat; if (beat % 8 == ringAt % 8 && Near(40)) Wild.Note(pos + Vector3.up * 1.7f); }
         }
 
         Pose Dancing(Pose o)
@@ -201,7 +208,7 @@ namespace HotMitts
             var o = new Pose { Body = Quaternion.Euler(0, 0, Mathf.Sin(act * 1.1f) * 1.4f), Head = Quaternion.Euler(0, 0, Mathf.Sin(act * .9f) * 3), R = Arm(46, 14, 1), L = Arm(6 + Mathf.Sin(act * 1.3f) * 4, 13, -1), Flat = .012f * Mathf.Sin(act * 2.2f) }; float quick = 11;
             if (doing == Doing.Shake) { float k = 1 - Ease.Smooth(.6f, 1.1f, t), w = Mathf.Sin(t * 52) * k; o = ice; o.Body *= Quaternion.Euler(0, w * 24, w * 7); o.Head *= Quaternion.Euler(0, -w * 34, 0); o.Flat = .06f * Mathf.Sin(t * 40) * k; quick = 40; }
             else if (doing == Doing.Joy) { float k = t * 1.75f, h = Mathf.Abs(Mathf.Sin(Mathf.Min(k, 4) * Mathf.PI)); o.Up = h * .42f; o.Flat = .13f * (1 - h) - .05f * h; o.R = Arm(160, 20 + 14 * h, 1); o.L = Arm(160, 20 + 14 * h, -1); o.Head = Quaternion.Euler(-12, 0, Mathf.Sin(k * Mathf.PI) * 10); o.LegR = 22 * h; o.LegL = -22 * h; o.Lids = .35f; o.Follow = .7f; if (k is > 2 and < 3) yaw += dt * 360 * 1.75f; quick = 20; }
-            else if (doing == Doing.Fly) { float k = Mathf.Sin(act * 5); o.L = Arm(172, 8, -1); o.R = Arm(52, 34, 1); o.Body = Quaternion.Euler(12, 0, Mathf.Sin(act * 1.9f) * 9); o.Head = Quaternion.Euler(-6, 0, 0); o.LegR = 16 + k * 14; o.LegL = 16 - k * 14; }
+            else if (doing == Doing.Fly || doing == Doing.Dance && trip < Trip) { float k = Mathf.Sin(act * 5); o.L = Arm(172, 8, -1); o.R = Arm(52, 34, 1); o.Body = Quaternion.Euler(12, 0, Mathf.Sin(act * 1.9f) * 9); o.Head = Quaternion.Euler(-6, 0, 0); o.LegR = 16 + k * 14; o.LegL = 16 - k * 14; }
             else if (doing == Doing.Dance) { o = Dancing(o); quick = 24; }
             else { if (speed > .12f) o = Going(o); else if (doing == Doing.Stay) { o = Acting(o, ref quick); if (place.Sit) Sitting(ref o); } float say = Mathf.Min(talkT, sayT); if (say < 2.6f) { float k = Hold(say / 2.6f), g = Mathf.Sin(say * 9) * k; o.Head *= Quaternion.Euler(g * 6, Mathf.Sin(say * 4) * 5 * k, g * 3); if (!place.Sit) o.L = Quaternion.Slerp(o.L, Arm(62 + 24 * Mathf.Sin(say * 5.2f), 36, -1), k); o.Lids *= 1 - k; } }
             if (doing is Doing.Stay or Doing.Walk && waveT < 1.8f && talkT > .4f) { float k = Hold(waveT / 1.8f); o.L = Quaternion.Slerp(o.L, Arm(158, 30 + 24 * Mathf.Sin(waveT * 13), -1), k); o.Lids *= 1 - k; if (!place.Sit && !place.Wet) o.Up += Mathf.Abs(Mathf.Sin(waveT * 6)) * .07f * k; o.Body *= Quaternion.Euler(0, 0, 5 * k); }

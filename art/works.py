@@ -678,6 +678,85 @@ def hamper():
 
 # ---- the mantelpiece for keepsakes -------------------------------------------------------------------------------------
 
+def firewood(x, z, r, long, seed):
+    """The end of a log in a stack: rings, bark and no back."""
+    rnd = random.Random(seed)
+    s = lathe([(0, -.014), (r * .46, -.004), (r * .93, .012), (r, long)], "wood_dark", seg=7).turn(x=-90).rough(r * .16, 1.6 / r, seed)
+    s.paint(shade("wood_light", rnd.uniform(-.06, .26)), where=lambda c, n: n.y < -.8).paint(shade("wood", rnd.uniform(0, .25)), where=lambda c, n: n.y < -.8 and math.hypot(c.x, c.z) < r * .42)
+    s.ao = .5
+    return s.round(40).turn(y=rnd.uniform(0, 45)).move(x, -long + rnd.uniform(-.05, .05), z)
+
+
+def woodstore(course):
+    """What the neighbours keep behind the mantelpiece: wood for the hearth under a little roof, a spare pair of mitts, and a drawing in chalk. It faces -Y, the wall is at y = 0."""
+    rnd, out = random.Random(12), []
+    for k, (z, h) in enumerate(((.03, .48), (.51, .36), (.87, .52), (1.39, .38), (1.77, .50), (2.27, .46))):
+        course(-3.2, 3.2, z, h, 5 + (k * 2) % 3, -.34, 180, .07)
+    # the stack: rows that lie in the dips of the row below, with two short logs thrown on top
+    x0, x1, deep = -2.72, .42, .62
+    out.append(decal([(x0, .05), (x1, .05), (x1, 1.85), (x0, 1.85)], "#4a3140").move(0, -.10, 0))
+    for row in range(6):
+        n = 10 - row % 2
+        for k in range(n):
+            x = x0 + .20 + (k + (row % 2) * .5) * .304
+            if row == 5 and 3 < k < 8:      # somebody has been here already
+                continue
+            out.append(firewood(x, .24 + row * .262, rnd.uniform(.132, .158), deep, row * 20 + k))
+    for s in (-1, 1):
+        x = (x0 + x1) / 2 + s * (x1 - x0) / 2
+        out += [box(.13, .13, 2.02, "wood", bevel=.02, steps=1, base=True).rough(.02, 2, 5 + s).round(50).move(x + s * .03, -.66, 0), box(.10, .60, .10, "wood_dark").turn(x=-14).move(x + s * .03, -.36, 1.94)]
+    for y in (-.18, -.56):
+        out.append(plank(x1 - x0 + .1, .12, .10, "wood_dark", int(-y * 30), bevel=.0).move((x0 + x1) / 2, y, .05))
+    for k in range(3):      # the roof: three long boards, each on top of the next
+        out.append(plank(x1 - x0 + .62 - .06 * (k % 2), .36, .07, ("teal", "#3fb0a4", "teal_dark")[k], 40 + k, bevel=.02, wobble=.02).turn(x=15).move((x0 + x1) / 2 + .03 * (k - 1), -.16 - k * .27, 2.14 - k * .075))
+    # a lantern under the corner of the roof
+    out.append(tube([(.98, -.04, 2.28), (.98, -.34, 2.36), (.98, -.44, 2.24)], .022, "iron", seg=5, smooth_path=1))
+    out += [s.move(.98, -.44, 1.86) for s in (lathe([(0, .02), (.12, .02), (.14, .07), (.10, .08)], "iron_dark", seg=8).round(50), lathe([(.085, .08), (.115, .17), (.08, .27)], "#ffc355", .75, seg=8).round(), lathe([(.13, .26), (.09, .32), (.03, .36), (0, .37)], "red", seg=8).round(50))]
+    # a spare pair of mitts on pegs, for whoever wants to help
+    out.append(plank(1.5, .07, .15, "wood_light", 61, bevel=.02).move(2.06, -.10, 2.18))
+    mitt = [(-.11, 0), (-.13, -.16), (-.19, -.12), (-.25, -.17), (-.24, -.27), (-.15, -.36), (-.11, -.47), (.0, -.53), (.11, -.47), (.15, -.33), (.11, 0)]
+    for k, x in enumerate((1.62, 2.06, 2.50)):
+        out.append(lathe([(.030, 0), (.024, .10), (.042, .13), (0, .15)], "red", seg=6).round(50).turn(x=90).move(x, -.12, 2.18))
+        if k < 2:
+            flip = 1 if k else -1
+            pts = [(q * flip, z) for q, z in mitt][::flip]
+            m = [plate(pts, .13, "red", bevel=.035).rough(.015, 5, k).round(60), box(.29, .17, .13, "cream", bevel=.04, steps=1).round(60).move(0, 0, -.01), decal(star(5, .085, .04), "sun", .1).move(.0, -.073, -.30), tube([(0, 0, .04), (-.04, 0, .12), (.0, 0, .17), (.04, 0, .12), (0, 0, .04)], .012, "sun", seg=4, caps=False)]
+            out += [s.turn(y=(6, -5)[k]).move(x, -.23, 2.03) for s in m]
+    # the Sun in chalk, wide awake: it was drawn by somebody who cannot wait
+    chalk, mid = "#f4ead8", (2.08, .98)
+    ring = lambda r, w, a0, a1, n: [(math.cos(math.radians(a0 + (a1 - a0) * i / n)) * q, math.sin(math.radians(a0 + (a1 - a0) * i / n)) * q) for q, order in ((r, range(n + 1)), (r - w, range(n, -1, -1))) for i in order]
+    marks = [(ring(.30, .045, 8, 350, 18), chalk), (ring(.17, .036, 205, 335, 8), chalk)] + [([(-.024, 0), (.022, 0), (.018, .17 + .05 * (k % 2)), (-.020, .16 + .05 * (k % 2))], ("#ffd66b", chalk)[k % 2]) for k in range(10)] + [(oval(.028, .042, 8), chalk), (oval(.028, .042, 8), chalk), (heart(.085, 12), "#ff9a8a")]
+    for k, (pts, c) in enumerate(marks):
+        s = decal(pts, c, .06)
+        if 2 <= k < 12:
+            s.move(0, 0, .37).turn(y=(k - 2) * 36 + 5)
+        elif k >= 12:
+            s.move((-.10, .10, .68)[k - 12], 0, (.07, .08, -.22)[k - 12])
+        s.ao = 0
+        out.append(s.move(mid[0], -.125, mid[1]))
+    # the chopping block and the axe that is always blunt
+    out += [lathe([(.30, 0), (.25, .10), (.235, .40), (.215, .42), (0, .42)], "wood_dark", seg=10).rough(.03, 3, 3).paint("wood_light", where=lambda c, n: n.z > .8).round(50).move(1.28, -.62, 0)]
+    axe = [plate([(-.03, 0), (.03, 0), (.028, .62), (-.028, .62)], .05, "wood", bevel=.01), plate([(-.20, .52), (-.23, .72), (-.06, .68), (.07, .68), (.07, .56), (-.06, .56)], .06, "iron_light", bevel=.015).paint("red", where=lambda c, n: c.x > -.06)]
+    out += [s.move(0, 0, -.62).turn(y=152).move(1.26, -.62, .46 - .06) for s in axe]
+    # ivy has found the sunny corner, and looks over the top
+    def climb(path, wide, n, seed):
+        rnd = random.Random(seed)
+        out.append(tube([(x, -.10, z) for x, z in path], .028, "wood_dark", seg=4, smooth_path=1, caps=False).round())
+        for k in range(n):
+            t = k / n * (len(path) - 1)
+            i, f = int(t), t - int(t)
+            x, z = (path[i][q] + (path[i + 1][q] - path[i][q]) * f for q in (0, 1))
+            w = wide * (1.15 - .6 * k / n)
+            x, z, big, up = x + rnd.uniform(-w, w), max(.10, z + rnd.uniform(-.12, .12)), rnd.uniform(.12, .20), rnd.uniform(0, 1)
+            leaf = decal([(0, -1.0), (.50, -.45), (.95, .05), (.50, .30), (0, .75), (-.50, .30), (-.95, .05), (-.50, -.45)], mix("leaf_dark", "leaf_light" if up > .75 else "leaf", up)).scale(big).bend(lambda v: Vector((v.x, v.y - .25 * abs(v.x) + .18 * abs(v.z), v.z)))
+            leaf.ao = .4
+            out.append(leaf.round().turn(x=rnd.uniform(-30, 5), y=rnd.uniform(-50, 50), z=rnd.uniform(-35, 35)).move(x, -.17 - up * .15, z))
+    climb([(3.0, .0), (3.12, .7), (2.96, 1.3), (3.14, 1.9), (3.02, 2.5), (2.80, 2.94)], .30, 78, 1)
+    climb([(3.1, 1.6), (2.9, 2.2), (2.5, 2.62), (1.9, 2.72), (1.2, 2.66)], .16, 34, 2)
+    climb([(-3.26, .0), (-3.30, 1.1), (-3.22, 1.9), (-3.05, 2.5), (-2.4, 2.70)], .15, 40, 3)
+    return out
+
+
 def mantel():
     m = Model("mantel", ao=.5, ao_reach=.45)
     body = m.node("body")
@@ -704,8 +783,8 @@ def mantel():
     for k, z in enumerate((.02, .42, .80)):
         course(-3.2, -1.02, z, .38, 3 + k % 2)
         course(1.02, 3.2, z, .38, 3 + (k + 1) % 2)
-    for k in range(4):
-        course(-3.2, 3.2, .04 + k * .68, .64, 4 + k % 2, -.34, 180, .05)
+    for s in woodstore(course):
+        body.add(s.turn(z=180).move(0, .34, 0))
     # stout corner pillars
     for s in (-1, 1):
         for k in range(4):

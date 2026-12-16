@@ -12,7 +12,7 @@
 
 Coalby is a small potbelly stove with two very large oven mitts, and his valley has frozen solid. He punches ice into chips, the Kettle boils the chips into puffs, the puffs feed a giant plant, and its seeds buy patches for a quilt of 44 different patches. He starts by tapping one block at a time and ends by popping whole glaciers, while the valley turns into spring under his feet.
 
-One valley of 11,756 blocks of ice, sixteen frozen neighbours with a small puzzle each, four kinds of kitchen helpers who need a hug now and then, eighteen keepsakes and one very sleepy Sun. The story takes two hours or so. After that there is High Summer, against the clock, and the Long Night, with one life and a hungry hearth.
+One valley of 11,756 blocks of ice, sixteen frozen neighbours with a small puzzle each, four kinds of kitchen helpers who need a hug now and then, eighteen keepsakes and one very sleepy Sun. The story takes two hours or so. After that there is High Summer, against the clock, and the Long Night, with one spare dandelion and a hungry hearth.
 
 ## How to play
 
@@ -28,9 +28,11 @@ One valley of 11,756 blocks of ice, sixteen frozen neighbours with a small puzzl
 
 Chips, puffs and seeds hop to Coalby when he is near, and he pours and feeds by himself when he stands at the machines. The game saves by itself, on the device.
 
+The Mac app is for Apple silicon (M1 or newer); on an Intel Mac, play in the browser. On a phone, hold the browser version sideways.
+
 ## Build it
 
-Made with **Unity 7** (7000.0.0b1). Open `game/` in the editor and press Play, or use the scripts, which run Unity without a window:
+Made with **Unity 7** (7000.0.0b1). Open `game/` in the editor and press Play, or use the scripts, which run Unity without a window. They are written for Linux; on Windows or a Mac, use the editor.
 
 ```sh
 tools/check.sh             # compile the scripts in a few seconds
@@ -40,7 +42,7 @@ tools/package.sh           # archives and checksums for a release
 tools/site.sh              # the website with the game inside, in build/site
 ```
 
-iOS builds end as an Xcode project; `tools/ios.sh` turns it into an app on a Mac.
+iOS builds end as an Xcode project; `tools/ios.sh`, the one script for a Mac, turns it into an app.
 
 ## How it is made
 

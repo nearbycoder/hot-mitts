@@ -11,6 +11,7 @@ namespace HotMitts
 
         public struct Heap { public string Name; public Vector2 At; public float R, H, Block; public int Kind; public float HollowR, HollowH; public string Holds; public float Face; }
         public struct Prop { public string Model; public Vector2 At; public float Turn, Size; public int Heap; public bool Solid; }
+        public struct Stone { public string Model; public Vector2 At; public float Turn, Size, Sink; }
         public struct Spot { public Vector2 At; public float Up, Turn; public int Heap; }
 
         public static readonly List<Heap> Heaps = new List<Heap>(); public static readonly List<Prop> Props = new List<Prop>();
@@ -18,6 +19,8 @@ namespace HotMitts
         public static readonly Vector2[] Stream = { new(-14, 112), new(-24, 92), new(-40, 74), new(-52, 52), new(-58, 30), new(-62, 8), new(-61, -14), new(-57, -34), new(-58, -52) };
         public static readonly Vector2 Pond = new(-59, -64); public const float PondR = 11.5f, WaterY = -1.15f;
         public static readonly List<Vector2[]> Paths = new List<Vector2[]>();
+        /// <summary>Where the valley ends: crags, boulders and pines on the slope. Nobody gets there, so they are only a picture (see Scenery.Rim).</summary>
+        public static readonly List<Stone> Edges = new List<Stone>(); static readonly Vector2[] Road = { new(24, -72), new(21, -84), new(18.5f, -98), new(19.2f, -112), new(21.6f, -126) };   // the one road that leaves
 
         // where the machines of the square stand
         public static readonly Vector2 Kettle = new(-9.6f, 3.6f), Planter = new(8.8f, 5.6f), Quilt = new(-5.2f, -9.6f), Bellows = new(8.6f, -8.2f), Mantel = new(0, -14.4f), Start = new(0, -4.6f);
@@ -88,7 +91,7 @@ namespace HotMitts
             }
             for (int i = 0; i < 130; i++) { float a = rnd.Range(0f, 6.2832f), r = Mathf.Sqrt(rnd.Range(.04f, 1f)) * 104; var p = new Vector2(Mathf.Sin(a) * r, Mathf.Cos(a) * r); if (Free(p, 1.6f, 1.05f)) Put(rnd.Chance(.5f) ? "bush_a" : "bush_b", p.x, p.y, rnd.Range(0f, 360f), rnd.Range(.8f, 1.3f), Nearest(p), false); }
             for (int i = 0; i < 90; i++) { float a = rnd.Range(0f, 6.2832f), r = Mathf.Sqrt(rnd.Range(.06f, 1.3f)) * 104; var p = new Vector2(Mathf.Sin(a) * r, Mathf.Cos(a) * r); if (Free(p, 2f, 1.05f)) Put("rock_" + (r > 96 ? rnd.Range(1, 4) : rnd.Range(0, 2)), p.x, p.y, rnd.Range(0f, 360f), rnd.Range(.7f, 1.2f), Nearest(p)); }
-            for (int i = 0; i < 46; i++) { float a = i / 46f * 6.2832f + rnd.Range(-.03f, .03f), r = 119 + rnd.Range(-2f, 5f); Put(rnd.Chance(.5f) ? "cliff_0" : "cliff_1", Mathf.Sin(a) * r, Mathf.Cos(a) * r, a * Mathf.Rad2Deg + 180 + rnd.Range(-14f, 14f), rnd.Range(1.1f, 1.7f), -1, false); }
+            Rim();
 
             // ---- neighbours: deep in the heaps, easy ice first. Angle 0 is the side away from the square, part: 0 the middle, 1 the rim
             int who = 0; void Folk(int heap, float angle, float part) { var h = Heaps[heap]; var at = h.At + Turned(h.At.normalized, angle) * (h.R * part); Neighbours[who] = new Spot { At = at, Turn = Mathf.Atan2(-at.x, -at.y) * Mathf.Rad2Deg + (who * 37 % 50 - 25), Heap = heap }; who++; }
@@ -107,6 +110,37 @@ namespace HotMitts
             Keep(K.Lantern, 1.2f, 27.6f, 3.2f, 0); Keep(K.SnowGlobe, 19, -13.5f, 0, 3); Keep(K.Bell, 40.5f, 27.5f, 0, 1); Keep(K.Sock, -27, 33.5f, 0, 6); Keep(K.Skate, -24.5f, -42, 0, 4); Keep(K.Marble, 16.6f, 40.4f, 4.0f, 7); Keep(K.Spoon, -44, 8, 0, 5); Keep(K.Duck, 26, -70, 0, 11); Keep(K.Horseshoe, 47.4f, -50.5f, 5.6f, 13); Keep(K.Jam, 63, 42.5f, 0, 15);
             Keep(K.Harmonica, 2.5f, 71, 0, 16); Keep(K.Watch, -39, 60.5f, 0, 10); Keep(K.Teapot, 88, -50, 0, 18); Keep(K.Kite, 92, 14, 0, 17); Keep(K.Soldier, 40.6f, -86.4f, 8.0f, 21); Keep(K.MusicBox, -12.6f, -92.4f, 8.6f, 22); Keep(K.Gnome, -93, -2, 0, 19); Keep(K.Whisk, 4.2f, 95.6f, 13.4f, 25);
         }
+
+        static Vector2 Round(float degrees, float r) => new Vector2(Mathf.Sin(degrees * Mathf.Deg2Rad) * r, Mathf.Cos(degrees * Mathf.Deg2Rad) * r);
+
+        /// <summary>Rock in clusters all around: a giant far back in the slope, two that lean on it, small ones at their feet. Only the road and the stream come through.</summary>
+        static void Rim()
+        {
+            // the road out. What grew there makes way
+            Paths.Add(Road); Props.RemoveAll(q => ToLine(Road, q.At) < 2.6f);
+            var rnd = new Rnd(618); float road = Mathf.Atan2(19.6f, -115) * Mathf.Rad2Deg, stream = Mathf.Atan2(-14, 112) * Mathf.Rad2Deg; string last = "";
+            float Gap(float a) => Mathf.Min(Mathf.Abs(Mathf.DeltaAngle(a, road)) - 1.5f, Mathf.Abs(Mathf.DeltaAngle(a, stream)));
+            void Crag(string kind, float a, float size, float back, float sink) { float wide = 4.6f * size, r = Edge + 1.5f + 3.3f * size + back; if (Gap(a) * Mathf.Deg2Rad * r < wide + 2.2f) return; Edges.Add(new Stone { Model = kind, At = Round(a, r), Turn = a + 180 + rnd.Range(-26f, 26f), Size = size, Sink = sink }); }
+            string Any(params string[] of) { string k; do k = of[rnd.Range(0, of.Length)]; while (k == last); return last = k; }
+            for (float a = 0; a < 358;)
+            {
+                float big = rnd.Range(1.75f, 2.6f), half = big * 2.5f; float mid = a + half; Crag(Any("crag_0", "crag_1", "crag_2", "crag_4"), mid, big, rnd.Range(1f, 8f), rnd.Range(.28f, .48f));
+                foreach (int s in new[] { -1, 1 }) { float q = rnd.Range(1.25f, 1.8f); Crag(Any("crag_0", "crag_2", "crag_3", "crag_4"), mid + s * half * rnd.Range(.72f, .95f), q, rnd.Range(0f, 4f), rnd.Range(.22f, .42f)); if (rnd.Chance(.6f)) Crag(Any("crag_3", "crag_2"), mid + s * half * rnd.Range(.2f, 1.2f), rnd.Range(1.0f, 1.3f), rnd.Range(-.6f, 1f), rnd.Range(.30f, .5f)); }
+                a += half * 2 + rnd.Range(-.5f, 2.5f);
+            }
+            bool InBed(float a) => Mathf.Abs(Mathf.DeltaAngle(a, SunFace.Side)) < 19;     // nothing stands in front of the Sun's bed
+            for (int i = 0; i < 11; i++) if (!InBed(i * 32.7f)) Crag(Any("crag_0", "crag_2", "crag_3"), i * 32.7f + rnd.Range(-9f, 9f), rnd.Range(1.1f, 2.0f), rnd.Range(22f, 38f), rnd.Range(.35f, .55f));     // and a few alone, high in the meadows
+            int rocks = Edges.Count; bool Room(Vector2 p, float k) { if (InBed(Mathf.Atan2(p.x, p.y) * Mathf.Rad2Deg) && p.magnitude > 124) return false; for (int i = 0; i < rocks; i++) if ((Edges[i].At - p).magnitude < Edges[i].Size * k) return false; return ToLine(Road, p) > 3.4f && Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(p.x, p.y) * Mathf.Rad2Deg, road)) * p.magnitude > 260; }
+            // boulders that have come down, and woods that climb the slope
+            for (int i = 0; i < 70; i++) { var p = Round(rnd.Range(0f, 360f), rnd.Range(113.5f, 122f)); if (Room(p, 3.2f) && ToStream(p) > 4) Edges.Add(new Stone { Model = "rock_" + rnd.Range(1, 4), At = p, Turn = rnd.Range(0f, 360f), Size = rnd.Range(.7f, 1.5f), Sink = .2f }); }
+            for (int i = 0; i < 62; i++) { float a = rnd.Range(0f, 360f), r = 116 + 44 * Mathf.Pow(rnd.Value, 1.3f); int n = rnd.Range(3, 8); for (int k = 0; k < n; k++) { var p = Round(a, r) + Round(rnd.Range(0f, 360f), rnd.Range(1.5f, 7f)); if (p.magnitude > Edge + 2 && Room(p, 3.0f) && ToStream(p) > 5) Edges.Add(new Stone { Model = "fir", At = p, Turn = rnd.Range(0f, 360f), Size = rnd.Range(.75f, 1.35f) }); } }
+        }
+
+        /// <summary>The rim is low where the road goes over it.</summary>
+        public static float Pass(Vector2 p) { float a = Mathf.DeltaAngle(Mathf.Atan2(p.x, p.y) * Mathf.Rad2Deg, 170.2f) / 9; return 1 - .42f * Mathf.Exp(-a * a) * Ease.Smooth(Edge, Edge + 20, p.magnitude); }
+
+        /// <summary>The land is drawn up around the crags, like snow that has blown against them.</summary>
+        public static float Bank(Vector2 p) { float h = 0; foreach (var q in Edges) { if (q.Model[0] != 'c') break; float d = (q.At - p).sqrMagnitude, w = 6.4f * q.Size; if (d < w * w) h = Mathf.Max(h, Ease.Smooth(1, .25f, Mathf.Sqrt(d) / w) * (.5f + q.Size)); } return h; }
 
         static Vector2 Turned(Vector2 v, float degrees) { float a = degrees * Mathf.Deg2Rad, c = Mathf.Cos(a), q = Mathf.Sin(a); return new Vector2(v.x * c + v.y * q, v.y * c - v.x * q); }
         static int Nearest(Vector2 p) { int best = -1; float d = 1e9f; for (int i = 0; i < Heaps.Count; i++) { float q = (Heaps[i].At - p).magnitude - Heaps[i].R; if (q < d) { d = q; best = i; } } return best; }

@@ -9,6 +9,9 @@ site="$PWD/build/site" game="${GAME_BUILD_DIR:-$PWD/build/release}/web"
 rm -rf "$site"; mkdir -p "$site/play"
 rsync -a --exclude .DS_Store web/ "$site/"
 rsync -a --exclude .DS_Store "$game/" "$site/play/"
+# how much the browser version loads, the way GitHub sends it
+mb=$(($(cat "$site/play"/Build*/*.pack "$site/play"/Build*/*.gz 2> /dev/null | wc -c) / 1048576 + $(cat "$site/play"/Build*/*.{js,wasm} | gzip -6 | wc -c) / 1048576 + 1))
+sed -i "s/about [0-9]* MB/about $mb MB/g" "$site/index.html"
 touch "$site/.nojekyll"
 du -sh "$site" | cut -f1
 [[ "${1:-}" == publish ]] || exit 0

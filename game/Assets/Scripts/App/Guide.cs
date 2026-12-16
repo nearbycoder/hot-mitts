@@ -39,7 +39,7 @@ namespace HotMitts
 
         // ---- words for keys ----------------------------------------------------------------------------
 
-        static string Press(Act a) => Controls.Now != Controls.Kind.Touch ? Controls.Key(a) : a switch { Act.Jump => "the jump button", Act.Use => "the hand button", Act.Toot => "the whistle button", Act.Flash => "the boil button", Act.Fire => "the fire button", Act.Quilt => "the quilt button", Act.Home => "the home button", Act.Hug => "the hug button", _ => "the button" };
+        static string Press(Act a) => Controls.Name(a);
         static string Fist => Controls.Now switch { Controls.Kind.Touch => "the big mitt", Controls.Kind.Pad => "RT", _ => "the left mouse button" };
 
         // ---- the first steps ---------------------------------------------------------------------------
@@ -54,7 +54,7 @@ namespace HotMitts
         {
             void Step(string icon, Func<string> text, Func<bool> done, Func<Vector3?> where = null, Func<float> part = null) => first.Add(new Aim { Icon = icon, Text = text, Done = done, At = where, Part = part });
             var t = S.tally;
-            Step(Icon("u_mouse", "u_gamepad", "u_hand"), () => Controls.Now switch { Controls.Kind.Touch => "Left thumb walks, right thumb looks around", Controls.Kind.Pad => "Left stick walks, right stick looks around", _ => "Walk with W A S D, look around with the mouse" }, () => walked > 7 && (turned > 50 || stepped > 12) || t.blocks > 0, null, () => Mathf.Min(1, walked / 7) * .5f + Mathf.Min(1, turned / 50) * .5f);
+            Step(Icon("u_mouse", "u_gamepad", "u_hand"), () => Controls.Now switch { Controls.Kind.Touch => App.Me.Profile.leftHanded ? "Right thumb walks, left thumb looks around" : "Left thumb walks, right thumb looks around", Controls.Kind.Pad => "Left stick walks, right stick looks around", _ => $"Walk with {Controls.Walk}, look around with the mouse" }, () => walked > 7 && (turned > 50 || stepped > 12) || t.blocks > 0, null, () => Mathf.Min(1, walked / 7) * .5f + Mathf.Min(1, turned / 50) * .5f);
             Step("mitt", () => $"Punch the ice. Keep {Fist} down for more", () => t.blocks >= 2, () => AtIce, () => t.blocks / 2f);
             Step("chip", () => "Fill the basket with 10 chips. They hop in by themselves", () => t.chips >= 10 || t.puffs > 0, () => AtIce, () => S.chips / 10f);
             Step("kettle", () => "Bring your chips to the Kettle", () => t.puffs > 0 || puffed || S.kettleQueue + S.chips < 10 && t.chips >= 10 && v.Village.Kettle.Progress > 0, () => AtKettle);
@@ -71,7 +71,7 @@ namespace HotMitts
         // ---- the bigger goals --------------------------------------------------------------------------
 
         P save; Neighbour friend; Hamper hamper; Keepsake keepsake; Geyser geyser; int box, heap = -1, sizeWas, ownedWas, geysersWas, used, tried; bool puffed, stood; Vector3? ice; float since; string lastIcon = "";
-        bool Summer => S.mode == Mode.HighSummer; bool Top => v.OnStalk && Hero.Feet.y > v.Village.Stalk.TopAt.y - 2.5f;
+        bool Summer => S.mode == Mode.HighSummer; public bool Top => v.OnStalk && Hero.Feet.y > v.Village.Stalk.TopAt.y - 2.5f;
 
         void Big()
         {
@@ -81,7 +81,7 @@ namespace HotMitts
             Add("sun", () => gone ? 200 : 0, () => Top ? $"Wake him up. Toot with {Press(Act.Toot)}" : "All the ice is gone. Climb the Sunstalk and wake the Sun", () => S.finished, () => Top ? Spot(v.Wild.Sun.At, 0) : AtStalk, null, null, () => Top ? 1 : 0);
             Add("hearth", () => v.Night.On && !v.Night.Fed ? v.Night.Enough && v.Night.Left < v.Night.Length * .6f ? 150 : v.Night.Left < 150 ? 140 : 0 : 0, () => "The hearth wants " + Night.Words(v.Night.Wants, v.Night.Need), () => v.Night.Fed, () => v.Night.Enough ? AtFire : v.Night.Wants == Coin.Seed ? AtWork : v.Night.Wants == Coin.Button ? hamper != null ? To("hamper", hamper.At, 1.6f) : AtIce : friend != null ? To("neighbour", friend.At, 2.2f) : AtIce, () => Mathf.Min(1, G.Purse(v.Night.Wants) / (float)v.Night.Need), null, () => v.Night.Fed ? key : v.Night.Need * 4 + (int)v.Night.Wants);
             Add("sun", () => G.NeedsSignal && !S.finished ? 120 : 0, () => Top ? $"There he sleeps. Toot with {Press(Act.Toot)}" : S.signals == 0 ? "The Sun ought to hear about this. Toot from the top of the Sunstalk" : "One more toot for the Sun, from the top of the Sunstalk", () => !G.NeedsSignal, () => Top ? Spot(v.Wild.Sun.At, 0) : AtStalk, null, null, () => Top ? 1 : 0);
-            Add("bundle", () => S.bundle && S.bundleChips + S.bundlePuffs * 10 >= Mathf.Min(40, G.BasketRoom * .3f) ? 95 : 0, () => "Your bundle is still lying where you froze", () => !S.bundle, () => S.bundle ? Spot(new Vector3(S.bx, S.by, S.bz)) : null);
+            Add("bundle", () => S.bundle && !Hero.Frozen && S.bundleChips + S.bundlePuffs * 10 >= Mathf.Min(40, G.BasketRoom * .3f) ? 95 : 0, () => "Your bundle is still lying where you froze", () => !S.bundle, () => S.bundle ? Spot(new Vector3(S.bx, S.by, S.bz)) : null);
 
             // ---- the quilt
             Add("quilt", () => G.CanGrow ? 110 : 0, () => "Enough thread. Sew the next border onto the Quilt", () => S.size > sizeWas, () => AtQuilt, null, () => sizeWas = S.size);
@@ -173,10 +173,11 @@ namespace HotMitts
         void Choose()
         {
             if (Learning) { while (S.step < first.Count && first[S.step].Done()) { bool shown = now == first[S.step]; S.step++; stepped = 0; cold = gasped = false; if (shown) { Reached(); now = null; break; } } if (Learning) { if (gap <= 0) Take(first[S.step]); return; } }
-            if (now != null && now.Want != null && now.Done()) { Reached(); since = 0; lastIcon = now.Icon; now = null; return; }
             if (gap > 0) return; float best = 0, mine = 0; Aim next = null; foreach (var a in big) { float w = a.Want(); if (w < 100) { if (a == now && idle > 150) a.Rest = S.seconds + 200; if (a.Rest > S.seconds) w *= .45f; } if (w > 0 && w < 90 && a.Icon == lastIcon && since < 40 && a != now) w -= 22; if (a == now) mine = w; if (w > best) { best = w; next = a; } }
             if (next == null || next == now) return; if (now == null || now.Want == null || mine <= 0 || best >= 100 && mine < 100 || held > 8 && best > mine * 1.15f) Take(next);
         }
+        /// <summary>The goal has been reached. Comes before Scout, which looks for the next hamper or neighbour and forgets the one that the goal is about.</summary>
+        bool Met() { if (now == null || now.Want == null || !now.Done()) return false; Reached(); since = 0; lastIcon = now.Icon; now = null; return true; }
         void Reached() { GoalPart = GoalPart >= 0 ? 1 : -1; v.Sound.Play("objective", .5f, 1.05f); gap = .9f; }
         void Take(Aim a) { if (a == now) return; now = a; held = idle = 0; a.Start?.Invoke(); key = int.MinValue; GoalTurn++; GoalIcon = a.Icon; Refresh(); }
         void Refresh() { if (now == null || gap > 0) return; int k = now.Key?.Invoke() ?? 0; if (k != key || kind != Controls.Now) { key = k; kind = Controls.Now; Goal = now.Text(); if (now == first[0]) GoalIcon = Icon("u_mouse", "u_gamepad", "u_hand"); } mark = null; GoalAt = now.At?.Invoke(); GoalMark = mark ?? GoalIcon; float part = now.Part?.Invoke() ?? -1; if (Mathf.Abs(part - GoalPart) > .001f) idle = 0; GoalPart = part; }
@@ -218,14 +219,14 @@ namespace HotMitts
         /// <summary>Coalby tooted at the top of the Sunstalk.</summary>
         public void Signal()
         {
-            if (Acting) return; if (gone) { Finale.Wake(true); return; } if (S.finished) { v.Wild.Sun.Wink(); snoreWait = -1; v.UI.Say("The Sun winks back.", 2.4f); return; } if (G.NeedsSignal) { Finale.Signal(); return; } if (snoreWait < 0) snoreWait = 1.3f;
+            if (Acting) return; if (S.finished) { v.Wild.Sun.Wink(); snoreWait = -1; v.UI.Say("The Sun winks back.", 2.4f); return; } if (gone) { Finale.Wake(true); return; } if (G.NeedsSignal) { Finale.Signal(); return; } if (snoreWait < 0) snoreWait = 1.3f;
         }
 
         /// <summary>Once the ice is gone the valley holds its breath: the hour before sunrise, flowers folded, until somebody toots.</summary>
         void Hush() { v.Look.Hush = hush; v.Ground.Open = Mathf.Lerp(1, .30f, hush); }
         void Waiting(float dt)
         {
-            if (S.finished || Acting) return; if (!gone && v.Ice.Alive > 0 && v.Ice.Whole > .995f && melt != v.Ice.Alive) { melt = v.Ice.Alive; for (int i = 0; i < v.Ice.Count; i++) if (v.Ice.State[i] != 0) v.Ice.HitLater(i, 1e6f, v.Ice.At[i] - Vector3.up, Cause.Own, .4f + v.Ice.At[i].Flat().magnitude * .02f); }
+            if (S.finished) gone = false; if (S.finished || Acting) return; if (!gone && v.Ice.Alive > 0 && v.Ice.Whole > .995f && melt != v.Ice.Alive) { melt = v.Ice.Alive; for (int i = 0; i < v.Ice.Count; i++) if (v.Ice.State[i] != 0) v.Ice.HitLater(i, 1e6f, v.Ice.At[i] - Vector3.up, Cause.Own, .4f + v.Ice.At[i].Flat().magnitude * .02f); }
             if (!gone && v.Ice.Alive <= 0) { gone = true; v.Music.Warm("ending"); if (Summer && S.finishSeconds <= 0) S.finishSeconds = S.seconds; v.Sound.Play("win", .8f); v.UI.Banner("The valley is free", Summer ? "in " + More.Clock(S.finishSeconds) + ". Now wake the Sun" : "Only one of us is still asleep"); v.Fx.Glitter(Hero.Chest + Vector3.up, Fx.Gold, 50, 7); v.Keep(); } if (gone && hush < .85f) { hush = Mathf.Min(.85f, hush + dt * .09f); Hush(); }
         }
         int melt = -1;
@@ -241,7 +242,7 @@ namespace HotMitts
             if (S.seconds < 1 && S.mode == Mode.Cosy && S.step == 0 && !S.placed && !begun) { begun = true; Finale.Begin(); } Finale.Tick(dt); if (Acting) { tipWait = Mathf.Max(tipWait, 7); return; }
             held += dt; idle += dt; since += dt; stepped += dt; gap -= dt; if (snoreWait > 0 && (snoreWait -= dt) <= 0) { snoreWait = -1; v.Sound.Play("sun_snore", .7f); v.UI.Say(Snores[snore++ % Snores.Length], 3); }
             if (Learning) { walked += Mathf.Min(1, (Hero.Feet - at).Flat().magnitude); at = Hero.Feet; turned += Mathf.Abs(Mathf.DeltaAngle(v.Eye.Yaw, lastYaw)); lastYaw = v.Eye.Yaw; cold |= Hero.Warmth < G.WarmthMax * .45f; gasped |= Hero.Breath < G.BreathMax * .3f; } stood |= Top;
-            Waiting(dt); if (Summer && !gone) Race(); if ((look -= dt) < 0) { look = .4f; Scout(); Choose(); } Refresh(); TipTick(dt);
+            Waiting(dt); if (Summer && !gone && !S.finished) Race(); if ((look -= dt) < 0) { look = .4f; bool met = Met(); Scout(); if (!met) Choose(); } Refresh(); TipTick(dt);
             if ((badgeWait -= dt) < 0) { badgeWait = 1; var mine = App.Me.Profile.badges; foreach (var b in Badges.All) if (b.Got != null && !mine.Contains(b.Id) && b.Got(v)) { App.Me.Badge(b.Id); break; } }
         }
         bool begun;

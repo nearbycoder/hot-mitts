@@ -18,8 +18,13 @@ function sew() {
   requestAnimationFrame(sew)
 }
 
-function failed(reason) {
-  console.error(reason); over = true; boot.classList.remove('gone'); boot.classList.add('failed'); boot.hidden = false; $('retry').hidden = false
+// For some minutes after a release a browser may still show the page it knows, and the program that page asks for is gone. A fresh page helps; this is tried once.
+const fresh = location.search === '?fresh'; if (fresh) history.replaceState(null, '', location.pathname)
+const gone = () => get(build.loader, { cache: 'no-store' }).then(r => r.status === 404, () => false)
+
+async function failed(reason) {
+  console.error(reason); if (!game && !fresh && location.protocol !== 'file:' && await gone()) return location.replace('?fresh')
+  over = true; boot.classList.remove('gone'); boot.classList.add('failed'); boot.hidden = false; $('retry').hidden = false
   message.textContent = typeof reason === 'string' && reason.length < 180 ? reason : 'The fire went out. Check the connection and try again.'
 }
 
@@ -33,9 +38,24 @@ function insets() {
 
 const save = () => { if (game) game.SendMessage('Hot Mitts', 'Keep') }
 
+// Held upright, a phone shows the card from index.html and the game takes a break. Android can turn the picture by itself, as long as it fills the screen.
+const upright = matchMedia('(orientation: portrait) and (pointer: coarse)'), rest = () => { if (game && upright.matches) game.SendMessage('Hot Mitts', 'Rest') }
+upright.addEventListener('change', rest)
+if (document.fullscreenEnabled && screen.orientation && screen.orientation.lock) $('turn').hidden = false
+$('turn').addEventListener('click', () => $('game').requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(e => console.warn(String(e))))
+
+// What a browser refuses, such as catching the mouse again right after Esc, is no reason to stop. An error inside the program is.
+addEventListener('unhandledrejection', e => { if (e.reason instanceof DOMException) { console.warn(String(e.reason)); e.preventDefault(); e.stopImmediatePropagation() } })
+const broke = text => { if (/RuntimeError|abort|memory|wasm|\.framework\.js/i.test(text)) failed('Something in the stove broke. Your valley was saved a moment ago.'); return true }
+
 // Unity 7000.0.0b1 fails on every touch in browsers that can suspend WebAssembly: its touch handler enters the game loop without
 // being allowed to wait there. Only WebGPU needs that ability, so Unity is told that this browser does not have it.
 if (window.WebAssembly) WebAssembly.promising = WebAssembly.Suspending = undefined
+
+// Unity does not notice when a browser refuses the pointer or still waits for a click: it goes on as if it had it. So the page says how it is.
+const held = () => { if (game) game.SendMessage('Hot Mitts', 'Held', !canvas.requestPointerLock || document.pointerLockElement ? 1 : 0) }
+document.addEventListener('pointerlockchange', held)
+document.addEventListener('pointerlockerror', () => { if (game) game.SendMessage('Hot Mitts', 'Refused') })
 
 // Web hosts pack the program while they send it, but not the pictures and sounds. Those lie on the host packed, and are unpacked here as they arrive.
 const get = window.fetch
@@ -54,9 +74,11 @@ async function start() {
   await new Promise((yes, no) => { const s = document.createElement('script'); s.src = build.loader; s.onload = yes; s.onerror = () => no('The game could not be loaded. Check the connection and try again.'); document.body.append(s) })
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: true, stencil: true, powerPreference: 'high-performance' })
   if (!gl) return failed('This game needs WebGL 2. It may be switched off in this browser.')
-  game = await createUnityInstance(canvas, { ...build.config, autoSyncPersistentDataPath: true, devicePixelRatio: sharp(), fullscreenElementID: 'game', showBanner: (text, kind) => { if (kind === 'error') failed(text); else console.info(text) } }, p => { goal = Math.max(goal, p) })
+  game = await createUnityInstance(canvas, { ...build.config, productVersion: build.loader /* so that the data of older versions is thrown away */, errorHandler: broke, autoSyncPersistentDataPath: true, devicePixelRatio: sharp(), fullscreenElementID: 'game', showBanner: (text, kind) => { if (kind === 'error') failed(text); else console.info(text) } }, p => { goal = Math.max(goal, p) })
   window.game = game
-  insets(); goal = 1; canvas.focus({ preventScroll: true })
+  insets(); rest(); held(); goal = 1; canvas.focus({ preventScroll: true })
+  // asks the browser not to throw the saved game away when it tidies up; only Firefox would bother the player with the question
+  if (navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) navigator.storage.persist()
   setTimeout(() => { over = true; boot.classList.add('gone'); setTimeout(() => { boot.hidden = true }, 550) }, 350)
 }
 

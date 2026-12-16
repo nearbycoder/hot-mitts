@@ -61,7 +61,7 @@ public static class SetUp
         for (int i = 0; i < 2; i++)
         {
             var one = list.GetArrayElementAtIndex(i); one.FindPropertyRelative("name").stringValue = i == 0 ? "Lite" : "Full"; one.FindPropertyRelative("vSyncCount").intValue = 1; one.FindPropertyRelative("customRenderPipeline").objectReferenceValue = i == 0 ? lite : full;
-            one.FindPropertyRelative("softParticles").boolValue = false; one.FindPropertyRelative("realtimeReflectionProbes").boolValue = false; one.FindPropertyRelative("anisotropicTextures").intValue = 1; one.FindPropertyRelative("lodBias").floatValue = i == 0 ? 1f : 2f;
+            one.FindPropertyRelative("softParticles").boolValue = false; one.FindPropertyRelative("realtimeReflectionProbes").boolValue = false; one.FindPropertyRelative("anisotropicTextures").intValue = 1; one.FindPropertyRelative("lodBias").floatValue = i == 0 ? 1f : 2f; one.FindPropertyRelative("globalTextureMipmapLimit").intValue = 0;
             var not = one.FindPropertyRelative("excludedTargetPlatforms"); if (not != null) not.ClearArray();
         }
         q.FindProperty("m_CurrentQuality").intValue = 1; var per = q.FindProperty("m_PerPlatformDefaultQuality");

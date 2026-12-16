@@ -19,9 +19,9 @@ namespace HotMitts
         const byte Gone = 0, Still = 1, Tumbling = 2, Sinking = 3;
 
         // ---- the blocks: one entry per block in each list
-        public int Count, Alive; public Vector3[] At, Size, Half; public Quaternion[] Turn; public float[] Hp, HpMax; public byte[] Kind, Shape, State; public short[] Heap; byte[] seed, open; bool[] perch, free, bump;
+        public int Count, Alive; public Vector3[] At, Size, Half; public Quaternion[] Turn; public float[] Hp, HpMax; public byte[] Kind, Shape, State; public short[] Heap; byte[] seed, open, fell, reach; bool[] perch, free, bump;
         int[] cellOf, vertAt, next, prev, head, pend; IceBit[] box; float[] wobT; Vector3[] wobDir;
-        public int[] HeapCount, HeapLeft; public float[] HeapGone; public bool[] HeapSwept;
+        public int[] HeapCount, HeapLeft; public float[] HeapGone; public bool[] HeapSwept; int[] first; bool[] shaky;
 
         public event Action<int, Cause, Vector3> Broken; public event Action<int, float, Cause, Vector3> Hurt; public event Action<int> Swept; public event Action<Vector3, float, int> Knock;
         public int MaxTumbling = 260; public float Whole => Count == 0 ? 0 : 1 - Alive / (float)Count;
@@ -46,21 +46,21 @@ namespace HotMitts
 
         public void Build(List<Hole> holes, string saved)
         {
-            forms = new Form[10]; for (int i = 0; i < 10; i++) { var m = Art.Mesh("block_" + i); forms[i] = new Form { Mesh = m, P = m.vertices, N = m.normals, C = Facets(m), T = m.triangles, Ext = m.bounds.extents, Mid = m.bounds.center }; }
+            Windows(); forms = new Form[10]; for (int i = 0; i < 10; i++) { var m = Art.Mesh("block_" + i); forms[i] = new Form { Mesh = m, P = m.vertices, N = m.normals, C = Facets(m), T = m.triangles, Ext = m.bounds.extents, Mid = m.bounds.center }; }
             var at = new List<Vector3>(); var size = new List<Vector3>(); var turn = new List<Quaternion>(); var kind = new List<byte>(); var shape = new List<byte>(); var heap = new List<short>();
             for (int h = 0; h < Plan.Heaps.Count; h++) Pile(h, holes, at, size, turn, kind, shape, heap);
             int n = Count = Alive = at.Count; At = at.ToArray(); Size = size.ToArray(); Turn = turn.ToArray(); Kind = kind.ToArray(); Shape = shape.ToArray(); Heap = heap.ToArray();
-            Half = new Vector3[n]; Hp = new float[n]; HpMax = new float[n]; State = new byte[n]; seed = new byte[n]; open = new byte[n]; perch = new bool[n]; free = new bool[n]; bump = new bool[n]; cellOf = new int[n]; vertAt = new int[n]; next = new int[n]; prev = new int[n]; box = new IceBit[n]; body = new Tumbler[n]; wobT = new float[n]; wobDir = new Vector3[n]; pend = new int[n];
-            head = new int[G * G]; Array.Fill(head, -1); HeapCount = new int[Plan.Heaps.Count]; HeapLeft = new int[HeapCount.Length]; HeapGone = new float[HeapCount.Length]; HeapSwept = new bool[HeapCount.Length];
+            Half = new Vector3[n]; Hp = new float[n]; HpMax = new float[n]; State = new byte[n]; seed = new byte[n]; open = new byte[n]; perch = new bool[n]; fell = new byte[n]; reach = new byte[n]; free = new bool[n]; bump = new bool[n]; cellOf = new int[n]; vertAt = new int[n]; next = new int[n]; prev = new int[n]; box = new IceBit[n]; body = new Tumbler[n]; wobT = new float[n]; wobDir = new Vector3[n]; pend = new int[n];
+            head = new int[G * G]; Array.Fill(head, -1); HeapCount = new int[Plan.Heaps.Count]; HeapLeft = new int[HeapCount.Length]; HeapGone = new float[HeapCount.Length]; HeapSwept = new bool[HeapCount.Length]; first = new int[HeapCount.Length]; shaky = new bool[HeapCount.Length];
             var rnd = new Rnd(9);
             for (int i = 0; i < n; i++)
             {
-                var f = forms[Shape[i]]; Half[i] = Vector3.Scale(f.Ext, Size[i]); widest = Mathf.Max(widest, Mathf.Max(Half[i].x, Half[i].z)); seed[i] = (byte)rnd.Range(0, 256);
+                var f = forms[Shape[i]]; Half[i] = Vector3.Scale(f.Ext, Size[i]); widest = Mathf.Max(widest, Mathf.Max(Half[i].x, Half[i].z)); seed[i] = (byte)((Heap[i] * 5 + 3) % 8 * 32 + rnd.Range(0, 256) % 32);     // the upper three bits are the tone of the whole heap
+               
                 float s = Mathf.Max(.6f, Size[i].x * Size[i].y * Size[i].z / Mathf.Pow(Plan.Heaps[Heap[i]].Block, 3)); Hp[i] = HpMax[i] = Toughness[Kind[i]] * Mathf.Lerp(1, s, .5f); State[i] = Still; HeapCount[Heap[i]]++; Link(i);
             }
-            for (int i = 0; i < HeapCount.Length; i++) HeapLeft[i] = HeapCount[i];
-            bool moved = Restore(saved); for (int i = 0; i < n; i++) if (State[i] != Gone) { perch[i] = !Held(i); }
-            if (moved) Sink();
+            for (int i = 0, k = 0; i < HeapCount.Length; i++) { HeapLeft[i] = HeapCount[i]; first[i] = k; k += HeapCount[i]; }
+            bool moved = Restore(saved); if (moved) { Sink(); Array.Fill(shaky, true); } else for (int i = 0; i < n; i++) perch[i] = !Held(i);
             for (int i = 0; i < n; i++) if (State[i] != Gone) open[i] = Opened(i);
             Bake(); for (int i = 0; i < n; i++) if (State[i] == Still && open[i] > 0) Box(i);
         }
@@ -165,6 +165,39 @@ namespace HotMitts
             return perch != null && perch[i] && near >= 4;
         }
 
+        /// <summary>
+        /// Ice over a house or a hollow is wedged between its neighbours, and a group of such blocks would hold itself up in mid air for ever.
+        /// So, after something has moved in a heap: start at what stands on the ground or on a house and go on from block to block, upwards as far as it goes, sideways only a few blocks. Whatever is not reached comes down.
+        /// </summary>
+        void Loosen(int h)
+        {
+            int a = first[h], b = a + HeapCount[h]; bool any = false; for (int i = a; i < b; i++) { reach[i] = 255; any |= perch[i] && State[i] == Still; } if (!any) return; int far = Mathf.Max(3, Mathf.CeilToInt(Plan.Heaps[h].HollowR / Plan.Heaps[h].Block)); foreach (var w in wave) w.Clear();
+            for (int i = a; i < b; i++) if (State[i] == Still && Stands(i)) { reach[i] = 0; wave[0].Add(i); }
+            for (int round = 0; round < 2; round++)
+            {
+                for (int step = 0; step <= far; step++) for (int k = 0; k < wave[step].Count; k++) { int i = wave[step][k]; if (reach[i] == step) Around(i, h, step, far); }
+                if (round == 0) { foreach (var w in wave) w.Clear(); for (int i = a; i < b; i++) if (State[i] == Still && reach[i] == 255 && Around(i, h, -1, 0)) { reach[i] = 0; wave[0].Add(i); } } // the next heap may hold it
+            }
+            for (int i = a; i < b; i++) if (State[i] == Still && reach[i] == 255) { perch[i] = false; if (!Held(i) && At[i].y - Half[i].y - Floor(At[i] - Vector3.up * Half[i].y * .5f, 0) > .25f) later.Add(new Later { When = now + .2f * (seed[i] % 32 / 31f), Block = i, Drop = true }); }
+        }
+        readonly List<int>[] wave = { new(), new(), new(), new(), new(), new(), new() }; float check; int checkAt;
+
+        bool Stands(int i) { var h = Half[i]; return fell[i] > 5 || At[i].y - Bulk(i).y < Ground.At(At[i].x, At[i].z) + .22f + h.y * .2f || perch[i] && Physics.CheckBox(At[i], h * 1.02f, Turn[i], 1 << On.Props, QueryTriggerInteraction.Ignore); }
+        /// <summary>Half the room a block takes up. One that has tumbled lies at any angle.</summary>
+        Vector3 Bulk(int i) => fell[i] > 0 ? Vector3.one * Half[i].magnitude : Half[i];
+
+        /// <summary>Hands the hold of a block on to the blocks that touch it. With step -1 it only looks for a block of another heap.</summary>
+        bool Around(int i, int heap, int step, int far)
+        {
+            var a = At[i]; var h = Bulk(i); float r = widest * 1.3f + h.x; int x0 = Mathf.Clamp((int)((a.x - r - GMin) / GStep), 0, G - 1), x1 = Mathf.Clamp((int)((a.x + r - GMin) / GStep), 0, G - 1), z0 = Mathf.Clamp((int)((a.z - r - GMin) / GStep), 0, G - 1), z1 = Mathf.Clamp((int)((a.z + r - GMin) / GStep), 0, G - 1);
+            for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) for (int j = head[z * G + x]; j >= 0; j = next[j])
+            {
+                if (j == i || State[j] != Still || Heap[j] == heap == step < 0 || step >= 0 && reach[j] <= step) continue; var b = At[j]; var k = Bulk(j); if (Mathf.Abs(a.x - b.x) > h.x + k.x || Mathf.Abs(a.z - b.z) > h.z + k.z || Mathf.Abs(a.y - b.y) > h.y + k.y + .1f) continue;
+                if (step < 0) return true; int s = b.y - a.y > (Half[i].y + Half[j].y) * .5f ? step : step + 1; if (s <= far && s < reach[j]) { reach[j] = (byte)s; wave[s].Add(j); }
+            }
+            return false;
+        }
+
         /// <summary>0: hidden behind other blocks. Otherwise how open it stands, up to 255.</summary>
         byte Opened(int i)
         {
@@ -202,14 +235,29 @@ namespace HotMitts
         static uint Pack(float x, float y, float z, float w) => (uint)(byte)(sbyte)(x * 127) | (uint)(byte)(sbyte)(y * 127) << 8 | (uint)(byte)(sbyte)(z * 127) << 16 | (uint)(byte)(sbyte)(w * 127) << 24;
         byte Hurtness(int i) => (byte)(Mathf.Clamp01(1 - Hp[i] / HpMax[i]) * 255);
 
+        // ---- a lamp was left on in every frozen house: its light comes out of the windows and shows on the ice in front of them
+        struct Lamp { public Vector3 At, Out; } List<Lamp>[] lamps;
+        void Windows()
+        {
+            lamps = new List<Lamp>[Plan.Heaps.Count];
+            foreach (var q in Plan.Props)
+            {
+                if (q.Heap < 0 || Plan.Heaps[q.Heap].Holds != q.Model || !Art.Has(q.Model)) continue; var list = new List<Lamp>(); var turn = Quaternion.Euler(0, q.Turn, 0); var foot = Ground.On(q.At);
+                foreach (var part in Art.Nodes(q.Model)) { if (part.Name != "lit" || !part.Mesh) continue; var p = part.Mesh.vertices; var n = part.Mesh.normals; for (int i = 0; i < p.Length; i++) { var o = turn * n[i]; o.y = 0; if (o.magnitude < .5f) continue; o.Normalize(); var at = foot + turn * (part.At + p[i]) * q.Size; bool old = false; for (int k = 0; k < list.Count && !old; k++) if (Vector3.Dot(list[k].Out, o) > .8f && (list[k].At - at).sqrMagnitude < 1.6f) { old = true; list[k] = new Lamp { At = Vector3.Lerp(list[k].At, at, .25f), Out = o }; } if (!old && list.Count < 14) list.Add(new Lamp { At = at, Out = o }); } }
+                if (list.Count > 0) lamps[q.Heap] = list;
+            }
+        }
+        static bool Lit(List<Lamp> list, Vector3 p, float r) { foreach (var l in list) { var d = p - l.At; float far = Vector3.Dot(d, l.Out); if (far > -r && far < 9 && (d - l.Out * far).sqrMagnitude < (2.2f + r) * (2.2f + r)) return true; } return false; }
+        static float Shine(List<Lamp> list, Vector3 p) { float sum = 0; foreach (var l in list) { var d = p - l.At; float far = Vector3.Dot(d, l.Out); if (far < -.6f || far > 9) continue; float wide = .62f + .15f * Mathf.Max(0, far); sum += Mathf.Exp(-(d - l.Out * far).sqrMagnitude / (wide * wide) - Mathf.Max(0, far) * .13f); } return Mathf.Min(1, sum); }
+
         /// <summary>Writes the corners of one block into the mesh of its cell.</summary>
         void Write(Cell c, int i)
         {
-            var f = forms[Shape[i]]; int o = vertAt[i], n = f.P.Length; var m = Matrix4x4.TRS(At[i], Turn[i], Size[i]); var r = Turn[i]; var s = Size[i]; var inv = new Vector3(1 / s.x, 1 / s.y, 1 / s.z); uint e = (uint)(Kind[i] * 85) | (uint)Hurtness(i) << 8 | (uint)seed[i] << 16; byte a = open[i];
+            var f = forms[Shape[i]]; int o = vertAt[i], n = f.P.Length; var m = Matrix4x4.TRS(At[i], Turn[i], Size[i]); var r = Turn[i]; var s = Size[i]; var inv = new Vector3(1 / s.x, 1 / s.y, 1 / s.z); uint e = (uint)(Kind[i] * 85) | (uint)Hurtness(i) << 8 | (uint)seed[i] << 16; byte a = open[i]; var lit = a > 0 ? lamps[Heap[i]] : null; if (lit != null && !Lit(lit, At[i], Half[i].x + .8f)) lit = null;
             for (int k = 0; k < n; k++)
             {
                 var q = f.N[k]; q = new Vector3(q.x * inv.x, q.y * inv.y, q.z * inv.z).normalized; q = r * q; var col = f.C[k];
-                c.V[o + k] = new Vert { P = m.MultiplyPoint3x4(f.P[k]), N = Pack(q.x, q.y, q.z, 0), C = (uint)((byte)(Mathf.Clamp01((r * Vector3.Scale(f.P[k], s)).y / (Half[i].y * 2) + .5f) * 255) | col.g << 8 | col.b << 16 | a << 24), E = e };
+                var at = m.MultiplyPoint3x4(f.P[k]); c.V[o + k] = new Vert { P = at, N = Pack(q.x, q.y, q.z, lit == null ? 0 : Shine(lit, at)), C = (uint)((byte)(Mathf.Clamp01((r * Vector3.Scale(f.P[k], s)).y / (Half[i].y * 2) + .5f) * 255) | col.g << 8 | col.b << 16 | a << 24), E = e };
             }
             c.Lo = Mathf.Min(c.Lo, o); c.Hi = Mathf.Max(c.Hi, o + n);
         }
@@ -274,7 +322,7 @@ namespace HotMitts
 
         void Break(int i, Cause cause, Vector3 from)
         {
-            byte was = State[i]; Hp[i] = 0; State[i] = Gone; Alive--; Unlink(i); Unbox(i); if (body[i]) { tumblers.Push(body[i]); body[i].Rest(); body[i] = null; } if (was != Still) loose.Remove(i); Touch(i, false); free[i] = false;
+            if (cause != Cause.Sun && ghosts.Count < 48) ghosts.Add(new Ghost { I = i, At = At[i], Turn = Turn[i], Hot = Calm ? .2f : cause is Cause.Geyser or Cause.Fall or Cause.Own ? .35f : .86f }); byte was = State[i]; Hp[i] = 0; State[i] = Gone; Alive--; Unlink(i); Unbox(i); if (body[i]) { tumblers.Push(body[i]); body[i].Rest(); body[i] = null; } if (was != Still) loose.Remove(i); Touch(i, false); free[i] = false;
             int h = Heap[i]; HeapLeft[h]--; HeapGone[h] = 1 - HeapLeft[h] / (float)HeapCount[h]; Broken?.Invoke(i, cause, from); Disturb(i);
             if (!HeapSwept[h] && HeapLeft[h] <= Mathf.Max(6, HeapCount[h] * .03f)) Sweep(h);
         }
@@ -292,7 +340,7 @@ namespace HotMitts
             var p = At[i]; var h = Half[i]; float r = Mathf.Max(h.x, h.z) * 2.6f + .3f; near.Clear(); near.AddRange(Near(p, r));
             foreach (int j in near)
             {
-                if (State[j] != Still) continue; byte o = Opened(j); if (o != open[j]) { open[j] = o; Touch(j, !free[j]); if (o > 0) Box(j); }
+                if (State[j] != Still) continue; shaky[Heap[j]] = true; byte o = Opened(j); if (o != open[j]) { open[j] = o; Touch(j, !free[j]); if (o > 0) Box(j); }
                 if (At[j].y > p.y - h.y * .4f && !Held(j)) later.Add(new Later { When = now + .05f + .10f * (seed[j] / 255f), Block = j, Drop = true });
             }
         }
@@ -317,7 +365,7 @@ namespace HotMitts
             if (speed > 5.5f) { float share = Mathf.Clamp01((speed - 5) / 8) * .9f; HitLater(i, HpMax[i] * share, At[i] + Vector3.down, Cause.Fall, 0); }
         }
 
-        void Settle(int i) { if (body[i]) { tumblers.Push(body[i]); body[i].Rest(); body[i] = null; } State[i] = Still; perch[i] = true; loose.Remove(i); var c = cellOf[i] >= 0 ? cells[cellOf[i]] : null; if (c != null) c.Box.Encapsulate(new Bounds(At[i], Half[i] * 2.6f)); open[i] = Opened(i); if (!bump[i]) free[i] = false; Touch(i, true); if (open[i] > 0) Box(i); foreach (int j in new List<int>(Near(At[i], Half[i].x * 2.6f))) if (j != i && State[j] == Still) { byte o = Opened(j); if (o != open[j]) { open[j] = o; Touch(j, !free[j]); if (o == 0) Unbox(j); else Box(j); } } }
+        void Settle(int i) { if (body[i]) { tumblers.Push(body[i]); body[i].Rest(); body[i] = null; } State[i] = Still; if (fell[i] < 255) fell[i]++; perch[i] = false; perch[i] = !Held(i); loose.Remove(i); var c = cellOf[i] >= 0 ? cells[cellOf[i]] : null; if (c != null) c.Box.Encapsulate(new Bounds(At[i], Half[i] * 2.6f)); open[i] = Opened(i); if (!bump[i]) free[i] = false; Touch(i, true); if (open[i] > 0) Box(i); foreach (int j in new List<int>(Near(At[i], Half[i].x * 2.6f))) if (j != i && State[j] == Still) { byte o = Opened(j); if (o != open[j]) { open[j] = o; Touch(j, !free[j]); if (o == 0) Unbox(j); else Box(j); } } }
 
         void Place(int i, Vector3 p) { At[i] = p; int c = Col(p.x, p.z); if (c != pend[i]) { Unlink(i); Link(i); } }
 
@@ -331,6 +379,7 @@ namespace HotMitts
                 var l = later[k]; if (l.When > now) continue; later[k] = later[later.Count - 1]; later.RemoveAt(later.Count - 1); k--; done++;
                 if (l.Drop) Drop(l.Block); else Hit(l.Block, l.Damage, l.From, l.Cause);
             }
+            if ((check -= dt) < 0) { check = .15f; for (int k = 0; k < shaky.Length; k++) { checkAt = (checkAt + 1) % shaky.Length; if (!shaky[checkAt]) continue; shaky[checkAt] = false; Loosen(checkAt); if (now > .5f) break; } } // all at once after loading
             for (int k = loose.Count - 1; k >= 0; k--)
             {
                 int i = loose[k];
@@ -341,11 +390,15 @@ namespace HotMitts
             foreach (var c in dirty) Send(c); dirty.Clear(); Draw();
         }
 
+        /// <summary>A block that has just burst: it swells and flashes for two or three pictures before only splinters are left.</summary>
+        struct Ghost { public int I; public Vector3 At; public Quaternion Turn; public float Age, Hot; } readonly List<Ghost> ghosts = new List<Ghost>(); const float GhostLife = .045f; /// <summary>Less motion.</summary>
+        public bool Calm;
         readonly Matrix4x4[][] mats = new Matrix4x4[10][]; readonly Vector4[][] each = new Vector4[10][]; readonly int[] many = new int[10]; MaterialPropertyBlock block; static readonly int Each = Shader.PropertyToID("_Each"); Vector4[] part = new Vector4[256];
         void Draw()
         {
-            if (shaking.Count + loose.Count == 0) return; block ??= new MaterialPropertyBlock(); Array.Clear(many, 0, 10);
+            if (shaking.Count + loose.Count + ghosts.Count == 0) return; block ??= new MaterialPropertyBlock(); Array.Clear(many, 0, 10);
             foreach (int i in loose) if (!bump[i]) One(i, 0); foreach (int i in shaking) if (State[i] != Gone) One(i, wobT[i]);
+            float real = Mathf.Min(Time.unscaledDeltaTime, .05f); for (int k = ghosts.Count - 1; k >= 0; k--) { var g = ghosts[k]; int s = Shape[g.I], n = many[s]; if (mats[s] == null) { mats[s] = new Matrix4x4[1024]; each[s] = new Vector4[1024]; } if (n < 1024) { many[s]++; mats[s][n] = Matrix4x4.TRS(g.At, g.Turn, Size[g.I] * (1.05f + .20f * g.Age / GhostLife)); each[s][n] = new Vector4(Kind[g.I] / 3f, .75f, seed[g.I] / 255f, g.Hot); } g.Age += real; if (g.Age > GhostLife) { ghosts[k] = ghosts[ghosts.Count - 1]; ghosts.RemoveAt(ghosts.Count - 1); } else ghosts[k] = g; }
             for (int s = 0; s < 10; s++) for (int o = 0; o < many[s]; o += 256)
             {
                 int n = Mathf.Min(256, many[s] - o); Array.Copy(each[s], o, part, 0, n); block.SetVectorArray(Each, part);
@@ -357,7 +410,7 @@ namespace HotMitts
         {
             int s = Shape[i], n = many[s]; if (mats[s] == null) { mats[s] = new Matrix4x4[1024]; each[s] = new Vector4[1024]; } if (n >= 1024) return; many[s]++;
             var p = At[i]; var size = Size[i]; float flash = 0; var turn = Turn[i];
-            if (t > 0) { float k = Mathf.Exp(-t * 11) * Mathf.Sin(t * 46), hurt = 1 - Hp[i] / HpMax[i]; if (State[i] != Sinking) p += wobDir[i] * (k * .085f * size.x * (1 + hurt)); size *= 1 + k * .07f; flash = Mathf.Exp(-t * 17) * .85f; turn = Quaternion.AngleAxis(k * 5, Vector3.Cross(Vector3.up, wobDir[i] + new Vector3(.001f, 0, 0)).normalized) * turn; }
+            if (t > 0) { float k = Mathf.Exp(-t * 11) * Mathf.Cos(t * 46) * (Calm ? .4f : 1), hurt = 1 - Hp[i] / HpMax[i]; if (State[i] != Sinking) p += wobDir[i] * (k * .12f * size.x * (1 + hurt * .6f)); size *= 1 + k * .08f; flash = Mathf.Exp(-t * 15) * (Calm ? .2f : .75f); turn = Quaternion.AngleAxis(k * 5, Vector3.Cross(Vector3.up, wobDir[i] + new Vector3(.001f, 0, 0)).normalized) * turn; }
             mats[s][n] = Matrix4x4.TRS(p, turn, size); each[s][n] = new Vector4(Kind[i] / 3f, 1 - Hp[i] / HpMax[i], seed[i] / 255f, flash);
         }
 
@@ -377,11 +430,11 @@ namespace HotMitts
             return true;
         }
 
-        /// <summary>After loading: blocks without footing sink straight down, lowest first.</summary>
+        /// <summary>After loading: blocks without footing sink straight down, lowest first. Those over houses are left to Loosen: the houses are not there yet.</summary>
         void Sink()
         {
             var order = new List<int>(); for (int i = 0; i < Count; i++) if (State[i] == Still) order.Add(i); order.Sort((a, b) => At[a].y.CompareTo(At[b].y));
-            foreach (int i in order) { if (Held(i)) continue; State[i] = Sinking; float f = Floor(At[i] - Vector3.up * Half[i].y * .5f, 0) + Half[i].y * .9f; State[i] = Still; if (f < At[i].y) Place(i, new Vector3(At[i].x, f, At[i].z)); }
+            foreach (int i in order) { if (perch[i] || Held(i)) continue; State[i] = Sinking; float f = Floor(At[i] - Vector3.up * Half[i].y * .5f, 0) + Half[i].y * .9f; State[i] = Still; if (f < At[i].y) Place(i, new Vector3(At[i].x, f, At[i].z)); }
         }
 
         public void Clear(float share, int seedling = 1) { var r = new Rnd(seedling); for (int i = 0; i < Count; i++) if (State[i] != Gone && r.Value < share) { State[i] = Gone; Alive--; Unlink(i); Unbox(i); HeapLeft[Heap[i]]--; HeapGone[Heap[i]] = 1 - HeapLeft[Heap[i]] / (float)HeapCount[Heap[i]]; Touch(i, false); } }

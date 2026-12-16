@@ -33,10 +33,10 @@ namespace HotMitts
     /// <summary>Boils chips into puffs.</summary>
     public class Kettle : Thing
     {
-        public readonly Puppet P; readonly Vector3 inAt, outAt; float cook, fill, wob; readonly Quaternion needle, lid; int batch; float calm; public float Progress => batch > 0 ? cook : 0; Vector3 spoutScale;
+        public readonly Puppet P; readonly Vector3 inAt, outAt; float cook, fill, wob; readonly Quaternion needle, lid; int batch; float calm; public float Progress => batch > 0 ? cook : 0; public int Inside => batch; Vector3 spoutScale;
         public Kettle(Valley v) { V = v; P = Village.Stand("kettle", Plan.Kettle); At = P.T.position; Reach = 4.6f; inAt = P.Has("in") ? P["in"].position : At + Vector3.up * 2.5f; outAt = P.Has("out") ? P["out"].position : At + Vector3.up * 2.5f; needle = P["needle"] ? P["needle"].localRotation : default; lid = P["lid"] ? P["lid"].localRotation : default; v.KettleGoal = v.Loose.Goals.Count; v.Loose.Goals.Add(new Loose.Goal { Where = () => inAt, Take = (w, n, k) => Take(n), Speed = 15 }); }
         public void Take(int n) { G.S.kettleQueue += n; V.Sound.At("kettle_load", inAt, .5f); wob = 1; V.Fx.Dots(inAt, Fx.Frost, 2, 1.5f, .14f, .3f); }
-        public override string Ask() => G.S.chips > 0 ? $"Throw in {G.S.chips} chips" : null;
+        public override string Ask() => G.S.chips > 0 ? $"Throw in {More.Short(G.S.chips)} {(G.S.chips == 1 ? "chip" : "chips")}" : null;
         public override void Use() { Load(G.S.chips); }
         void Load(int n)
         {
@@ -50,6 +50,8 @@ namespace HotMitts
             if (batch > 0) { cook += dt / G.BoilSeconds * (1 + s.kettleQueue / 120f); wob = Mathf.Max(wob, .35f + cook * .5f); if (Random.value < dt * 6) V.Fx.SteamAt(outAt, 1, .5f, Vector3.up); if (cook >= 1) { Pour(batch / Game.ChipsPerPuff + (G.Has(K.Spoon) ? 1 : 0)); batch = 0; } }
             V.Sound.Loop("kettle_boil", batch > 0 ? .30f * Mathf.Clamp01(1 - (V.Hero.Feet - At).magnitude / 24) : 0, .9f + cook * .3f); wob = Mathf.Max(0, wob - dt * 1.2f); float t = V.Clock; if (P["lid"]) P["lid"].localRotation = lid * Quaternion.Euler(Mathf.Sin(t * 37) * 5 * wob, 0, Mathf.Sin(t * 31) * 5 * wob); fill = Mathf.Lerp(fill, batch > 0 ? cook : Mathf.Clamp01(s.kettleQueue / 10f) * .3f, Ease.Towards(6, dt)); if (P["needle"]) P["needle"].localRotation = needle * Quaternion.Euler(0, 0, Mathf.Lerp(-118, 118, fill) + Mathf.Sin(t * 23) * 4 * wob); P["body"].localScale = new Vector3(1 + wob * .012f * Mathf.Sin(t * 29), 1 + wob * .016f * Mathf.Sin(t * 33), 1 + wob * .012f * Mathf.Sin(t * 29)); if (P["spout"]) P["spout"].localScale = Vector3.Lerp(P["spout"].localScale, Vector3.one, Ease.Towards(9, dt));
         }
+        /// <summary>For the party: a whistle and a cloud, with nothing in it.</summary>
+        public void Whistle() { wob = 1; V.Sound.At("kettle_whistle", outAt, .5f); if (P["spout"]) P["spout"].localScale = new Vector3(1.3f, .75f, 1.3f); V.Fx.SteamAt(outAt, 16, 1.2f, Vector3.up * 4.5f); V.Fx.Dots(outAt, Fx.Rose, 16, 3, .3f, 1.2f, Vector3.up * 5); for (int i = 0; i < 3; i++) V.Wild.Note(outAt + Vector3.up * (.6f + i * .5f) + Random.insideUnitSphere * .7f); }
         void Pour(int n)
         {
             G.S.tally.puffs += 0; V.Sound.At("kettle_pop", outAt, .8f); V.Fx.SteamAt(outAt, 7, .8f, Vector3.up * 1.5f); if (P["spout"]) P["spout"].localScale = new Vector3(1.25f, .8f, 1.25f); var dir = (Vector3.zero - At).Flat().normalized; dir = Quaternion.Euler(0, -38, 0) * dir; int shown = Mathf.Min(8, n); for (int i = 0; i < shown; i++) V.Loose.Throw(Bit.Puff, outAt, dir * Random.Range(2.2f, 4.4f) + Vector3.up * Random.Range(4f, 6f) + Random.insideUnitSphere, n / shown + (i < n % shown ? 1 : 0), 0, .7f); V.Guide.Saw("puff");
@@ -59,8 +61,13 @@ namespace HotMitts
     /// <summary>The Sunstalk: drinks puffs, drops sunseeds and grows up to the clouds.</summary>
     public class Stalk : Thing
     {
-        readonly Puppet pot, bud; Vector3 mouth; readonly List<Transform> stems = new List<Transform>(), leaves = new List<Transform>(); readonly List<float> leafAge = new List<float>(); float height, drink, gulp, calm, mouthWob; Transform top; readonly List<Collider> topLeaves = new List<Collider>(); Vector3 foot; public float Open; float rideT; bool riding; float rideTo; const float Step = 2.05f, Turn = 63; readonly Quaternion[] petals = new Quaternion[8];
-        public float Height => height; public Vector3 TopAt => foot + Vector3.up * height; public static float Tall(int seeds) => 3.2f + 56 * (1 - Mathf.Exp(-seeds / 330f));
+        readonly Puppet pot, bud; Vector3 mouth; readonly List<Transform> stems = new List<Transform>(), leaves = new List<Transform>(); readonly List<float> leafAge = new List<float>(); float height, drink, gulp, calm, mouthWob; Transform top; readonly List<Collider> topLeaves = new List<Collider>(); Vector3 foot; public float Open; float rideT; bool riding; float rideTo; float act; const float Step = 2.05f, Turn = 63; readonly Quaternion[] petals = new Quaternion[8];
+        public float Height => height; public Vector3 TopAt => foot + Vector3.up * height;
+        /// <summary>Where the top leaves really are: the wind moves them.</summary>
+        public Vector3 Crown => top.position;
+        /// <summary>A scene is played up here: the wind drops and the bud makes itself small, so that nobody has to stand inside it. Afterwards it opens up again.</summary>
+        public void Hold(bool on) { holds = on; if (on) { act = 1; Shape(0, true); Physics.SyncTransforms(); } } bool holds;
+        public static float Tall(int seeds) => 3.2f + 56 * (1 - Mathf.Exp(-seeds / 330f));
         public Stalk(Valley v)
         {
             V = v; pot = Village.Stand("planter", Plan.Planter); At = pot.T.position; Reach = 4.4f; foot = At + Vector3.up * 1.25f; mouth = pot["mouth"] ? pot["mouth"].position : At + Vector3.up; v.PlanterGoal = v.Loose.Goals.Count; v.Loose.Goals.Add(new Loose.Goal { Where = () => mouth, Take = Take, Speed = 14 }); height = Tall(G.S.stalkFed); bud = Art.Make("bud", v.transform, Art.ToyClean); for (int i = 0; i < 8; i++) if (bud["petal_" + i]) petals[i] = bud["petal_" + i].localRotation;
@@ -92,11 +99,12 @@ namespace HotMitts
 
         void Shape(float dt, bool now)
         {
-            int n = Mathf.CeilToInt(height / 2); while (stems.Count < n) { var p = Art.Make("stem", V.transform, Art.ToyClean); stems.Add(p.T); if (stems.Count < 33) { var c = p.Go.AddComponent<CapsuleCollider>(); c.radius = .5f; c.height = 2.4f; c.center = Vector3.up; } } float sway = Mathf.Min(1.2f, height * .02f); float t = V.Clock; Vector3 Bend(float y) { float k = y / Mathf.Max(12, height); k *= k; return new Vector3(Mathf.Sin(t * .6f) * sway * k, 0, Mathf.Cos(t * .47f) * sway * k * .7f); }
+            int n = Mathf.CeilToInt(height / 2); while (stems.Count < n) { var p = Art.Make("stem", V.transform, Art.ToyClean); stems.Add(p.T); if (stems.Count < 33) { var c = p.Go.AddComponent<CapsuleCollider>(); c.radius = .5f; c.height = 2.4f; c.center = Vector3.up; } } if (!holds) act = Mathf.MoveTowards(act, 0, dt * .8f); float room = Ease.InOut(act), sway = Mathf.Min(1.2f, height * .02f) * (1 - .8f * room); float t = V.Clock; Vector3 Bend(float y) { float k = y / Mathf.Max(12, height); k *= k; return new Vector3(Mathf.Sin(t * .6f) * sway * k, 0, Mathf.Cos(t * .47f) * sway * k * .7f); }
             for (int i = 0; i < stems.Count; i++) { float y = height - (stems.Count - i) * 2; float thick = Mathf.Lerp(1.0f, .62f, Mathf.Clamp01(y / Mathf.Max(8, height))) * Mathf.Lerp(.55f, 1, Mathf.Clamp01(height / 14)); float g = gulp > 0 ? 1 + .22f * Mathf.Exp(-Mathf.Pow((y + 1 - (1 - gulp) * (height + 4)) * .5f, 2)) : 1; stems[i].position = foot + Vector3.up * y + Bend(y); stems[i].localScale = new Vector3(thick * g, 1, thick * g); }
             int m = Mathf.Max(0, Mathf.FloorToInt((height - 2.6f) / Step)); while (leaves.Count < m) { leaves.Add(Leaf(V.transform, 1)); leafAge.Add(now ? 1 : 0); }
             for (int i = 0; i < leaves.Count; i++) { leafAge[i] = Mathf.Min(1, leafAge[i] + dt * 1.2f); float y = 1.6f + i * Step; float k = Ease.OutElastic(leafAge[i]); leaves[i].position = foot + Vector3.up * y + Bend(y); leaves[i].rotation = Quaternion.Euler(0, 150 + i * Turn, 0); leaves[i].localScale = Vector3.one * Mathf.Max(.01f, k); }
-            top.position = foot + Vector3.up * (height - .05f) + Bend(height); top.localScale = Vector3.one * Mathf.Lerp(.5f, 1, Mathf.Clamp01((height - 3) / 9)); bud.T.position = foot + Vector3.up * (height + .05f) + Bend(height); float size = Mathf.Lerp(.55f, 1.25f, height / 50); bud.T.localScale = Vector3.one * size * (1 + gulp * .12f * Mathf.Sin(gulp * 20)); float o = Mathf.Max(Open, .10f + .06f * Mathf.Sin(t * 1.1f)); for (int i = 0; i < 8; i++) { var p = bud["petal_" + i]; if (p) p.localRotation = petals[i] * Quaternion.Euler(Mathf.Lerp(0, 105, o), 0, 0); }
+            var was = top.position; top.position = foot + Vector3.up * (height - .05f) + Bend(height); var hero = V.Hero; if (!now && !holds && hero && hero.Ground_ && V.Playing && (hero.Feet - was).Flat().sqrMagnitude < 12 && Mathf.Abs(hero.Feet.y - was.y) < 1.3f) hero.Body.Move((top.position - was).Flat()); // whoever stands at the very top sways along and does not slide off
+            top.localScale = Vector3.one * Mathf.Lerp(.5f, 1, Mathf.Clamp01((height - 3) / 9)); bud.T.position = foot + Vector3.up * (height + .05f) + Bend(height); float size = Mathf.Lerp(.55f, 1.25f, height / 50); size = Mathf.Lerp(size, Mathf.Min(size, .62f), room); bud.T.localScale = Vector3.one * size * (1 + gulp * .12f * Mathf.Sin(gulp * 20)); float o = Mathf.Max(Open, .10f + .06f * Mathf.Sin(t * 1.1f)); for (int i = 0; i < 8; i++) { var p = bud["petal_" + i]; if (p) p.localRotation = petals[i] * Quaternion.Euler(Mathf.Lerp(0, 105, o), 0, 0); }
         }
     }
 

@@ -10,7 +10,7 @@ namespace HotMitts
     public class QuiltScreen : VisualElement
     {
         static readonly Color Dusk = new Color(.085f, .06f, .24f, 1), Cocoa = More.Hex("6a4a44"), Leaf = More.Hex("1b7f5c"), Berry = More.Hex("a3303c"), Grape = More.Hex("5a4a8c"); const float Dim = .66f; static readonly string[] CoinIcons = { "seed", "button", "spool" };
-        readonly Ui ui; Valley v; Game g; public bool Open { get; private set; } int page, openedAt; float closing = -1, closedAt = -9, width, height, wide; bool border, stale;
+        readonly Ui ui; Valley v; Game g; public bool Open { get; private set; } int page, openedAt; float closing = -1, closedAt = -9, width, height, wide; Vector2 edge; bool border, stale;
         readonly QuiltCloth cloth; readonly QuiltShelf shelf = new QuiltShelf(); readonly QuiltDiary diary = new QuiltDiary(); readonly VisualElement column; readonly Cloth card; readonly VisualElement[] lit = new VisualElement[3]; readonly Label[] keys = new Label[4];
         readonly Label[] money = new Label[3]; readonly VisualElement[] coins = new VisualElement[3]; readonly float[] counted = new float[3];
         // the card about a patch, and the one about everything else
@@ -53,7 +53,7 @@ namespace HotMitts
 
         public void Unroll()
         {
-            if (g == null || Open && closing < 0 || Time.unscaledTime - closedAt < .15f) return; if (!QuiltArt.Ready) QuiltArt.Finish(); Open = true; closing = -1; openedAt = Time.frameCount; this.Show(true); ui.Hud.style.opacity = 0; width = 0; border = stale = false; for (int i = 0; i < 3; i++) { counted[i] = g.Purse((Coin)i); money[i].Say(More.Short((long)counted[i])); }
+            if (g == null || Open && closing < 0 || Time.unscaledTime - closedAt < .15f) return; if (!QuiltArt.Ready) QuiltArt.Finish(); Open = true; closing = -1; openedAt = Time.frameCount; this.Show(true); ui.Hud.style.opacity = 0; width = 0; border = stale = false; for (int i = 0; i < 3; i++) { counted[i] = g.Purse((Coin)i); Money(i); }
             First(); Fit(); cloth.Open(); ui.App.Sound.Play("quilt_open", .85f); Turn(0, true); column.Tween(.34f, k => column.style.translate = new Translate((1 - Ease.OutBack(k, 1.1f)) * 460, 0)); this.Tween(.2f, k => { if (closing < 0) style.backgroundColor = new Color(Dusk.r, Dusk.g, Dusk.b, Dim * k); });
         }
 
@@ -73,7 +73,7 @@ namespace HotMitts
         }
 
         /// <summary>Places everything for this shape of screen. With a bigger interface the panel has fewer points than the quilt needs, so it is drawn a little smaller then.</summary>
-        void Fit() { float w = ui.Root.resolvedStyle.width, h = ui.Root.resolvedStyle.height; if (!(w > 100) || Mathf.Abs(w - width) < 1 && Mathf.Abs(h - height) < 1) return; width = w; height = h; float k = Mathf.Min(1, h / 900); w /= k; h /= k; style.width = w; style.height = h; style.scale = new Scale(new Vector3(k, k, 1)); float col = w < 1300 ? 372 : w < 1500 ? 388 : w < 1750 ? 404 : 452; column.style.width = wide = col; cloth.Free = new Rect(12, 14, w - col - 40, h - 28); if (page == 1) shelf.Lay(g, cloth.Free); else if (page == 2) diary.Lay(g, cloth.Free); }
+        void Fit() { float w = ui.Root.resolvedStyle.width, h = ui.Root.resolvedStyle.height; var e = ui.Menus.Edge(); if (!(w > 100) || Mathf.Abs(w - width) < 1 && Mathf.Abs(h - height) < 1 && e == edge) return; width = w; height = h; edge = e; float k = Mathf.Min(1, h / 900); w /= k; h /= k; e /= k; style.width = w; style.height = h; style.scale = new Scale(new Vector3(k, k, 1)); float col = w < 1300 ? 372 : w < 1500 ? 388 : w < 1750 ? 404 : 452; column.style.width = wide = col; column.style.right = 16 + e.y; cloth.Free = new Rect(12 + e.x, 14, w - col - 40 - e.x - e.y, h - 28); if (page == 1) shelf.Lay(g, cloth.Free); else if (page == 2) diary.Lay(g, cloth.Free); }
 
         // ---- the card ----------------------------------------------------------------------------------
 
@@ -120,7 +120,7 @@ namespace HotMitts
 
         void Other()
         {
-            int i = shelf.Sel; string pic, or, kind, who, say; if (i < 18) { or = "keepsake"; var k = Keepsakes.All[i]; bool mine = g.Has(k.Id); pic = mine ? "k_" + k.Model : "u_question"; kind = mine ? "Keepsake" : "Under a cloth"; who = mine ? k.Name : "Something"; say = mine ? k.Effect : $"Still out there. It was last seen near {The(Plan.Heaps[Plan.Keeps[i].Heap].Name)}."; }
+            int i = shelf.Sel; string pic, or, kind, who, say; if (i < 18) { or = "keepsake"; var k = Keepsakes.All[i]; bool mine = g.Has(k.Id); pic = mine ? "k_" + k.Model : "u_question"; kind = mine ? "Keepsake" : "Under a cloth"; who = mine ? k.Name : "Something"; say = mine ? k.Told : $"Still out there. It was last seen near {The(Plan.Heaps[Plan.Keeps[i].Heap].Name)}."; }
             else { or = "u_hug"; i -= 18; var (model, name, line) = Neighbour.All[i]; bool free = g.S.neighbours[i]; pic = free ? "n_" + model : "u_question"; kind = free ? "Neighbour" : "An empty hoop"; who = free ? name : "Somebody"; say = free ? "“" + line + "”" : $"Still frozen, somewhere near {The(Plan.Heaps[Plan.Neighbours[i].Heap].Name)}. Help is worth a spool."; }
             Face(pic, or); otherKind.Say(kind); otherName.Show(true); otherName.Say(who); otherText.Say(say); face.Bounce(.1f);
         }
@@ -132,10 +132,12 @@ namespace HotMitts
         float again; Vector2Int hold;
         public void Tick(float dt)
         {
-            Fit(); if (stale && closing < 0) { stale = false; cloth.Look(); if (page == 0) { Card(false); Border(); } } if (page == 0) cloth.Tick(dt); for (int i = 0; i < 3; i++) { float to = g.Purse((Coin)i); if (counted[i] == to) continue; int before = (int)counted[i]; counted[i] = Mathf.Abs(to - counted[i]) < .6f ? to : Mathf.Lerp(counted[i], to, Ease.Towards(9, dt)); if ((int)counted[i] == before && counted[i] != to) continue; money[i].Say(More.Short(Mathf.RoundToInt(counted[i]))); ui.App.Sound.Play("coin_count", .22f, 1.1f); }
+            Fit(); if (stale && closing < 0) { stale = false; cloth.Look(); if (page == 0) { Card(false); Border(); } } if (page == 0) cloth.Tick(dt); for (int i = 0; i < 3; i++) { float to = g.Purse((Coin)i); if (counted[i] == to) continue; int before = (int)counted[i]; counted[i] = Mathf.Abs(to - counted[i]) < .6f ? to : Mathf.Lerp(counted[i], to, Ease.Towards(9, dt)); if ((int)counted[i] == before && counted[i] != to) continue; Money(i); ui.App.Sound.Play("coin_count", .22f, 1.1f); }
             if (closing >= 0) { closing += dt; float k = Mathf.Clamp01(closing / .3f); column.style.translate = new Translate(Ease.InCubic(k) * 460, 0); style.backgroundColor = new Color(Dusk.r, Dusk.g, Dusk.b, Dim * (1 - k)); shelf.style.opacity = diary.style.opacity = 1 - k; if (k >= 1) { shelf.style.opacity = diary.style.opacity = 1; Close(); } return; }
-            bool pad = Controls.Now == Controls.Kind.Pad, touch = Controls.Now == Controls.Kind.Touch; Hint(0, touch ? null : pad ? "LB" : "Q"); Hint(1, touch ? null : pad ? "RB" : "E"); Hint(2, touch ? null : pad ? "B" : "Tab"); Hint(3, touch || border ? null : pad ? "A" : "Enter"); growYes.Thread = growNo.Thread = !border ? new Color(1, 1, 1, .75f) : Mathf.Repeat(Time.unscaledTime, .6f) < .3f ? Kit.Honey : Color.white; cloth.Marked = !border; if (Time.frameCount > openedAt + 1) Keys(dt);
+            bool pad = Controls.Now == Controls.Kind.Pad, touch = Controls.Now == Controls.Kind.Touch; Hint(0, touch ? null : pad ? "LB" : Controls.Key(Act.Flash)); Hint(1, touch ? null : pad ? "RB" : Controls.Key(Act.Use)); Hint(2, touch ? null : pad ? "B" : "Tab"); Hint(3, touch || border ? null : pad ? "A" : "Enter"); growYes.Thread = growNo.Thread = !border ? new Color(1, 1, 1, .75f) : Mathf.Repeat(Time.unscaledTime, .6f) < .3f ? Kit.Honey : Color.white; cloth.Marked = !border; if (Time.frameCount > openedAt + 1) Keys(dt);
         }
+        /// <summary>Says how much is in a purse. A long number takes some room from the other two.</summary>
+        void Money(int i) { money[i].Say(More.Short(Mathf.RoundToInt(counted[i]))); money[i].style.fontSize = money[i].text.Length > 3 ? 27 : 30; float all = 0; foreach (var m in money) all += Share(m); for (int k = 0; k < 3; k++) money[k].parent.style.width = Length.Percent(96 * Share(money[k]) / all); static float Share(Label m) => m.text.Length > 3 ? 1.45f : 1; }
         void Hint(int i, string key) { keys[i].Show(key != null); if (key != null) keys[i].Say(key); }
 
         void Keys(float dt)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 namespace HotMitts
@@ -28,6 +29,8 @@ namespace HotMitts
         public readonly List<Thing> Things = new List<Thing>(); public readonly List<Mark> Marks = new List<Mark>(); public Thing Near; public bool Ready, Paused, Playing; public float Thaw, ThawShown; float stop, aimWait, saveWait; public float Clock; public Level Detail = Level.Full; public enum Level { Low, Middle, Full }
         public int KettleGoal, PlanterGoal; readonly float[] gone = new float[64]; public event Action Saved; float pickRun, musicWait; int pickStep;
 
+        /// <summary>The Long Night is lost: nothing of this valley is kept any more.</summary>
+        public bool Lost;
         /// <summary>How far spring may get before the Sun is up: weather and meadows stop here, the number on the display does not.</summary>
         public float Spring = 1;
         public float HomeRadius => 15 + 1.8f * G.S.size; public Vector3 HomeSpot => Ground.On(Plan.Start, .1f); public bool OnStalk => Village != null && Village.OnStalk(Hero.Feet);
@@ -40,9 +43,9 @@ namespace HotMitts
             Now = this; if (save.mode == Mode.HighSummer && save.seconds <= 0) Everything(save); G = new Game(save); Sound = sound; Music = music; UI = ui; Detail = detail; Application.targetFrameRate = Application.isEditor && Application.isBatchMode ? 45 : Application.isMobilePlatform ? 60 : -1; for (int a = 8; a < 15; a++) for (int b = a; b < 15; b++) Physics.IgnoreLayerCollision(a, b, false); Physics.IgnoreLayerCollision(On.Loose, On.Hero); Physics.IgnoreLayerCollision(On.Loose, On.Helper); Physics.IgnoreLayerCollision(On.Helper, On.Hero); Physics.IgnoreLayerCollision(On.Helper, On.Helper);
             foreach (var pack in new[] { "hero", "ice", "works", "valley", "stalk", "sky", "keepsakes", "neighbours", "helpers" }) { Art.Load(pack); done(.02f); yield return null; }
             T Add<T>(string name) where T : Component { var go = new GameObject(name); go.transform.SetParent(transform, false); return go.AddComponent<T>(); }
-            Look = Add<Look>("look"); Look.Build(); yield return null; Ground = Add<Ground>("ground"); Ground.Build(Plan.Heaps.Count); done(.3f); yield return null;
+            Look = Add<Look>("look"); Look.Build(); Look.Suit(detail); yield return null; Ground = Add<Ground>("ground"); Ground.Build(Plan.Heaps.Count); done(.3f); yield return null;
             var holes = new List<IceField.Hole>(); Finds = Add<Finds>("finds"); Finds.Holes(holes); Ice = Add<IceField>("ice"); Ice.MaxTumbling = detail == Level.Full ? 280 : detail == Level.Middle ? 150 : 80; Ice.Build(holes, save.ice); done(.6f); yield return null;
-            Loose = Add<Loose>("loose"); Loose.Ice = Ice; Loose.MaxChips = detail == Level.Low ? 700 : 1300; Flora = Add<Flora>("flora"); Flora.Density = detail == Level.Full ? 1 : detail == Level.Middle ? .7f : .4f; Flora.Far = detail == Level.Low ? 40 : 62; Ground.Woke = Flora.Wake; Ground.Iced = Ice.Covered;
+            Loose = Add<Loose>("loose"); Loose.Ice = Ice; Loose.MaxChips = detail == Level.Low ? 700 : 1300; Loose.MaxPuffs = detail == Level.Low ? 250 : 500; Flora = Add<Flora>("flora"); Flora.Density = detail == Level.Full ? 1 : detail == Level.Middle ? .7f : .4f; Flora.Far = detail == Level.Low ? 40 : 62; Ground.Woke = Flora.Wake; Ground.Iced = Ice.Covered;
             Eye = Add<Eye>("camera"); Eye.Build(); Sound.Ear = Eye.T; Fx = Add<Fx>("fx"); Fx.Lite = detail == Level.Low; Fx.Amount = detail == Level.Low ? .55f : detail == Level.Middle ? .8f : 1; Fx.Build(Eye.T); done(.7f); yield return null;
             Scenery = Add<Scenery>("scenery"); Scenery.Build(this); done(.82f); yield return null; Village = Add<Village>("village"); Village.Build(this); Finds.Build(this); done(.9f); yield return null;
             Hero = Add<Hero>("coalby"); Hero.Build(this); Fx.Shade(Hero.transform, 1.15f, .62f, FloorAt); Shots = Add<Shots>("shots"); Shots.Build(this); Crew = Add<Crew>("crew"); Crew.Build(this); Wild = Add<Wild>("wild"); Wild.Build(this); Night = Add<Night>("night"); Night.Build(this); Guide = Add<Guide>("guide"); Guide.Build(this);
@@ -71,7 +74,7 @@ namespace HotMitts
         void Broke(int i, Cause cause, Vector3 from)
         {
             var p = Ice.At[i]; int kind = Ice.Kind[i], worth = IceField.Worth[kind]; float size = Ice.Size[i].x; G.S.tally.blocks++; if (G.Has(K.Horseshoe) && UnityEngine.Random.value < .1f) { worth *= 3; Fx.Star(p, Fx.Gold, 2, .3f); }
-            var push = (p - from).normalized * (cause == Cause.Punch ? 2.4f : 3.2f); if (cause is Cause.Punch or Cause.Crack or Cause.Wave) push = (Hero.Chest - p).normalized * 2.2f; float far = (p - Eye.T.position).magnitude; float k = burstN > 40 ? .25f : burstN > 14 ? .55f : 1; if (far > 60) k *= .4f; Fx.Shatter(p, size, kind, push, k);
+            var push = (p - from).normalized * (cause == Cause.Punch ? 2.4f : 3.2f); if (cause is Cause.Punch or Cause.Crack or Cause.Wave) push = (Hero.Chest - p).normalized * 2.2f; float far = (p - Eye.T.position).magnitude; float k = burstN > 40 ? .2f : burstN > 24 ? .35f : burstN > 10 ? .6f : 1; if (far > 60) k *= .4f; Fx.Shatter(p, size, kind, push, k); if (cause == Cause.Punch) Fx.Bang(p, size * 1.5f + .5f, .20f, true); else if (burstN < 12 && far < 40 && cause != Cause.Sun) Fx.Bang(p, size * 1.25f, .15f, true); if (Ice.HeapLeft[Ice.Heap[i]] == 0) Fx.Last(p, kind);
             burstN++; burst = .25f; string s = size > 1.7f ? "ice_break_big" : "ice_break"; Sound.At(s, p, cause == Cause.Punch ? .95f : .62f, Mathf.Lerp(1.18f, .80f, kind / 3f), 70, .07f);
             int pieces = burstN > 60 ? 1 : burstN > 20 ? 2 : Mathf.Min(6, 2 + kind); if (cause == Cause.Sun) { Shots.Swallow(p, worth, kind); return; }
             if (cause == Cause.Geyser) { for (int n = 0; n < Mathf.Min(2, pieces); n++) Loose.Throw(Bit.Chip, p, Vector3.up * UnityEngine.Random.Range(12f, 20f) + UnityEngine.Random.insideUnitSphere * 5, worth / 2 + (n == 0 ? worth % 2 : 0), kind, UnityEngine.Random.Range(.3f, .9f), KettleGoal); } else Loose.Shatter(p, size, worth, kind, push, pieces);
@@ -100,11 +103,28 @@ namespace HotMitts
         // ---- freezing ----------------------------------------------------------------------------------
 
         public void Froze() => StartCoroutine(Rescue());
+        /// <summary>A dandelion comes down, takes the block of ice with Coalby in it by the chimney, and off they go. He thaws at home, in front of the fire.</summary>
         IEnumerator Rescue()
         {
-            var s = G.S; Music.Sting("stinger_freeze"); if (s.chips + s.puffs > 0) { s.bundle = true; s.bundleChips = s.chips + (s.bundle ? s.bundleChips / 2 : 0); s.bundlePuffs = s.puffs; var f = Hero.Feet; s.bx = f.x; s.by = f.y; s.bz = f.z; s.chips = s.puffs = 0; Finds.Bundle(); }
-            yield return new WaitForSeconds(1.5f); if (Night.OnFreeze()) yield break; Sound.Play("rescue", .8f); UI.Blink(.9f, () => { Hero.Put(HomeSpot, 180); Eye.Snap(Hero.Chest, 180); Hero.Thaw(); Fx.Glitter(Hero.Chest, Fx.Gold, 30, 4); G.Touch(); UI.Say(s.bundle ? "A dandelion carried you home. Your bundle is still out there." : "A dandelion carried you home.", 3.6f); });
+            var s = G.S; Music.Sting("stinger_freeze"); Lost |= Night.Deadly; bool two = s.bundle && s.chips + s.puffs > 0; if (s.chips + s.puffs > 0) { s.bundle = true; s.bundleChips = s.chips + s.bundleChips / 2; s.bundlePuffs = s.puffs + (s.bundlePuffs + 1) / 2; var f = Hero.Feet; s.bx = f.x; s.by = f.y; s.bz = f.z; s.chips = s.puffs = 0; Finds.Bundle(false); }
+            yield return new WaitForSeconds(1.0f); if (Night.OnFreeze()) yield break;
+            // the camera stays where it is and looks after him; he comes a little towards it, out of the ice
+            var from = Hero.Feet; float yaw = Hero.Facing, t = 0; bool gone = false, over = false; var eye = Eye.T.position; var back = (eye - from).Flat().normalized; var look = eye + Eye.T.forward * Mathf.Max(3, (Hero.Chest - eye).magnitude); Eye.Cut(eye, look, Eye.Cam.fieldOfView); Sound.Play("rescue", .8f);
+            // the hearth of the Long Night can go out meanwhile: that scene has the camera then
+            bool Late() { if (!Guide.Acting) return false; Hero.Seed = -1; Hero.Put(HomeSpot, 0); Hero.Thaw(); if (s.bundle) Finds.Bundle(); return true; }
+            for (; !over; t += Time.deltaTime)
+            {
+                if (Late()) yield break;
+                float up = t - .55f; Hero.Seed = Mathf.Min(1, t / .55f); if (up > 0 && up - Time.deltaTime <= 0) { Sound.Play("ice_fall", .5f, 1.2f); Fx.Puff(from, Fx.SnowC, 10, 2, .6f, .8f); Fx.Shards(from + Vector3.up * .2f, .5f, 0, 8, 1.5f, Vector3.up); }
+                if (up > 0) { float k = up / 1.9f; Hero.Put(from + back * (1.7f * Ease.InOut(up / 1.1f)) + new Vector3(Mathf.Sin(up * 2.1f) * .35f, 7 * k * k * (1.5f - .5f * k), 0), yaw + Mathf.Sin(up * 2.6f) * 14 * Mathf.Min(1, up)); } float gaze = Ease.InOut(t / 1.3f); Eye.SceneAt = eye + Vector3.up * (.5f * gaze); Eye.SceneLook = Vector3.Lerp(look, Hero.Chest + Vector3.up * .9f, gaze);
+                if (!gone && t > 1.75f) { gone = true; UI.Blink(.8f, () => over = true); } yield return null;
+            }
+            // and down again in the square
+            var home = HomeSpot; Eye.Snap(home + Vector3.up * .95f, 0); for (t = 0; t < 1; t += Time.deltaTime / .75f) { if (Late()) yield break; Hero.Seed = 1; Hero.Put(home + Vector3.up * (2.6f * (1 - t) * (1 - t)), 0); Eye.Snap(home + Vector3.up * .95f, Eye.Yaw, Eye.Pitch); yield return null; }
+            Landed(); UI.Say(two ? "A dandelion carried you home. Half of your old bundle is in the new one." : s.bundle ? "A dandelion carried you home. Your bundle is still out there." : "A dandelion carried you home.", 3.6f); for (t = 0; t < 1; t += Time.deltaTime / .9f) { Hero.Seed = 1 + t; yield return null; } Hero.Seed = -1;
         }
+        /// <summary>He stands in the square and the ice falls off him.</summary>
+        void Landed() { Hero.Put(HomeSpot, 0); Hero.Thaw(); Fx.Shatter(Hero.Chest, 1.5f, 0, Vector3.up * 2, 1.5f); Fx.Glitter(Hero.Chest, Fx.Gold, 30, 4); Fx.Ring(Hero.Feet, 3, new Color(1.6f, .9f, .3f, .9f), .6f); Sound.Play("ice_break", .6f, 1.1f); Hero.Rig.Land(7); if (G.S.bundle) Finds.Bundle(); G.Touch(); }
 
         // ---- every frame -------------------------------------------------------------------------------
 
@@ -121,8 +141,8 @@ namespace HotMitts
 
         void LateUpdate()
         {
-            if (!Ready) return; float dt = Paused ? 0 : Mathf.Min(Time.deltaTime, .05f), real = Mathf.Min(Time.unscaledDeltaTime, .05f); if (!Paused) Eye.Tick(Hero.Chest + Vector3.up * .95f, Hero.Speed, Hero.Ground_, real); Flora.Tick(Eye.T.position); float flick = 1 + .10f * Mathf.Sin(Clock * 11) + .08f * Mathf.Sin(Clock * 17.3f); var belly = Hero.Rig.Belly; Look.Heat(0, Ground.On(Vector2.zero, 2.1f), HomeRadius + 4, new Color(1f, .50f, .17f), 1.35f * flick * Mathf.Lerp(1, .55f, Thaw) * Village.HearthPower); Look.Heat(1, belly + Hero.transform.forward * .9f, 7.5f, new Color(1f, .52f, .18f), (.35f + .85f * Hero.Warmth / G.WarmthMax) * flick * Mathf.Lerp(1.15f, .6f, Thaw));
-            Eye.Less = UI.LessMotion; Look.Frost = Mathf.Lerp(Look.Frost, Hero.Frozen ? 1 : Mathf.Clamp01(1 - Hero.Warmth / (G.WarmthMax * .25f)) * .6f + Hero.Chill * .4f, Ease.Towards(3, real)); Look.Night = Night.Dark; Look.Set(Mathf.Min(ThawShown, Spring), dt); Shader.SetGlobalVector("_Hero", new Vector4(Hero.Chest.x, Hero.Chest.y, Hero.Chest.z, Playing && !Eye.Borrowed ? 1 : 0)); Fx.Sky(Look.Now.Snow, Look.Now.Wet, ThawShown, Mathf.Lerp(1, .3f, ThawShown)); Sounds(real);
+            if (!Ready) return; float dt = Paused ? 0 : Mathf.Min(Time.deltaTime, .05f), real = Mathf.Min(Time.unscaledDeltaTime, .05f); if (!Paused) Eye.Tick(Hero.Chest + Vector3.up * .95f, Hero.Speed, Hero.Ground_, real); Flora.Tick(Eye.T.position); Loose.Draw(Eye.Cam); float flick = 1 + .10f * Mathf.Sin(Clock * 11) + .08f * Mathf.Sin(Clock * 17.3f); var belly = Hero.Rig.Belly; Look.Heat(0, Ground.On(Vector2.zero, 2.1f), HomeRadius + 4, new Color(1f, .50f, .17f), 1.35f * flick * Mathf.Lerp(1, .55f, Thaw) * Village.HearthPower); Look.Heat(1, belly + Hero.transform.forward * .9f, 7.5f, new Color(1f, .52f, .18f), (.35f + .85f * Hero.Warmth / G.WarmthMax) * flick * Mathf.Lerp(1.15f, .6f, Thaw));
+            Fx.Calm = Ice.Calm = Eye.Less = UI.LessMotion; Look.Frost = Mathf.Lerp(Look.Frost, Hero.Frozen ? 1 : Mathf.Clamp01(1 - Hero.Warmth / (G.WarmthMax * .25f)) * .6f + Hero.Chill * .4f, Ease.Towards(3, real)); Look.Night = Night.Dark; Look.Set(Mathf.Min(ThawShown, Spring), dt); var clear = Hero.Chest; if (Hero.Frozen) clear += (clear - Eye.T.position).normalized * 2.2f; Shader.SetGlobalVector("_Hero", new Vector4(clear.x, clear.y, clear.z, Playing && (!Eye.Borrowed || Hero.Frozen) ? 1 : 0)); Fx.Sky(Look.Now.Snow, Look.Now.Wet, ThawShown, Mathf.Lerp(1, .3f, ThawShown)); Sounds(real);
         }
 
         void Sounds(float dt)
@@ -137,7 +157,13 @@ namespace HotMitts
             UI.Prompt(Near == null ? null : Controls.Key(Act.Use), text); if (Near != null && Controls.Down(Act.Use)) Near.Use();
         }
 
-        public void Keep() { saveWait = 0; var s = G.S; if (Hero && !Hero.Frozen) { var p = Hero.Feet; if (OnStalk) p = HomeSpot; s.x = p.x; s.y = p.y; s.z = p.z; s.placed = true; } s.ice = Ice.Store(); s.loose = Loose.Store(); s.when = DateTime.Now.ToString("yyyy-MM-dd HH:mm"); Saved?.Invoke(); }
+        public void Keep()
+        {
+            // whoever is frozen is as good as home: the dandelion is on its way
+            saveWait = 0; if (Lost) return; var s = G.S; var p = Hero.Frozen || OnStalk ? HomeSpot : Hero.Feet; if (Hero.Frozen) s.warmth = G.WarmthMax; s.x = p.x; s.y = p.y; s.z = p.z; s.placed = true; s.ice = Ice.Store(); s.loose = Loose.Store(); s.when = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            // what is just being boiled or carried waits in line again in the save
+            int chips = Village.Kettle.Inside + Shots.Chips, puffs = 0; foreach (var h in Crew.All) if (h.Kind == Helper.Sort.Picnic) puffs += h.Load; else chips += h.Load; s.kettleQueue += chips; s.stalkQueue += puffs; Saved?.Invoke(); s.kettleQueue -= chips; s.stalkQueue -= puffs;
+        }
         void OnDestroy() { Time.timeScale = 1; if (Now == this) Now = null; }
     }
 }

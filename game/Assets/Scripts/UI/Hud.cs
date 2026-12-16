@@ -16,8 +16,8 @@ namespace HotMitts
         readonly Marks marks = new Marks(); readonly Bubbles bubbles = new Bubbles(); readonly Thumbs touch; readonly Pops pops; readonly Moments stage = new Moments(); readonly ThawRibbon ribbon = new ThawRibbon(); readonly Embers embers = new Embers(); readonly Steam steam = new Steam(); readonly GoalTag goal = new GoalTag(); readonly Candle candle = new Candle();
         readonly Pouch basket = new Pouch("basket", More.Hex("a5e4ff"), More.Hex("3f9fe6"), true), net = new Pouch("net", More.Hex("ffd9e6"), More.Hex("f2779c")); readonly PurseTag seeds = new PurseTag("seed"), buttons = new PurseTag("button"), spools = new PurseTag("spool");
         readonly RoundPatch quilt = new RoundPatch(68, Kit.Plum, "quilt", .80f); readonly VisualElement quiltRow; readonly KeyCap quiltKey = new KeyCap(30); readonly TrickPatch[] row;
-        readonly VisualElement prompt = Kit.Row(), line = Kit.Centre(); readonly KeyCap promptKey = new KeyCap(38); readonly Label lineText = Kit.Text("", 24, Color.white); readonly Fat promptText = new Fat(26, Color.white);
-        readonly Drawing aim, aimRing; float aimWait, aimOpen, lineLeft, lineOpen, promptOpen, shown = 1, time, count; bool inReach, asked, touchMode, lefty; int affordable; string askKey, askText; Vector2 size; Vector4 edge; Controls.Kind keys = (Controls.Kind)(-1);
+        readonly VisualElement prompt = Kit.Row(), line = Kit.Centre(), click = Kit.Row(Kit.Icon("u_mouse", 44).Gap(0, 0, 10), Kit.Text("Click to look around", 26, Color.white)); readonly KeyCap promptKey = new KeyCap(38); readonly Label lineText = Kit.Text("", 24, Color.white); readonly Fat promptText = new Fat(26, Color.white);
+        readonly Drawing aim, aimRing; float aimWait, aimOpen, lineLeft, lineOpen, promptOpen, clickWait, clickOpen, shown = 1, time, count; bool inReach, asked, touchMode, lefty; int affordable; string askKey, askText; Vector2 size; Vector4 edge; Controls.Kind keys = (Controls.Kind)(-1);
 
         /// <summary>Extra room at the edges (left, top, right, bottom), as if the screen had a notch. For tests.</summary>
         public static Vector4 Notch;
@@ -35,10 +35,10 @@ namespace HotMitts
                 new TrickPatch(Act.Home, Kit.Blue, "u_home", v => v.G.Has(K.SnowGlobe), v => (v.Hero.HomeLeft / Game.HomeWait, v.Hero.HomeLeft), v => true),
             };
             foreach (var t in row) tricks.Add(t); tricks.style.justifyContent = Justify.Center;
-            prompt.Pad(12, 7); prompt.style.paddingRight = 20; Trim.Pill(prompt, 26, .72f); prompt.Add(promptKey.Gap(0, 0, 12)); prompt.Add(promptText); line.Pad(24, 9); Trim.Pill(line, 24, .78f); line.Add(lineText.Wrap(900).Middle());
+            prompt.Pad(12, 7); prompt.style.paddingRight = 20; Trim.Pill(prompt, 26, .72f); prompt.Add(promptKey.Gap(0, 0, 12)); prompt.Add(promptText); click.Pad(16, 8); click.style.paddingRight = 24; Trim.Pill(click, 30, .78f); line.Pad(24, 9); Trim.Pill(line, 24, .78f); line.Add(lineText.Wrap(900).Middle());
             quiltRow = Kit.Centre(quilt, quiltKey.At(null, null, null, -20)).Gap(0, 8, -10); right.style.alignItems = Align.FlexEnd; stack.style.alignItems = Align.FlexStart;
             stack.With(Kit.Row(basket, net.Gap(12)).Gap(0, 0, 0, 14), embers, steam.Gap(8, 9)); left.style.alignItems = Align.FlexStart; left.With(goal, candle.Gap(0, 12));
-            safe.With(left, ribbon, right.With(seeds, buttons, spools, quiltRow), stack, tricks, Wide(prompt, 152)); gear.With(marks, Kit.Centre(aimRing, aim).Fill(), touch, safe); aim.style.position = aimRing.style.position = Position.Absolute; Add(gear); Add(talk.With(bubbles, Wide(line, 218), stage)); Add(pops);
+            safe.With(left, ribbon, right.With(seeds, buttons, spools, quiltRow), stack, tricks, Wide(prompt, 152)); gear.With(marks, Kit.Centre(aimRing, aim).Fill(), Kit.Centre(click.Gap(0, 190)).Fill(), touch, safe); aim.style.position = aimRing.style.position = Position.Absolute; Add(gear); Add(talk.With(bubbles, Wide(line, 218), stage)); Add(pops);
         }
         // a row over the whole width, so that what is in it stays in the middle
         static VisualElement Wide(VisualElement inside, float bottom) { var e = Kit.Centre(inside).At(0, null, 0, bottom); e.style.height = 60; return e; }
@@ -73,7 +73,7 @@ namespace HotMitts
             {
                 embers.Tick(h.Warmth / Game.CoalSeconds, G.Coals, h.Warmth < G.WarmthMax * .25f && !h.Home, dt, calm); steam.Tick(h.Breath / G.BreathMax, h.Tired > 0 || h.Breath < G.BreathMax * .2f, dt); basket.Tick(s.chips, G.BasketRoom, dt, calm); net.Tick(s.puffs, G.NetRoom, dt, calm); seeds.Tick(s.seeds, dt); buttons.Tick(s.buttons, dt); spools.Tick(s.spools, dt);
                 ribbon.Tick(s.finished ? 1 : v.ThawShown, dt, calm); goal.Tick(v.Guide, dt, calm); candle.Tick(v.Night, G, dt, calm); if (!touchMode) foreach (var t in row) t.Tick(v, dt, calm); Quilt(dt); Aim(dt, calm); marks.Tick(v, W, H, dt, calm);
-                promptOpen = Mathf.MoveTowards(promptOpen, asked && !touchMode && !h.Frozen ? 1 : 0, dt * 6); Grow(prompt, promptOpen, calm); if (touchMode && !busy && !scene) touch.Tick(v, asked ? askText : null, affordable, dt, calm);
+                promptOpen = Mathf.MoveTowards(promptOpen, asked && !touchMode && !h.Frozen ? 1 : 0, dt * 6); Grow(prompt, promptOpen, calm); clickWait = Controls.WantLock ? clickWait + dt : 0; clickOpen = Mathf.MoveTowards(clickOpen, clickWait > .7f ? 1 : 0, dt * 6); Grow(click, clickOpen, calm); if (touchMode && !busy && !scene) touch.Tick(v, asked ? askText : null, affordable, dt, calm);
             }
             if (busy) return; lineLeft -= dt; lineOpen = Mathf.MoveTowards(lineOpen, lineLeft > 0 ? 1 : 0, dt * 6); Grow(line, lineOpen, calm); bubbles.Tick(v, W, H, dt); stage.Tick(W, dt, calm); pops.Tick(v, W, H, dt, this);
         }
@@ -97,8 +97,13 @@ namespace HotMitts
             var a = App.Safe; float kx = W / Mathf.Max(1, Screen.width), ky = H / Mathf.Max(1, Screen.height); var e = new Vector4(a.xMin * kx, (Screen.height - a.yMax) * ky, (Screen.width - a.xMax) * kx, a.yMin * ky) + Notch; bool t = Controls.Now == Controls.Kind.Touch, l = ui.App.Profile.leftHanded;
             if (keys != Controls.Now) { keys = Controls.Now; foreach (var k in row) k.Name(); quiltKey.Say(Controls.Key(Act.Quilt)); } if (size.x == W && size.y == H && edge == e && touchMode == t && lefty == l) return;
             size = new Vector2(W, H); edge = e; touchMode = t; lefty = l; safe.style.left = e.x; safe.style.top = e.y; safe.style.right = e.z; safe.style.bottom = e.w; float w = W - e.x - e.z; bool slim = w < 1400; float band = slim ? 340 : 430;
-            left.At(24, 22); goal.Room(Mathf.Min(430, (w - band) / 2 - 44)); ribbon.At((w - band) / 2, 12); ribbon.Width = band; stage.Top = e.y + 118; right.At(null, 20, t ? 116 : 26);
+            // in a narrow window the goal has no room beside the ribbon and hangs below it
+            float beside = (w - band) / 2 - 44; left.At(24, beside < 200 ? 112 : 22); goal.Room(beside < 200 ? Mathf.Clamp(w - 300, 240, 430) : Mathf.Min(430, beside)); ribbon.At((w - band) / 2, 12); ribbon.Width = band; stage.Top = e.y + 118; right.At(null, 20, t ? 116 : 26);
             stack.style.alignItems = t ? Align.Center : Align.FlexStart; stack.At(t ? 0 : 24, null, null, t ? 12 : 16); stack.style.right = t ? new StyleLength(0f) : StyleKeyword.Auto; steam.style.alignSelf = t ? Align.Center : Align.FlexStart;
+            // the bags stay between the stick (its edge is 256 away from the side) and the jump button (357 from the other): they move over on a narrow screen and shrink when that is not enough
+            float part = t ? Mathf.Min(1, (w - 268 - 369) / 400) : 1, over = t ? Mathf.Min(0, w / 2 - 369 - 200 * part) : 0; stack.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(100)); stack.Zoom(part); stack.Move(l ? -over : over, 0);
+            // and what is said stays beside the buttons, in the middle if that leaves enough for a sentence
+            float far = t ? 336 : 0, near = w - far * 2 < 520 ? 20 : far; line.parent.style.left = t ? (l ? far : near) + e.x : 0; line.parent.style.right = t ? (l ? near : far) + e.z : 0; lineText.style.maxWidth = Mathf.Min(900, w - near - far - 48);
             tricks.Show(!t); tricks.At(slim ? 420 : 0, null, 0, 46); tricks.Zoom(1); if (!t) touch.Release(); touch.Show(t); touch.Lay(W, H, e, l); pops.Clear_();
         }
     }
@@ -390,7 +395,7 @@ namespace HotMitts
         }
         void Open(float W)
         {
-            var (a, b, keep, n) = waiting.Dequeue(); t = 0; isCard = keep != null; if (isCard) { var k = Keepsakes.All[(int)keep.Value]; Kit.Show(face, Kit.HasIcon("k_" + k.Model) ? "k_" + k.Model : "keepsake"); kind.Say($"Keepsake {n} of {Keepsakes.All.Length}"); called.Say(k.Name); called.style.fontSize = k.Name.Length > 14 ? 34 : 40; does.Say(Controls.Now == Controls.Kind.Keys ? k.Effect : k.Effect.Replace("press T", Controls.Now == Controls.Kind.Touch ? "tap the little house" : "press down on the d-pad")); hold = 4.5f; card.Show(true); return; }
+            var (a, b, keep, n) = waiting.Dequeue(); t = 0; isCard = keep != null; if (isCard) { var k = Keepsakes.All[(int)keep.Value]; Kit.Show(face, Kit.HasIcon("k_" + k.Model) ? "k_" + k.Model : "keepsake"); kind.Say($"Keepsake {n} of {Keepsakes.All.Length}"); called.Say(k.Name); called.style.fontSize = k.Name.Length > 14 ? 34 : 40; does.Say(k.Told); hold = 4.5f; card.Show(true); return; }
             title.Say(a); text.Say(b); text.Show(b.Length > 0); float Long(Label l) => l.MeasureTextSize(l.text, 0, MeasureMode.Undefined, 0, MeasureMode.Undefined).x; wide = Mathf.Clamp(Mathf.Max(Long(title.Front), b.Length > 0 ? Long(text) : 0) + 130, 460, W - 160); cloth.Size(wide, Tall); words.Size(wide, Tall - 8); clip.Size(wide, Tall); hold = waiting.Count > 1 ? 1.6f : 3.2f; banner.Show(true); App.Me.Sound.Play("quilt_open", .35f, 1.15f);
         }
         void Unroll(float W, bool calm)
@@ -414,7 +419,7 @@ namespace HotMitts
         public void Add(string icon, int n, VisualElement to)
         {
             One o = null; foreach (var q in all) if (q.Icon == icon) o = q; if (o == null) { o = new One { Icon = icon, Age = -1, Picture = Kit.Icon(icon, 48), Text = new Fat(34, Color.white) }; o.Box = Kit.Row(o.Picture.Gap(0, 0, 4), o.Text); o.Box.style.position = Position.Absolute; o.Box.usageHints = UsageHints.DynamicTransform; all.Add(o); Add(o.Box); o.Box.Show(false); }
-            o.To = to; if (o.Age < 0 || o.Fly >= 0) { o.N = 0; o.Age = 0; o.Fly = -1; o.Box.Show(true); } else o.Box.Bounce(.16f); o.N += n; o.Rest = .30f; o.Text.Say("+" + More.Short(o.N));
+            o.To = to; if (o.Age < 0 || o.Fly >= 0) { o.N = 0; o.Age = 0; o.Fly = -1; o.Box.style.opacity = 0; o.Box.Show(true); } else o.Box.Bounce(.16f); o.N += n; o.Rest = .30f; o.Text.Say("+" + More.Short(o.N));
         }
         public void Tick(Valley v, float W, float H, float dt, VisualElement panel)
         {
