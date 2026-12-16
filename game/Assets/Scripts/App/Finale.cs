@@ -222,7 +222,7 @@ namespace HotMitts
 
         string[] Story()
         {
-            var t = S.tally; var o = new List<string>(); int asleep = 0; foreach (var f in S.neighbours) if (!f) asleep++; string N(long n, string one, string many) => n == 1 ? "one " + one : More.Short(n) + " " + many;
+            var t = S.tally; var o = new List<string>(); int asleep = 0; foreach (var f in S.neighbours) if (!f) asleep++; string N(long n, string one, string many) => n == 0 ? "no " + many : n == 1 ? "one " + one : More.Short(n) + " " + many;
             o.Add("sun|" + (S.mode == Mode.LongNight ? "The Sun says he saw the light and got curious." : "The Sun says he was only resting his eyes."));
             o.Add("u_clock|" + (S.mode == Mode.HighSummer ? (best ? $"{More.Clock(S.finishSeconds)}. Nobody has ever been faster, as far as you know." : $"{More.Clock(S.finishSeconds)}. Your best is {More.Clock(App.Me.Profile.bestSummer)}.") : S.mode == Mode.LongNight ? $"Night {Mathf.Min(S.night + 1, Night.Nights)}, after {More.Clock(S.finishSeconds)}." : $"It took {More.Clock(S.finishSeconds)}, {N(t.blocks, "block", "blocks")} of ice and {N(t.punches, "punch", "punches")}." + (best ? " Your quickest yet." : "")));
             o.Add($"puff|{N(t.puffs, "puff", "puffs")} boiled, {N(t.seeds, "sunseed", "sunseeds")} grown, {N(t.hugs, "hug", "hugs")} given."); o.Add("b_frozen|" + (t.frozen == 0 ? "You never froze once. Not even a bit." : t.frozen == 1 ? "You froze once. It happens to the best stoves." : $"You froze {t.frozen} times. Nobody was counting."));

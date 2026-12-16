@@ -74,7 +74,7 @@ namespace HotMitts
         {
             shadow = Bits.Dusk(More.Hex("17103d").Alpha(.76f)).At(0, 0, null, 0); shadow.style.width = 900; Add(shadow);
             column = Kit.Column().At(64 + Menus.Edge().x, 0); column.style.width = 470; column.style.justifyContent = Justify.Center; Add(column); RegisterCallback<GeometryChangedEvent>(_ => { float k = Mathf.Min(1, layout.height / 890), h = layout.height / k; column.style.top = (layout.height - h) / 2; column.style.height = h; column.style.transformOrigin = new TransformOrigin(0, Length.Percent(50)); column.style.scale = new Scale(new Vector3(k, k, 1)); });
-            column.Add(logo = new Logo(148)); var line = Kit.Text("The sun overslept. The stove did not.", 23, Kit.Cream, false, 1, Kit.Night).Gap(8, 2, 0, 22); column.Add(line); slides.Add(logo); slides.Add(line);
+            column.Add(logo = new Logo(148)); var line = Kit.Text("The Sun overslept. The stove did not.", 23, Kit.Cream, false, 1, Kit.Night).Gap(8, 2, 0, 22); column.Add(line); slides.Add(logo); slides.Add(line);
             var s = App.Latest(); float h = Menus.Thumbs ? 92 : 76;
             if (s != null) { var m = s.mode; First = Line(Button("u_play", "Continue", Modes.Name(m) + " · " + Mathf.FloorToInt(s.thaw * 100 + .01f) + "% thawed · " + Menus.Span(s.seconds) + "\n" + When(s.when), Kit.Orange, 124, () => Menus.Start(m, false), 40)); Line(Button("mitt", "New game", null, Kit.Teal, h, () => Menus.Push(new ModesPage()), 29)); }
             else { First = Line(Button("u_play", "Play", "Dapplebrook, deep winter", Kit.Orange, 112, () => Menus.Start(Mode.Cosy, false), 42)); Line(Button("m_summer", "Other ways to play", null, Kit.Teal, h, () => Menus.Push(new ModesPage()), 27)); }

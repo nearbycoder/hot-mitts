@@ -19,7 +19,7 @@ namespace HotMitts
 
         static FontDefinition Font(string path)
         {
-            var f = FontAsset.CreateFontAsset(Resources.Load<Font>(path), 72, 11, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true); f.hideFlags = HideFlags.DontSave; f.TryAddCharacters("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'\"()+-×%/&→·…–’“”"); return FontDefinition.FromSDFFont(f);
+            var f = FontAsset.CreateFontAsset(Resources.Load<Font>(path), 72, 11, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true); f.hideFlags = HideFlags.DontSave; f.TryAddCharacters("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'\"()+-×%/&·…–’“”"); return FontDefinition.FromSDFFont(f);
         }
 
         /// <summary>The panel everything is drawn on. Call once.</summary>
@@ -112,6 +112,12 @@ namespace HotMitts
             p.fillColor = colour; Kit.Round(p, r, round); p.Fill(); p.fillColor = new Color(1, 1, 1, .10f * colour.a); Kit.Round(p, new Rect(3, 2, r.width - 6, Mathf.Min(r.height * .45f, 26)), round - 3); p.Fill();
             if (seam) Kit.Stitch(p, new Rect(inset, inset, r.width - inset * 2, r.height - inset * 2), Mathf.Max(2, round - inset), thread);
         }
+    }
+
+    /// <summary>A small arrow to the right. It is drawn, as neither of the two fonts has one, and a browser has no others to borrow it from.</summary>
+    public class Arrow : VisualElement
+    {
+        public Arrow(float size, Color colour) { pickingMode = PickingMode.Ignore; style.width = size; style.height = size * .6f; style.flexShrink = 0; generateVisualContent += c => { var p = c.painter2D; float w = size, m = size * .3f, h = size * .24f; p.strokeColor = colour; p.lineWidth = size * .15f; p.lineCap = LineCap.Round; p.lineJoin = LineJoin.Round; p.BeginPath(); p.MoveTo(new Vector2(size * .08f, m)); p.LineTo(new Vector2(w * .9f, m)); p.MoveTo(new Vector2(w * .9f - h, m - h)); p.LineTo(new Vector2(w * .9f, m)); p.LineTo(new Vector2(w * .9f - h, m + h)); p.Stroke(); }; }
     }
 
     /// <summary>Something to press: a patch that sinks in. Works with pointer, touch, and with Enter or the gamepad when it has the focus.</summary>

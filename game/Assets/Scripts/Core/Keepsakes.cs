@@ -21,7 +21,7 @@ namespace HotMitts
             new(K.Watch, "watch", "Pocket Watch", "All your tricks are ready 4 seconds sooner."),
             new(K.Spoon, "spoon", "Good Spoon", "The Kettle gives one extra puff with every batch."),
             new(K.Teapot, "teapot", "Blue Teapot", "Cuppas carry twice as much."),
-            new(K.Soldier, "soldier", "Tin Soldier", "Toasties hit 4 % harder for every patch on your quilt."),
+            new(K.Soldier, "soldier", "Tin Soldier", "Toasties hit 4% harder for every patch on your quilt."),
             new(K.Kite, "kite", "Red Kite", "You float further with the dandelion, and it is ready at once."),
             new(K.MusicBox, "music_box", "Music Box", "Helpers move faster."),
             new(K.Jam, "jam", "Jam Jar", "Chips stick: you can carry twice as many."),
@@ -30,7 +30,7 @@ namespace HotMitts
             new(K.Harmonica, "harmonica", "Harmonica", "A hug wakes every helper nearby."),
             new(K.Sock, "sock", "Wool Sock", "One more coal of warmth."),
             new(K.Lantern, "lantern", "Lantern", "You breathe easier and recover faster."),
-            new(K.Whisk, "whisk", "Grandma's Whisk", "Punch 3 % harder for every patch on your quilt."),
+            new(K.Whisk, "whisk", "Grandma's Whisk", "Punch 3% harder for every patch on your quilt."),
         };
     }
 }

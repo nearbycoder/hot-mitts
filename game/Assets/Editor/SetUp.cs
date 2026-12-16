@@ -34,6 +34,8 @@ public static class SetUp
     static void Screens()
     {
         PlayerSettings.colorSpace = ColorSpace.Linear;
+        // 1 is "Input System Package (New)". New projects start with 0, the old input: then buttons on the screen work, but no key, mouse button or gamepad ever reaches the game.
+        var input = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]); input.FindProperty("activeInputHandler").intValue = 1; input.ApplyModifiedPropertiesWithoutUndo();
         PlayerSettings.defaultScreenWidth = 1600; PlayerSettings.defaultScreenHeight = 900; PlayerSettings.defaultWebScreenWidth = 1600; PlayerSettings.defaultWebScreenHeight = 900;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true; PlayerSettings.allowFullscreenSwitch = true; PlayerSettings.runInBackground = false; PlayerSettings.forceSingleInstance = true;
         PlayerSettings.macRetinaSupport = true; PlayerSettings.gcIncremental = true; PlayerSettings.stripEngineCode = true;

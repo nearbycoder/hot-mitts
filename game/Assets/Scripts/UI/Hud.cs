@@ -17,7 +17,16 @@ namespace HotMitts
         readonly Pouch basket = new Pouch("basket", More.Hex("a5e4ff"), More.Hex("3f9fe6"), true), net = new Pouch("net", More.Hex("ffd9e6"), More.Hex("f2779c")); readonly PurseTag seeds = new PurseTag("seed"), buttons = new PurseTag("button"), spools = new PurseTag("spool");
         readonly RoundPatch quilt = new RoundPatch(68, Kit.Plum, "quilt", .80f); readonly VisualElement quiltRow; readonly KeyCap quiltKey = new KeyCap(30); readonly TrickPatch[] row;
         readonly VisualElement prompt = Kit.Row(), line = Kit.Centre(), click = Kit.Row(Kit.Icon("u_mouse", 44).Gap(0, 0, 10), Kit.Text("Click to look around", 26, Color.white)); readonly KeyCap promptKey = new KeyCap(38); readonly Label lineText = Kit.Text("", 24, Color.white); readonly Fat promptText = new Fat(26, Color.white);
-        readonly Drawing aim, aimRing; float aimWait, aimOpen, lineLeft, lineOpen, promptOpen, clickWait, clickOpen, shown = 1, time, count; bool inReach, asked, touchMode, lefty; int affordable; string askKey, askText; Vector2 size; Vector4 edge; Controls.Kind keys = (Controls.Kind)(-1);
+        readonly Drawing aim, aimRing; float aimWait, aimOpen, lineLeft, lineOpen, lineAge, lineLeast, lineUp, settle, promptOpen, clickWait, clickOpen, shown = 1, time, count; bool inReach, asked, touchMode, lefty; int affordable; string askKey, askText; Vector2 size; Vector4 edge; Controls.Kind keys = (Controls.Kind)(-1);
+
+        // what is still to be said. Only one thing speaks at a time: a banner or a card, the line above the buttons, or a new badge (see Menus.Toasts)
+        readonly List<(string text, float stay)> said = new List<(string, float)>(); bool answer;
+        /// <summary>Something is being said, or waits for its turn.</summary>
+        public bool Talks => stage.On || stage.Waits || said.Count > 0 || lineLeft > 0 || lineOpen > 0;
+        /// <summary>Something waits for its turn, so nobody should take longer than needed.</summary>
+        public bool Waits => stage.Waits || said.Count > 0;
+        /// <summary>Where the column on the right ends, from the top.</summary>
+        public float Under => right.worldBound.yMax is var y && y > 0 ? y : 250;
 
         /// <summary>Extra room at the edges (left, top, right, bottom), as if the screen had a notch. For tests.</summary>
         public static Vector4 Notch;
@@ -35,10 +44,10 @@ namespace HotMitts
                 new TrickPatch(Act.Home, Kit.Blue, "u_home", v => v.G.Has(K.SnowGlobe), v => (v.Hero.HomeLeft / Game.HomeWait, v.Hero.HomeLeft), v => true),
             };
             foreach (var t in row) tricks.Add(t); tricks.style.justifyContent = Justify.Center;
-            prompt.Pad(12, 7); prompt.style.paddingRight = 20; Trim.Pill(prompt, 26, .72f); prompt.Add(promptKey.Gap(0, 0, 12)); prompt.Add(promptText); click.Pad(16, 8); click.style.paddingRight = 24; Trim.Pill(click, 30, .78f); line.Pad(24, 9); Trim.Pill(line, 24, .78f); line.Add(lineText.Wrap(900).Middle());
+            prompt.Pad(12, 7); prompt.style.paddingRight = 20; Trim.Pill(prompt, 26, .72f); prompt.Add(promptKey.Gap(0, 0, 12)); prompt.Add(promptText); click.Pad(16, 8); click.style.paddingRight = 24; Trim.Pill(click, 30, .78f); line.Pad(24, 9); Trim.Pill(line, 24, .78f); line.Add(lineText.Wrap(700).Middle());
             quiltRow = Kit.Centre(quilt, quiltKey.At(null, null, null, -20)).Gap(0, 8, -10); right.style.alignItems = Align.FlexEnd; stack.style.alignItems = Align.FlexStart;
             stack.With(Kit.Row(basket, net.Gap(12)).Gap(0, 0, 0, 14), embers, steam.Gap(8, 9)); left.style.alignItems = Align.FlexStart; left.With(goal, candle.Gap(0, 12));
-            safe.With(left, ribbon, right.With(seeds, buttons, spools, quiltRow), stack, tricks, Wide(prompt, 152)); gear.With(marks, Kit.Centre(aimRing, aim).Fill(), Kit.Centre(click.Gap(0, 190)).Fill(), touch, safe); aim.style.position = aimRing.style.position = Position.Absolute; Add(gear); Add(talk.With(bubbles, Wide(line, 218), stage)); Add(pops);
+            safe.With(left, ribbon, right.With(seeds, buttons, spools, quiltRow), stack, tricks, Wide(prompt, 152)); gear.With(marks, Kit.Centre(aimRing, aim).Fill(), Kit.Centre(click.Gap(0, 190)).Fill(), touch, safe); aim.style.position = aimRing.style.position = Position.Absolute; Add(gear); Add(talk.With(pops.Low, bubbles, Wide(line, 134), stage)); line.parent.style.justifyContent = Justify.FlexEnd; Add(pops);
         }
         // a row over the whole width, so that what is in it stays in the middle
         static VisualElement Wide(VisualElement inside, float bottom) { var e = Kit.Centre(inside).At(0, null, 0, bottom); e.style.height = 60; return e; }
@@ -46,7 +55,7 @@ namespace HotMitts
         /// <summary>A new valley has been built.</summary>
         public void Enter(Valley v)
         {
-            this.v = v; G.Changed += () => count = 0; count = 0; aimWait = 0; askKey = askText = null; lineLeft = 0; promptOpen = lineOpen = 0; marks.Clear_(); bubbles.Clear_(); pops.Clear_(); stage.Clear_(); goal.Reset(); ribbon.Reset(); embers.Reset(); var s = G.S; foreach (var t in row) t.Reset();
+            this.v = v; G.Changed += () => count = 0; count = 0; aimWait = 0; askKey = askText = null; lineLeft = lineUp = 0; said.Clear(); settle = 2.2f; promptOpen = lineOpen = 0; marks.Clear_(); bubbles.Clear_(); pops.Clear_(); stage.Clear_(); goal.Reset(); ribbon.Reset(); embers.Reset(); var s = G.S; foreach (var t in row) t.Reset();
             bool Paid(Coin c) { for (int i = 0; i < s.patches.Length; i++) if (s.patches[i] > 0 && Patches.All[i].Coin == c) return true; return false; } bool Any(bool[] a) { foreach (bool b in a) if (b) return true; return false; } seeds.Reset(s.seeds, s.tally.seeds > 0 || Paid(Coin.Seed)); buttons.Reset(s.buttons, Any(s.hampers) || Paid(Coin.Button)); spools.Reset(s.spools, Any(s.neighbours) || s.size > 1);
         }
         /// <summary>Shows or hides everything. Hiding lets go of all touch buttons.</summary>
@@ -57,7 +66,22 @@ namespace HotMitts
         public void Pop(string icon, int n) { if (v == null || n <= 0) return; pops.Add(icon, n, Target(icon)); }
         VisualElement Target(string icon) => icon switch { "chip" => basket.Picture, "puff" => net.Picture, "seed" => seeds.Wake(), "button" => buttons.Wake(), "spool" => spools.Wake(), _ => null };
         void Landed(string icon) { switch (icon) { case "chip": basket.Kick(); break; case "puff": net.Kick(); break; case "seed": seeds.Kick(); break; case "button": buttons.Kick(); break; case "spool": spools.Kick(); break; } }
-        public void Say(string text, float seconds) { if (string.IsNullOrEmpty(text)) return; lineText.Say(text); lineLeft = seconds; if (lineOpen > .5f) line.Bounce(.06f); }
+        /// <summary>One line. It waits until nothing else is being said; now: it answers something the player did and cannot wait. A line that it cuts short comes back afterwards.</summary>
+        public void Say(string text, float seconds, bool now = false)
+        {
+            if (string.IsNullOrEmpty(text)) return; bool on = lineLeft > 0; if (on && lineText.text == text) { if (now) { lineLeft = Mathf.Max(lineLeft, seconds); line.Bounce(.06f); } return; }
+            if (!now) { foreach (var q in said) if (q.text == text) return; said.Add((text, seconds)); return; } if (on && !answer && lineAge < lineLeast) said.Insert(0, (lineText.text, Mathf.Max(lineLeft, lineLeast))); Line(text, seconds, true);
+        }
+        const float Raised = 82; float lineRoom = 700, lineWide = 900; bool lineHigh; bool Prompted => asked && !touchMode && !v.Hero.Frozen && settle <= 0;
+        void Line(string text, float seconds, bool now) { if (lineOpen > .5f) line.Bounce(.06f); lineText.Say(text); lineLeft = seconds; lineAge = 0; lineLeast = Mathf.Min(seconds, .7f + text.Length * .045f); answer = now; lineHigh = text.Length * 12.2f > lineRoom && !touchMode; }
+        void Speak(float W, float dt, bool calm)
+        {
+            bool hold = v.Guide.Acting, fresh = lineOpen <= 0, badge = ui.Menus.Toasting; lineLeft -= dt; lineAge += dt; if (Waits && !hold && lineAge > lineLeast) lineLeft = Mathf.Min(lineLeft, 0); if (lineLeft <= 0 && lineOpen <= 0 && said.Count > 0 && !hold && !badge && !stage.On && !stage.Waits) { var (text, stay) = said[0]; said.RemoveAt(0); Line(text, stay, false); }
+            lineOpen = Mathf.MoveTowards(lineOpen, lineLeft > 0 ? 1 : 0, dt * 6); Grow(line, lineOpen, calm); stage.Tick(W, dt, calm, hold || badge || lineLeft > 0 || lineOpen > 0);
+            // just above the buttons. A long line goes above the bags as well, and a prompt that comes up gets the place: then the line stays above it until it has been read
+            if (lineOpen > 0) lineHigh |= Prompted; float up = lineHigh && lineOpen > 0 || Prompted ? Raised : 0; if (fresh) lineUp = up; else if (lineUp != up) lineUp = Mathf.MoveTowards(Mathf.Lerp(lineUp, up, Ease.Towards(12, dt)), up, dt * 20); if (lineOpen > 0) line.parent.Move(0, -lineUp);
+        }
+        public void Over(Vector3 at, string icon, int n) { if (v != null && n > 0) pops.Over(at, icon, n); }
         public void Banner(string title, string text) => stage.Banner(title, text);
         public void Prompt(string key, string text) { asked = key != null && text != null; if (!asked) return; if (key != askKey) promptKey.Say(askKey = key); if (text != askText) promptText.Say(askText = text); }
         public void Found(K id) { int n = 0; foreach (bool b in G.S.keepsakes) if (b) n++; stage.Keepsake(id, n); }
@@ -72,10 +96,10 @@ namespace HotMitts
             if (shown > .01f)
             {
                 embers.Tick(h.Warmth / Game.CoalSeconds, G.Coals, h.Warmth < G.WarmthMax * .25f && !h.Home, dt, calm); steam.Tick(h.Breath / G.BreathMax, h.Tired > 0 || h.Breath < G.BreathMax * .2f, dt); basket.Tick(s.chips, G.BasketRoom, dt, calm); net.Tick(s.puffs, G.NetRoom, dt, calm); seeds.Tick(s.seeds, dt); buttons.Tick(s.buttons, dt); spools.Tick(s.spools, dt);
-                ribbon.Tick(s.finished ? 1 : v.ThawShown, dt, calm); goal.Tick(v.Guide, dt, calm); candle.Tick(v.Night, G, dt, calm); if (!touchMode) foreach (var t in row) t.Tick(v, dt, calm); Quilt(dt); Aim(dt, calm); marks.Tick(v, W, H, dt, calm);
-                promptOpen = Mathf.MoveTowards(promptOpen, asked && !touchMode && !h.Frozen ? 1 : 0, dt * 6); Grow(prompt, promptOpen, calm); clickWait = Controls.WantLock ? clickWait + dt : 0; clickOpen = Mathf.MoveTowards(clickOpen, clickWait > .7f ? 1 : 0, dt * 6); Grow(click, clickOpen, calm); if (touchMode && !busy && !scene) touch.Tick(v, asked ? askText : null, affordable, dt, calm);
+                ribbon.Tick(s.finished ? 1 : v.ThawShown, dt, calm); goal.Tick(v.Guide, dt, calm, settle > 1); candle.Tick(v.Night, G, dt, calm); if (!touchMode) foreach (var t in row) t.Tick(v, dt, calm); Quilt(dt); Aim(dt, calm); marks.Tick(v, W, H, dt, calm, settle > .7f);
+                promptOpen = Mathf.MoveTowards(promptOpen, Prompted && (lineOpen <= 0 || lineUp > Raised - 14) ? 1 : 0, dt * 6); Grow(prompt, promptOpen, calm); clickWait = Controls.WantLock ? clickWait + dt : 0; clickOpen = Mathf.MoveTowards(clickOpen, clickWait > .7f ? 1 : 0, dt * 6); Grow(click, clickOpen, calm); if (touchMode && !busy && !scene) touch.Tick(v, asked ? askText : null, affordable, dt, calm);
             }
-            if (busy) return; lineLeft -= dt; lineOpen = Mathf.MoveTowards(lineOpen, lineLeft > 0 ? 1 : 0, dt * 6); Grow(line, lineOpen, calm); bubbles.Tick(v, W, H, dt); stage.Tick(W, dt, calm); pops.Tick(v, W, H, dt, this);
+            if (busy) return; settle = scene ? 2.2f : Mathf.Max(0, settle - dt); Speak(W, dt, calm); bubbles.Tick(v, W, H, dt); pops.Tick(v, W, H, dt, this);
         }
         static void Grow(VisualElement e, float k, bool calm) { e.Fade(k); if (k <= 0) return; e.Zoom(calm ? 1 : .75f + .25f * Ease.OutBack(k)); e.Move(0, calm ? 0 : (1 - k) * 14); }
 
@@ -103,7 +127,7 @@ namespace HotMitts
             // the bags stay between the stick (its edge is 256 away from the side) and the jump button (357 from the other): they move over on a narrow screen and shrink when that is not enough
             float part = t ? Mathf.Min(1, (w - 268 - 369) / 400) : 1, over = t ? Mathf.Min(0, w / 2 - 369 - 200 * part) : 0; stack.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(100)); stack.Zoom(part); stack.Move(l ? -over : over, 0);
             // and what is said stays beside the buttons, in the middle if that leaves enough for a sentence
-            float far = t ? 336 : 0, near = w - far * 2 < 520 ? 20 : far; line.parent.style.left = t ? (l ? far : near) + e.x : 0; line.parent.style.right = t ? (l ? near : far) + e.z : 0; lineText.style.maxWidth = Mathf.Min(900, w - near - far - 48);
+            float far = t ? 336 : 0, near = w - far * 2 < 520 ? 20 : far; line.parent.style.left = t ? (l ? far : near) + e.x : slim ? 420 : 0; line.parent.style.right = t ? (l ? near : far) + e.z : 0; line.parent.style.bottom = t ? 210 + e.w : 134 + e.w; lineWide = Mathf.Min(900, (t ? w - near - far : slim ? w - 440 : w - 40) - 48); lineRoom = t || slim ? lineWide : w - 430 * 2 - 48; lineText.style.maxWidth = lineWide;
             tricks.Show(!t); tricks.At(slim ? 420 : 0, null, 0, 46); tricks.Zoom(1); if (!t) touch.Release(); touch.Show(t); touch.Lay(W, H, e, l); pops.Clear_();
         }
     }
@@ -329,10 +353,10 @@ namespace HotMitts
             float all = 0; for (int i = 1; i < line.Count; i++) all += (line[i] - line[i - 1]).magnitude; float left = all * sewn, step = all / Mathf.Round(all / 13.5f); p.strokeColor = Kit.Orange; p.lineWidth = 2.6f; p.lineCap = LineCap.Round; p.SetDashPattern(step * .58f, step * .42f); p.BeginPath(); p.MoveTo(line[0]); for (int i = 1; i < line.Count && left > 0; i++) { float l = (line[i] - line[i - 1]).magnitude; var to = l <= left ? line[i] : Vector2.Lerp(line[i - 1], line[i], left / l); p.LineTo(to); tip = to; tipTurn = Mathf.Atan2(line[i].y - line[i - 1].y, line[i].x - line[i - 1].x) * Mathf.Rad2Deg; left -= l; } p.Stroke();
         }
 
-        public void Tick(Guide g, float dt, bool calm)
+        public void Tick(Guide g, float dt, bool calm, bool hold)
         {
             bool same = g.Goal != null && g.GoalTurn == turn; if (leave < 0 && goal != null && same) { if (g.Goal != goal) text.Say(goal = g.Goal); if (g.GoalIcon != icon) Kit.Show(picture, icon = g.GoalIcon); }
-            else if (leave < 0 && g.Goal != goal) { if (goal == null) Enter(g); else { leave = 0; if (Kit.HasIcon("u_check")) Kit.Show(picture, "u_check"); cloth.Colour = More.Hex("c9f2cf"); fill.style.width = Length.Percent(100); picture.Bounce(.4f); } }
+            else if (leave < 0 && g.Goal != goal) { if (goal == null) { if (!hold) Enter(g); } else { leave = 0; if (Kit.HasIcon("u_check")) Kit.Show(picture, "u_check"); cloth.Colour = More.Hex("c9f2cf"); fill.style.width = Length.Percent(100); picture.Bounce(.4f); } }
             if (leave >= 0) { leave += dt; float k = Mathf.Clamp01((leave - .7f) / .4f); if (!calm) { this.Turn(k * k * 26); this.Move(-k * 40, k * k * 120); } style.opacity = 1 - k; if (k >= 1) { leave = -1; goal = null; this.Show(false); if (g.Goal != null) Enter(g); } return; } if (goal == null) return;
             if (open < 1) { open = Mathf.Min(1, open + dt / .5f); style.opacity = Mathf.Clamp01(open * 3); this.Move(calm ? 0 : (Ease.OutBack(open, 1.1f) - 1) * (width + 40), 0); this.Turn(calm ? 0 : (1 - Ease.OutBack(open)) * -5); } else if (sewn < 1) { sewn = Mathf.Min(1, sewn + dt / .85f); seam.Redo(); if (sewn >= 1) picture.Bounce(.3f); } bool sewing = open >= 1 && sewn < 1 && !calm; if (needle.Shown() != sewing) needle.Show(sewing); if (sewing) { needle.Move(tip.x, tip.y - 8 + Mathf.Sin(sewn * 90) * 3); needle.Turn(tipTurn + Mathf.Sin(sewn * 90) * 14); }
             if (g.GoalPart != part) { bool had = part >= 0; part = g.GoalPart; bar.Show(part >= 0); fill.style.width = Length.Percent(Mathf.Clamp01(part) * 100); if (!had) return; }
@@ -367,7 +391,7 @@ namespace HotMitts
     /// <summary>The place below the ribbon for big moments, one after the other: banners that unroll, and cards for found keepsakes.</summary>
     public class Moments : VisualElement
     {
-        readonly Queue<(string title, string text, K? keep, int n)> waiting = new Queue<(string, string, K?, int)>(); readonly VisualElement banner = Kit.Box(), clip = Kit.Box(), words = Kit.Centre(), rollA, rollB, card = Kit.Box(), face = Kit.Box(), burst; readonly Fat title = new Fat(48, Color.white, More.Hex("7a1f3a")), called = new Fat(40, Color.white); readonly Label text = Kit.Text("", 27, Kit.Cream), kind = Kit.Text("", 21, Kit.Honey, true), does = Kit.Text("", 23, Kit.Cream); readonly Drawing cloth;
+        readonly Queue<(string title, string text, K? keep, int n)> waiting = new Queue<(string, string, K?, int)>(); readonly VisualElement banner = Kit.Box(), clip = Kit.Box(), words = Kit.Centre(), rollA, rollB, card = Kit.Box(), face = Kit.Box(), burst; readonly Fat title = new Fat(48, Color.white, More.Hex("7a1f3a")), called = new Fat(40, Color.white); public bool On => t >= 0; public bool Waits => waiting.Count > 0; readonly Label text = Kit.Text("", 27, Kit.Cream), kind = Kit.Text("", 21, Kit.Honey, true), does = Kit.Text("", 23, Kit.Cream); readonly Drawing cloth;
         float t = -1, hold, wide, time; bool isCard; public float Top = 118; const float Tall = 118, CardW = 590, CardH = 196;
 
         public Moments()
@@ -389,9 +413,10 @@ namespace HotMitts
         // the rest of the cloth on its rod
         static void Roll(Painter2D p, Rect r) { float x = r.center.x, h = r.height; p.lineJoin = LineJoin.Round; p.strokeColor = Kit.Ink; p.lineWidth = 5; p.fillColor = Kit.Brown; foreach (float y in new[] { 7f, h - 7 }) { Trim.Disc(p, new Vector2(x, y), 7); p.BeginPath(); p.Arc(new Vector2(x, y), 7, 0f, 360f); p.Stroke(); p.Fill(); } var b = new Rect(x - 13, 12, 26, h - 24); Kit.Round(p, b, 6); p.Stroke(); p.fillGradient = FillGradient.MakeLinearGradient(More.Hex("f2676b"), More.Hex("a8283b"), new Vector2(b.x, 0), new Vector2(b.xMax, 0), AddressMode.Clamp); p.Fill(); p.fillColor = Kit.Honey; foreach (float y in new[] { 12f, h - 25 }) { Kit.Round(p, new Rect(b.x, y, 26, 13), 4); p.Fill(); } p.strokeColor = Trim.Alpha(Kit.Ink, .35f); p.lineWidth = 2; p.BeginPath(); p.MoveTo(new Vector2(x + 5, 16)); p.LineTo(new Vector2(x + 5, h - 16)); p.Stroke(); }
 
-        public void Tick(float W, float dt, bool calm)
+        /// <param name="hold">somebody else is speaking</param>
+        public void Tick(float W, float dt, bool calm, bool hold)
         {
-            time += dt; if (t < 0) { if (waiting.Count > 0) Open(W); return; } t += dt; if (isCard) Card(W, calm); else Unroll(W, calm);
+            time += dt; if (t < 0) { if (waiting.Count > 0 && !hold) Open(W); return; } t += dt; if (isCard) Card(W, calm); else Unroll(W, calm);
         }
         void Open(float W)
         {
@@ -411,11 +436,22 @@ namespace HotMitts
     /// <summary>"+12": what was picked up flies from Coalby to where it is kept. Many at once become one number.</summary>
     public class Pops : VisualElement
     {
-        class One { public string Icon; public int N; public VisualElement Box, To, Picture; public Fat Text; public float Age, Rest, Fly = -1; public Vector2 At, From; }
-        readonly List<One> all = new List<One>(); static readonly string[] Places = { "chip", "puff", "seed", "button", "spool" };
-        readonly Action<string> landed;
+        class One { public string Icon; public int N; public VisualElement Box, To, Picture; public Fat Text; public float Age, Rest, Fly = -1; public Vector2 At, From; public Vector3 World; public bool Going; }
+        readonly List<One> all = new List<One>(), over = new List<One>(); static readonly string[] Places = { "chip", "puff", "seed", "button", "spool" };
+        readonly Action<string> landed; /* what floats in the valley stays behind the banners */ public readonly VisualElement Low = Kit.Box().Fill();
         public Pops(Action<string> landed) { this.landed = landed; pickingMode = PickingMode.Ignore; this.Fill(); }
-        public void Clear_() { foreach (var o in all) { o.Fly = -1; o.Age = -1; o.Box.Show(false); } }
+        /// <summary>"+92" over a place in the valley: it rises and is gone. For what happens without Coalby.</summary>
+        public void Over(Vector3 at, string icon, int n)
+        {
+            One o = null; float wait = 0; foreach (var q in over) if (!q.Going) o = q; else if (q.Age < .3f) wait = .4f; if (o == null) { o = new One { Picture = Kit.Icon(icon, 44), Text = new Fat(31, Color.white) }; o.Box = Kit.Row(o.Picture.Gap(0, 0, 4), o.Text); o.Box.style.position = Position.Absolute; o.Box.usageHints = UsageHints.DynamicTransform; over.Add(o); Low.Add(o.Box); }
+            Kit.Show(o.Picture, icon); o.World = at; o.Going = true; o.Age = -wait; o.Text.Say("+" + More.Short(n)); o.Box.Show(true); o.Box.style.opacity = 0;
+        }
+        void Rise(One o, Valley v, float W, float H, float dt)
+        {
+            o.Age += dt; if (o.Age > 1.9f) { o.Going = false; o.Box.Show(false); return; } var p = Marks.Point(v.Eye, o.World, W, H); float a = o.Age < 0 || p.z < 1 || p.z > 70 ? 0 : Mathf.Clamp01(o.Age * 8) * Mathf.Clamp01((1.9f - o.Age) * 2.2f); o.Box.style.opacity = a; if (a <= 0) return;
+            float s = Mathf.Clamp(16 / p.z, .55f, 1), w = o.Box.resolvedStyle.width * .5f; if (!(w > 0)) w = 50; o.Box.Zoom(s * Ease.OutBack(o.Age / .25f, 2.2f)); o.Box.Move(p.x - w, p.y - 24 - 70 * s * Ease.OutCubic(o.Age / 1.9f));
+        }
+        public void Clear_() { foreach (var o in over) { o.Going = false; o.Box.Show(false); } foreach (var o in all) { o.Fly = -1; o.Age = -1; o.Box.Show(false); } }
         public void Add(string icon, int n, VisualElement to)
         {
             One o = null; foreach (var q in all) if (q.Icon == icon) o = q; if (o == null) { o = new One { Icon = icon, Age = -1, Picture = Kit.Icon(icon, 48), Text = new Fat(34, Color.white) }; o.Box = Kit.Row(o.Picture.Gap(0, 0, 4), o.Text); o.Box.style.position = Position.Absolute; o.Box.usageHints = UsageHints.DynamicTransform; all.Add(o); Add(o.Box); o.Box.Show(false); }
@@ -423,6 +459,7 @@ namespace HotMitts
         }
         public void Tick(Valley v, float W, float H, float dt, VisualElement panel)
         {
+            foreach (var o in over) if (o.Going) Rise(o, v, W, H, dt);
             foreach (var o in all)
             {
                 if (o.Age < 0) continue; o.Age += dt; o.Rest -= dt; float w = o.Box.resolvedStyle.width * .5f; if (!(w > 0)) w = 50;

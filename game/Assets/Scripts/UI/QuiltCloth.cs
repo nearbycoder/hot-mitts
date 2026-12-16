@@ -57,14 +57,15 @@ namespace HotMitts
 
         // ---- where everything is on the screen -----------------------------------------------------------
 
-        Rect inner; int size = 1; float rings, zoom = 1, shown = 9999; Vector2 from, pan, panTo; bool snap = true; float gust, sway = 1; float unroll = -1, dir = 1, sheen = -1; bool touch;
+        Rect inner; int size = 1; float rings, zoom = 1, shown = 9999; Vector2 from, pan, panTo; bool snap = true; float gust, sway = 1; float unroll = -1, dir = 1, sheen = -1;
         Rect Outer { get { float m = Pad + rings * Ring + Hem; return new Rect(inner.x - m, inner.y - m, inner.width + m * 2, inner.height + m * 2); } }
         public bool Rolling => unroll >= 0;
 
         void Aim(float dt)
         {
-            touch = Controls.Now == Controls.Kind.Touch; var want = Inner(size); float ringWant = size - 1; if (grow >= 0) { float k = Ease.InOut(grow / .6f); want = new Rect(0, 0, Mathf.Lerp(growFrom.width, want.width, k), Mathf.Lerp(growFrom.height, want.height, k)); ringWant = size - 2 + k; } inner = want; rings = ringWant; var o = Outer; const float top = 46, rim = 12;
-            float fit = Mathf.Min(Free.width / (o.width + 30), (Free.height - top - rim) / o.height, 1.62f), z = Mathf.Max(fit, touch ? .88f : .74f); if (snap) zoom = z; else zoom = Mathf.Lerp(zoom, z, Ease.Towards(7, dt)); float w = o.width * zoom, h = o.height * zoom;
+            var want = Inner(size); float ringWant = size - 1; if (grow >= 0) { float k = Ease.InOut(grow / .6f); want = new Rect(0, 0, Mathf.Lerp(growFrom.width, want.width, k), Mathf.Lerp(growFrom.height, want.height, k)); ringWant = size - 2 + k; } inner = want; rings = ringWant; var o = Outer; const float top = 46, rim = 12;
+            // all of it can always be seen, with room for the knobs of the rail
+            float z = Mathf.Min((Free.width - 46) / o.width, (Free.height - top - rim) / o.height, 1.62f); if (snap) zoom = z; else zoom = Mathf.Lerp(zoom, z, Ease.Towards(7, dt)); float w = o.width * zoom, h = o.height * zoom;
             float room = Mathf.Max(0, (w - Free.width + 40) / 2), drop = Mathf.Max(0, h + top + rim - Free.height); if (finger && dragging) panTo = pan; else { if (!dragging) panTo = new Vector2(Mathf.Clamp(panTo.x, -room, room), Mathf.Clamp(panTo.y, -drop, 0)); pan = Vector2.Lerp(pan, new Vector2(Mathf.Clamp(panTo.x, -room, room), Mathf.Clamp(panTo.y, -drop, 0)), snap ? 1 : Ease.Towards(10, dt)); }
             from = new Vector2(Free.x + Free.width / 2 - (o.x + o.width / 2) * zoom + pan.x, Free.y + top + Mathf.Max(0, Free.height - top - rim - h) * .36f - o.y * zoom + pan.y); snap = false;
         }

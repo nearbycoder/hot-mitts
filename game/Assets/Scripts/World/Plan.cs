@@ -25,6 +25,11 @@ namespace HotMitts
         // where the machines of the square stand
         public static readonly Vector2 Kettle = new(-9.6f, 3.6f), Planter = new(8.8f, 5.6f), Quilt = new(-5.2f, -9.6f), Bellows = new(8.6f, -8.2f), Mantel = new(0, -14.4f), Start = new(0, -4.6f);
 
+        /// <summary>The name of a place inside a sentence: cottages, hills and glaciers go by their names, the others are the Barn and the Bakery. first: at the start of one.</summary>
+        public static string The(int heap, bool first = false) { var n = Heaps[heap].Name; return n.StartsWith("Glacier ") || n is "Teapot Cottage" or "Butter Cottage" or "Salmon House" or "Sledge Hill" or "North Corner" ? n : (first ? "The " : "the ") + n; }
+        /// <summary>The Barn is, the Beehives are.</summary>
+        public static string Is(int heap) => Heaps[heap].Name.EndsWith("s") ? "are" : "is";
+
         static int Add(string name, float x, float z, float r, float h, int kind, float block, string holds = null, float hollowR = 0, float hollowH = 0, float face = 0)
         { Heaps.Add(new Heap { Name = name, At = new Vector2(x, z), R = r, H = h, Kind = kind, Block = block, Holds = holds, HollowR = hollowR, HollowH = hollowH, Face = face }); return Heaps.Count - 1; }
         static void Put(string model, float x, float z, float turn = 0, float size = 1, int heap = -1, bool solid = true) => Props.Add(new Prop { Model = model, At = new Vector2(x, z), Turn = turn, Size = size, Heap = heap, Solid = solid });

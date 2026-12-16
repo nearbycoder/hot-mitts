@@ -20,7 +20,7 @@ namespace HotMitts
     }
 
     /// <summary>A place that a toot has revealed.</summary>
-    public class Mark { public Vector3 At; public string Icon; public float Left, Full; public Thing Of; }
+    public class Mark { public Vector3 At; public string Icon; public float Left, Full; public Thing Of; /* the display sorts them: how far away, whose tag it shares, how many share its own */ public float Away, Rank; public Mark On; public int With; }
 
     /// <summary>One game: the valley, everything in it, and the order in which it is kept alive.</summary>
     public class Valley : MonoBehaviour
@@ -89,7 +89,7 @@ namespace HotMitts
 
         /// <summary>Holds the world for a moment when something hits hard.</summary>
         public void Stop(float s) { stop = Mathf.Max(stop, s); }
-        public void Nope(string why) { Sound.Play("ui_no", .5f); if (why != null) UI.Say(why, 1.8f); }
+        public void Nope(string why) { Sound.Play("ui_no", .5f); if (why != null) UI.Say(why, 1.8f, true); }
         public float WarmthAt(Vector3 p) => Mathf.Max(Finds.WarmthAt(p), Shots.WarmthAt(p));
 
         // ---- tooting -----------------------------------------------------------------------------------
@@ -97,7 +97,7 @@ namespace HotMitts
         public void Reveal(Vector3 at, string icon, float seconds, Thing of = null) { foreach (var m in Marks) if ((m.At - at).sqrMagnitude < .5f) { m.Left = m.Full = seconds; return; } Marks.Add(new Mark { At = at, Icon = icon, Left = seconds, Full = seconds, Of = of }); }
         public void Tooted()
         {
-            float r = G.TootRange, s = G.TootSeconds; var p = Hero.Feet; Finds.Toot(p, r, s); if (Thaw > .80f || Ice.Alive < 900) { int n = 0; for (int h = 0; h < Plan.Heaps.Count && n < 4; h++) if (Ice.HeapLeft[h] > 0) { var q = Ground.On(Plan.Heaps[h].At, 2); if ((q - p).magnitude < r * 1.6f) { Reveal(q, "ice", s); n++; } } } Crew.Toot(p, r); Wild.Toot(p); Village.Toot(Hero.Feet);
+            float r = G.TootRange, s = G.TootSeconds; var p = Hero.Feet; Finds.Toot(p, r, s); if (Thaw > .80f || Ice.Alive < 900) { for (int h = 0; h < Plan.Heaps.Count; h++) if (Ice.HeapLeft[h] > 0 && Ground.On(Plan.Heaps[h].At, 2) is var q && (q - p).magnitude < r * 1.6f) Reveal(q, "ice", s); } Crew.Toot(p, r); Wild.Toot(p); Village.Toot(Hero.Feet);
         }
 
         // ---- freezing ----------------------------------------------------------------------------------

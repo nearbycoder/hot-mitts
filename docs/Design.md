@@ -1,6 +1,6 @@
 # HOT MITTS: design
 
-> The sun has overslept. Again. This time the whole valley froze solid.
+> The Sun has overslept. Again. This time the whole valley froze solid.
 > Only one thing in Dapplebrook is still warm: **Coalby**, a small potbelly stove with two very large oven mitts. So he does what any stove would do. He punches winter in the face.
 
 A third-person 3D incremental game. Punch ice into chips, boil chips into puffs, feed the puffs to a giant plant, spend its seeds on a patchwork quilt of upgrades, and go from tapping one ice cube to popping whole glaciers. The valley you clear turns into spring under your feet. About 75 to 100 minutes to the end, plus two extra modes.

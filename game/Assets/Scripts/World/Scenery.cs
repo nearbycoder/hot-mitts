@@ -86,7 +86,7 @@ namespace HotMitts
         }
 
         /// <summary>A heap is gone: celebrate the place that came out.</summary>
-        public void Swept(int h) { var q = Plan.Heaps[h]; var p = Ground.On(q.At, 1); v.Fx.Glitter(p + Vector3.up * 2, Fx.Gold, 40, 7); v.Fx.Ring(p, q.R * 1.5f, new Color(1.3f, 1.6f, .6f, .9f), 1.1f); v.Sound.Play("objective", .8f); if (v.Ice.Whole < .995f) v.UI.Banner(q.Name, "is free of ice"); if (q.Holds == "clock_tower") { bell = 8; v.Sound.Play("bell_night", .7f, 1.4f); } }
+        public void Swept(int h) { var q = Plan.Heaps[h]; var p = Ground.On(q.At, 1); v.Fx.Glitter(p + Vector3.up * 2, Fx.Gold, 40, 7); v.Fx.Ring(p, q.R * 1.5f, new Color(1.3f, 1.6f, .6f, .9f), 1.1f); v.Sound.Play("objective", .8f); if (v.Ice.Whole < .995f) v.UI.Banner(Plan.The(h, true), Plan.Is(h) + " free of ice"); if (q.Holds == "clock_tower") { bell = 8; v.Sound.Play("bell_night", .7f, 1.4f); } }
 
         // ---- odds and ends that were frozen in the ice -------------------------------------------------
 

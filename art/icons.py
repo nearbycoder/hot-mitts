@@ -18,7 +18,7 @@ PATCHES = """Stuffing Breath Coal Basket Net Updraft Crackle Quick Boots FlashBo
 Toastie Browning Crumbs Cuppa Saucers Moka Espresso Picnic SecondLid Marching Thermos Homeward BigKettle Bellows BellowsPull BellowsCool BellowsAuto Clockwork Whistling
 EndlessSummer NeverNap Hurricane GoldenMitts"""
 GROUPS = {
-    "things": "chip puff seed button spool coal breath basket net ice bundle keepsake geyser kettle stalk quilt bellows hearth sun neighbour hamper mitt".split(),
+    "things": "chip puff seed button spool coal breath basket net ice bundle keepsake geyser kettle stalk quilt bellows hearth sun neighbour hamper mitt dandelion".split(),
     "patches": ["p_" + p for p in PATCHES.split()],
     "helpers": "h_toastie h_cuppa h_moka h_picnic".split(),
     "keepsakes": ["k_" + k for k in "snow_globe skate bell horseshoe duck watch spoon teapot soldier kite music_box jam marble gnome harmonica sock lantern whisk".split()],
@@ -1079,6 +1079,18 @@ def _(s):
 @icon("mitt", turn=-16, high=10, roll=-10)
 def _(s):
     s.put(upright(1), stuff="cloth")
+
+
+@icon("dandelion", turn=0, high=4)
+def _(s):
+    s.put(stalk.dandelion(), turn=(0, -14, 0), hide=("stem",), stuff="paper")            # the head is the picture, so the stalk is cut short
+    s.put(ball(.20, "wood_light", .12, 3).fade("wood_dark", 2, 1.6, 1.42, .8), (-.39, -.50, 1.58), stuff="paper")
+    s.put(tube([(.10, 0, .30), (.05, 0, .74), (-.04, 0, 1.22), (0, 0, 1.60)], [.092, .084, .076, .064], "stem", seg=10, smooth_path=3).fade("leaf_light", 2, .4, 1.5), turn=(0, -14, 0))
+    s.put(ball(.30, "leaf", .05, 3).bend(lambda v: Vector((v.x * 1.5 + .40, v.y * .35, v.z * .52 * (1.25 - abs(v.x) * 1.5) + .5 * v.x))), (.02, -.06, .46))
+    for x, z, q, a in ((.62, 1.62, .30, 24), (.80, 1.06, .23, 44)):                      # two have let go already
+        s.put([tube([(0, 0, 0), (math.sin(k) * .62, 0, .30 + .50 * math.cos(k))], [.075, .095], "#f4f8ff", .3, seg=8).round().scale(q / .5) for k in (-1.25, -.62, 0, .62, 1.25)], (x, -.2, z), (0, a, 0))
+        s.put(tube([(0, 0, 0), (0, 0, -.46)], [.050, .070], "#fff3da", .2, seg=8).round().scale(q / .5), (x, -.2, z), (0, a, 0))
+        s.put(ball(.125, "wood_light", .1, 3).scale(1, 1, 1.7).move(0, 0, -.56).scale(q / .5), (x, -.2, z), (0, a, 0))
 
 
 @icon("h_toastie", "p_Toastie", turn=-16, high=12)

@@ -66,6 +66,14 @@ fetch('./patches.json').then(r => r.json()).then(all => {
   })
 })
 
+// ---- The trailer (without JavaScript the link simply opens the film)
+{
+  const cinema = $('#cinema'), film = $('video', cinema)
+  $('#watch').addEventListener('click', e => { if (!cinema.showModal) return; e.preventDefault(); cinema.showModal(); $('#film').pause(); film.currentTime = 0; film.play().catch(() => {}) })
+  cinema.addEventListener('click', e => { if (e.target === cinema) cinema.close() })
+  cinema.addEventListener('close', () => { film.pause(); if (!still) $('#film').play().catch(() => {}) })
+}
+
 // ---- Offer the download for this computer first
 {
   const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1

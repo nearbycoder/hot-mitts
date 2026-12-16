@@ -18,7 +18,7 @@ part() { # <scene> <from second> <bars> [text]
   if [[ -n "${4:-}" ]]; then printf '%s' "$4" > "$out.txt"; text=",drawtext=fontfile=$head:textfile=$out.txt:fontsize=74:fontcolor=0xfff3da:borderw=7:bordercolor=0x201a3c:x=(w-text_w)/2:y=h-190-14*exp(-9*t)*cos(16*t):alpha='min(1\,t*6)*min(1\,max(0\,($time-t)*5))'"; fi
   ffmpeg -y -v error -ss "$2" -t "$time" -i "$film/$1.mp4" -vf "fps=30,format=yuv420p$text" -an -c:v libx264 -crf 14 -preset fast "$out"; echo "file '$(basename "$out")'" >> $list
 }
-part winter .2 2 "The sun has overslept. Again."
+part winter .2 2 "The Sun has overslept. Again."
 part punch .1 2 "So Coalby puts his mitts on."
 part kettle .1 1 "Boil the chips"
 part stalk .1 1 "Feed the Sunstalk"
@@ -28,7 +28,7 @@ part boom .1 1
 part flop .1 1
 part geyser .1 1
 part glide .2 2
-part wake "${WAKE:-9.5}" 3 "Punch winter until it wakes up."
+part wake "${WAKE:-9.5}" 3 "Punch winter until he wakes up."
 part party 1 2
 ffmpeg -y -v error -f concat -safe 0 -i $list -c copy $work/picture.mp4
 # the last picture: the logo on the party, going dark

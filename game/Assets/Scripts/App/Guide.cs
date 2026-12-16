@@ -54,14 +54,14 @@ namespace HotMitts
         {
             void Step(string icon, Func<string> text, Func<bool> done, Func<Vector3?> where = null, Func<float> part = null) => first.Add(new Aim { Icon = icon, Text = text, Done = done, At = where, Part = part });
             var t = S.tally;
-            Step(Icon("u_mouse", "u_gamepad", "u_hand"), () => Controls.Now switch { Controls.Kind.Touch => App.Me.Profile.leftHanded ? "Right thumb walks, left thumb looks around" : "Left thumb walks, right thumb looks around", Controls.Kind.Pad => "Left stick walks, right stick looks around", _ => $"Walk with {Controls.Walk}, look around with the mouse" }, () => walked > 7 && (turned > 50 || stepped > 12) || t.blocks > 0, null, () => Mathf.Min(1, walked / 7) * .5f + Mathf.Min(1, turned / 50) * .5f);
+            Step("u_keyboard", () => Controls.Now switch { Controls.Kind.Touch => App.Me.Profile.leftHanded ? "Right thumb walks, left thumb looks around" : "Left thumb walks, right thumb looks around", Controls.Kind.Pad => "Left stick walks, right stick looks around", _ => $"Walk with {Controls.Walk}, look around with the mouse" }, () => walked > 7 && (turned > 50 || stepped > 12) || t.blocks > 0, null, () => Mathf.Min(1, walked / 7) * .5f + Mathf.Min(1, turned / 50) * .5f); first[^1].Key = () => walked > 7 ? 1 : 0;
             Step("mitt", () => $"Punch the ice. Keep {Fist} down for more", () => t.blocks >= 2, () => AtIce, () => t.blocks / 2f);
             Step("chip", () => "Fill the basket with 10 chips. They hop in by themselves", () => t.chips >= 10 || t.puffs > 0, () => AtIce, () => S.chips / 10f);
             Step("kettle", () => "Bring your chips to the Kettle", () => t.puffs > 0 || puffed || S.kettleQueue + S.chips < 10 && t.chips >= 10 && v.Village.Kettle.Progress > 0, () => AtKettle);
             Step("puff", () => "Ten chips make a puff. Go and catch it", () => t.puffs > 0, () => AtKettle);
             Step("stalk", () => "Three puffs make a sunseed. Feed the Sunstalk", () => S.stalkFed > 0 || t.seeds > 0, () => AtWork, () => Mathf.Min(3, S.puffs + S.stalkQueue) / 3f);
             Step("seed", () => "It dropped a sunseed. Pick it up", () => t.seeds > 0, () => AtStalk);
-            Step("quilt", () => "Seeds buy patches. Open the Quilt and sew one on", () => G.Owned > 0, () => S.seeds > 0 ? AtQuilt : AtWork);
+            Step("quilt", () => "Sunseeds buy patches. Open the Quilt and sew one on", () => G.Owned > 0, () => S.seeds > 0 ? AtQuilt : AtWork);
             Step("coal", () => cold ? "Back to the fire before the coals are out" : "Out there your coals burn down. Keep an eye on them", () => cold && Hero.Home && Hero.Warmth > G.WarmthMax * .9f || t.frozen > 0 || stepped > 75, () => cold ? AtFire : AtIce, () => Hero.Warmth / G.WarmthMax); first[^1].Key = () => cold ? 1 : 0;
             Step("breath", () => "Punching takes breath. Let go for a second and it comes back", () => gasped && Hero.Breath > G.BreathMax * .7f || stepped > 45 || t.blocks > 60, () => AtIce, () => Hero.Breath / G.BreathMax);
             Step("u_toot", () => $"Toot with {Press(Act.Toot)}. The sound finds what the ice hides", () => t.toots > 0);
@@ -86,7 +86,7 @@ namespace HotMitts
             // ---- the quilt
             Add("quilt", () => G.CanGrow ? 110 : 0, () => "Enough thread. Sew the next border onto the Quilt", () => S.size > sizeWas, () => AtQuilt, null, () => sizeWas = S.size);
             Add("quilt", () => Pick(true, out save) ? G.Level(save) == 0 ? 92 : 76 : 0, () => $"You can pay for {Patches.Get(save).Name}. Sew it on", () => G.Owned > ownedWas, () => AtQuilt, null, () => { ownedWas = G.Owned; Pick(true, out save); });
-            Add("seed", () => Pick(false, out var p) ? 58 + 16 * Mathf.Clamp01(S.seeds / (float)Cost(p)) : 0, () => $"Save {Cost(save)} sunseeds for {Patches.Get(save).Name}", () => S.seeds >= Cost(save) || G.Owned > ownedWas, () => AtWork, () => Mathf.Min(1, S.seeds / (float)Mathf.Max(1, Cost(save))), () => { ownedWas = G.Owned; Pick(false, out save); });
+            Add("seed", () => Pick(false, out var p) ? 58 + 16 * Mathf.Clamp01(S.seeds / (float)Cost(p)) : 0, () => $"Save {Night.Words(Coin.Seed, Cost(save))} for {Patches.Get(save).Name}", () => S.seeds >= Cost(save) || G.Owned > ownedWas, () => AtWork, () => Mathf.Min(1, S.seeds / (float)Mathf.Max(1, Cost(save))), () => { ownedWas = G.Owned; Pick(false, out save); });
 
             // ---- new toys want to be played with
             Add("u_boil", () => Untried(P.FlashBoil, 1), () => $"Try Flash Boil: {Press(Act.Flash)} with chips in the basket", () => (used & 1) != 0 || held > 70, null, null, () => tried |= 1);
@@ -105,7 +105,7 @@ namespace HotMitts
             Add("stalk", () => stood && S.tally.longestGlide <= 0 && v.OnStalk ? 130 : 0, () => $"Jump off, then keep {Press(Act.Jump)} down. The dandelion does the rest", () => S.tally.longestGlide > 1 || !v.OnStalk && Hero.Ground_);
 
             // ---- the valley itself
-            Add("ice", () => !Summer && heap >= 0 && (Left <= 6 || v.Thaw > .88f) ? 80 : 0, () => Left == 1 ? $"The last heap: {Plan.Heaps[heap].Name}" : $"{Left} heaps to go. {Plan.Heaps[heap].Name} is the closest", () => heap < 0 || v.Ice.HeapLeft[heap] == 0, () => AtIce, () => v.Thaw, () => Nearest());
+            Add("ice", () => !Summer && heap >= 0 && (Left <= 6 || v.Thaw > .88f) ? 80 : 0, () => Left == 1 ? $"The last heap: {Plan.The(heap)}" : $"{Left} heaps to go. {Plan.The(heap, true)} {Plan.Is(heap)} the closest", () => heap < 0 || v.Ice.HeapLeft[heap] == 0, () => AtIce, () => v.Thaw, () => Nearest());
             Add("ice", () => S.finished || gone || Summer ? 0 : 34, Progress, () => false, () => AtIce, () => v.Thaw, null, () => Mathf.FloorToInt(v.Thaw * 4));
             Add("u_clock", () => Summer && !S.finished && !gone ? 190 : 0, Clock, () => false, () => AtIce, () => v.Thaw, null, () => (int)S.seconds);
 
@@ -118,7 +118,7 @@ namespace HotMitts
 
         string Progress()
         {
-            return Mathf.FloorToInt(v.Thaw * 4) switch { 0 => "Punch the valley free, heap by heap", 1 => "A quarter of the valley is free. You can smell the earth", 2 => "Half of the valley is free. Winter looks worried", _ => "Three quarters of the valley are free. Finish it" };
+            return Mathf.FloorToInt(v.Thaw * 4) switch { 0 => "Punch the valley free, heap by heap", 1 => "A quarter of the valley is free. You can smell the earth", 2 => "Half of the valley is free. Winter looks worried", _ => "Three quarters of the valley is free. Finish it" };
         }
 
         /// <summary>High Summer: the whole valley, and the time so far next to the best one.</summary>
@@ -148,9 +148,7 @@ namespace HotMitts
         /// <summary>The cheapest helper or contraption that could be sewn on now, or 0.</summary>
         int Buttons() { int best = 0; foreach (var p in Patches.All) if (p.Coin == Coin.Button && G.Ask(p.Id) is Game.Can.Yes or Game.Can.Poor && (best == 0 || p.Price[G.Level(p.Id)] < best)) best = p.Price[G.Level(p.Id)]; return best; }
 
-        static Plan.Heap HeapOf(int i, int sort) => Plan.Heaps[sort == 0 ? Plan.Neighbours[i].Heap : sort == 1 ? Plan.Hampers[i].Heap : Plan.Keeps[i].Heap];
-        static string The(string name) => name is "Teapot Cottage" or "Butter Cottage" or "Salmon House" or "Glacier Heart" or "Glacier West" or "Glacier East" or "Sledge Hill" or "North Corner" ? name : "the " + name;
-        static string Place(int i, int sort) => The(HeapOf(i, sort).Name);
+        static string Place(int i, int sort) => Plan.The(sort == 0 ? Plan.Neighbours[i].Heap : sort == 1 ? Plan.Hampers[i].Heap : Plan.Keeps[i].Heap);
         static string In(int i, int sort) => (sort == 1 || Plan.Keeps[i].Up > 0 ? "at " : "behind ") + Place(i, sort);
 
         int Left { get { int n = 0; for (int h = 0; h < Plan.Heaps.Count; h++) if (v.Ice.HeapLeft[h] > 0) n++; return n; } }
@@ -180,7 +178,7 @@ namespace HotMitts
         bool Met() { if (now == null || now.Want == null || !now.Done()) return false; Reached(); since = 0; lastIcon = now.Icon; now = null; return true; }
         void Reached() { GoalPart = GoalPart >= 0 ? 1 : -1; v.Sound.Play("objective", .5f, 1.05f); gap = .9f; }
         void Take(Aim a) { if (a == now) return; now = a; held = idle = 0; a.Start?.Invoke(); key = int.MinValue; GoalTurn++; GoalIcon = a.Icon; Refresh(); }
-        void Refresh() { if (now == null || gap > 0) return; int k = now.Key?.Invoke() ?? 0; if (k != key || kind != Controls.Now) { key = k; kind = Controls.Now; Goal = now.Text(); if (now == first[0]) GoalIcon = Icon("u_mouse", "u_gamepad", "u_hand"); } mark = null; GoalAt = now.At?.Invoke(); GoalMark = mark ?? GoalIcon; float part = now.Part?.Invoke() ?? -1; if (Mathf.Abs(part - GoalPart) > .001f) idle = 0; GoalPart = part; }
+        void Refresh() { if (now == null || gap > 0) return; int k = now.Key?.Invoke() ?? 0; if (k != key || kind != Controls.Now) { key = k; kind = Controls.Now; Goal = now.Text(); if (now == first[0]) GoalIcon = Icon(k > 0 ? "u_mouse" : "u_keyboard", "u_gamepad", "u_hand"); } mark = null; GoalAt = now.At?.Invoke(); GoalMark = mark ?? GoalIcon; float part = now.Part?.Invoke() ?? -1; if (Mathf.Abs(part - GoalPart) > .001f) idle = 0; GoalPart = part; }
 
         // ---- tips --------------------------------------------------------------------------------------
 
@@ -208,7 +206,7 @@ namespace HotMitts
 
         void TipTick(float dt)
         {
-            if (later != null && (laterT -= dt) <= 0) { v.UI.Say(later, 4); later = null; tipWait = 6; } if (v.UI.Busy || Hero.Frozen || (tipWait -= dt) > 0) return; tipWait = .35f;
+            if (later != null && (laterT -= dt) <= 0) { v.UI.Say(later, 4); later = null; tipWait = 6; } if (v.UI.Busy || Hero.Frozen || (tipWait -= dt) > 0) return; tipWait = .35f; if (v.UI.Talks) return;
             for (int i = 0; i < tips.Count; i++) { var t = tips[i]; if (!t.When()) continue; tips.RemoveAt(i); S.tips |= 1 << t.Bit; v.UI.Say(t.Text(), 4.5f); tipWait = 10; return; }
         }
 
@@ -219,7 +217,7 @@ namespace HotMitts
         /// <summary>Coalby tooted at the top of the Sunstalk.</summary>
         public void Signal()
         {
-            if (Acting) return; if (S.finished) { v.Wild.Sun.Wink(); snoreWait = -1; v.UI.Say("The Sun winks back.", 2.4f); return; } if (gone) { Finale.Wake(true); return; } if (G.NeedsSignal) { Finale.Signal(); return; } if (snoreWait < 0) snoreWait = 1.3f;
+            if (Acting) return; if (S.finished) { v.Wild.Sun.Wink(); snoreWait = -1; v.UI.Say("The Sun winks back.", 2.4f, true); return; } if (gone) { Finale.Wake(true); return; } if (G.NeedsSignal) { Finale.Signal(); return; } if (snoreWait < 0) snoreWait = 1.3f;
         }
 
         /// <summary>Once the ice is gone the valley holds its breath: the hour before sunrise, flowers folded, until somebody toots.</summary>

@@ -22,7 +22,9 @@ namespace HotMitts
 
         // ---- what the game calls -----------------------------------------------------------------------
         public void Pop(string icon, int n) => Hud.Pop(icon, n);                           // something was picked up
-        public void Say(string text, float seconds) => Hud.Say(text, seconds);             // one line near the bottom
+        public void Say(string text, float seconds, bool now = false) => Hud.Say(text, seconds, now);   // one line near the bottom, when nothing else is being said. now: an answer that cannot wait
+        public void Over(Vector3 at, string icon, int n) => Hud.Over(at, icon, n);         // "+92" over a place in the valley
+        public bool Talks => Hud.Talks || Menus.Toasting;                                  // something is being said
         public void Banner(string title, string text) => Hud.Banner(title, text);          // big, at the top
         public void Prompt(string key, string text) => Hud.Prompt(key, text);              // null: nothing to do here
         public void Found(K id) => Hud.Found(id);                                          // a keepsake: a big card

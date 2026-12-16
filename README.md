@@ -1,6 +1,6 @@
 <p align="center"><a href="https://nearbycoder.github.io/hot-mitts/"><img src="web/pictures/logo-small.webp" width="360" alt="Hot Mitts"></a></p>
 
-<p align="center"><b>The sun has overslept. Punch winter until it wakes up.</b></p>
+<p align="center"><b>The Sun has overslept. Punch winter until he wakes up.</b></p>
 
 <p align="center">
   <a href="https://nearbycoder.github.io/hot-mitts/play/">Play in the browser</a> ·
