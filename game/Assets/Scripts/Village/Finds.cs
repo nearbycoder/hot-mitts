@@ -65,7 +65,7 @@ namespace HotMitts
     /// <summary>A hot spring under an iron lid. Paid open once, it blows its top whenever enough steam has built up.</summary>
     public class Geyser : Thing
     {
-        readonly Puppet p; readonly int i; public bool Opened; public float Wait; float blow = -1; Vector3 lidAt; float rumble;
+        readonly Puppet p; readonly int i; public bool Opened; public float Wait; float blow = -1; Vector3 lidAt; float rumble, jet;
         public Geyser(Valley v, int index) { V = v; i = index; var q = Plan.Geysers[i]; At = Ground.On(q.At); Reach = 3.4f; p = Village.Stand("geyser", q.At, q.Turn); lidAt = p["lid"] ? p["lid"].localPosition : Vector3.zero; Opened = G.S.geysers[i]; if (Opened) p.Show("chain", false); }
         int Price => Game.GeyserPrice[Mathf.Min(G.GeysersOpen, Game.GeyserPrice.Length - 1)];
         public override string Ask() => !Opened ? $"Unlock the geyser for {Price} seeds" : Wait <= 0 && blow < 0 ? "Knock on the lid" : null;
@@ -78,7 +78,8 @@ namespace HotMitts
         public override void Tick(float dt)
         {
             if (!Opened) return; float far = (V.Hero.Feet - At).magnitude; if (blow < 0) { Wait -= dt; rumble = Mathf.Clamp01(1 - Wait / 8); if (p["lid"]) p["lid"].localPosition = lidAt + Random.insideUnitSphere * .02f * rumble; if (Random.value < dt * (1.2f + rumble * 6)) V.Fx.SteamAt(At + Vector3.up * .5f + Random.insideUnitSphere * .8f, 1, .7f, Vector3.up * 1.5f); if (Wait <= 0 && G.Has(P.Clockwork) && V.Playing && Alive()) Blow(); return; }
-            float before = blow; blow += dt; if (p["lid"]) p["lid"].localPosition = lidAt + Vector3.up * (blow < .5f ? 0 : 5.5f * Ease.OutCubic((blow - .5f) * 2) * Mathf.Clamp01((3.2f - blow) * 2)) + Random.insideUnitSphere * .06f; if (blow > .5f && blow < 2.8f) { for (int n = 0; n < 3; n++) V.Fx.SteamAt(At + Vector3.up * .6f, 1, 1.5f, Vector3.up * Random.Range(9f, 17f) + Random.insideUnitSphere * 1.5f); if (Random.value < .4f) V.Fx.Streaks(At + Vector3.up, Fx.Frost, 3, 4, .6f, Vector3.up * 16); }
+            float before = blow; blow += dt; if (p["lid"]) p["lid"].localPosition = lidAt + Vector3.up * (blow < .5f ? 0 : 5.5f * Ease.OutCubic((blow - .5f) * 2) * Mathf.Clamp01((3.2f - blow) * 2)) + Random.insideUnitSphere * .06f; if (blow > .5f && blow < 2.8f) { // hot blue water in the middle, steam around it, drops on top
+                for (jet += Mathf.Min(dt, .05f) * 80; jet > 1; jet--) { float k = Random.value; V.Fx.Puff(At + Vector3.up * .5f, new Color(.40f, .76f, 1f, 1.25f), 1, .9f, 1.15f, .85f, Vector3.up * Random.Range(16f, 27f)); if (k < .45f) V.Fx.Puff(At + Vector3.up * .6f, Color.Lerp(new Color(.66f, .86f, 1f), Fx.Steam, k * 2), 1, 2.2f, 2.8f, 1.6f, Vector3.up * Random.Range(9f, 17f)); if (k < .25f) V.Fx.Shards(At + Vector3.up, .5f, 0, 1, 6, Vector3.up * Random.Range(13f, 21f)); if (k < .12f) V.Fx.Streaks(At + Vector3.up, Fx.Frost, 3, 4, .6f, Vector3.up * 18); } }
             if (before < .7f && blow >= .7f) { float r = 9 + 1.3f * G.S.size, d = 3 + G.PunchDamage * 1.6f; V.Ice.Blast(At, r, d, Cause.Geyser, 1.0f, .5f); V.Fx.Ring(At, r, new Color(1, 1.5f, 2, .9f), 1.1f); V.Fx.Shell(At, r * .8f, new Color(.8f, 1.2f, 1.8f, .6f), .9f, 3); V.Eye.Jolt(.5f * Mathf.Clamp01(1 - far / 45)); V.Guide.Saw("geyser"); } if (blow > 3.3f) { blow = -1; Wait = G.GeyserWait; if (p["lid"]) p["lid"].localPosition = lidAt; V.Sound.At("ice_fall", At, .7f, .7f); V.Fx.Puff(At, Fx.SnowC, 8, 3, .8f, .5f); }
         }
         bool Alive() { var n = V.Ice.Closest(At, 20); return n >= 0; }

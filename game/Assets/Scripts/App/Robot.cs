@@ -71,8 +71,8 @@ namespace HotMitts
 
         void Choose()
         {
-            var me = H.Feet; hasGoal = false; float home = me.Flat().magnitude, back = Mathf.Max(0, home - v.HomeRadius) / G.RunSpeed * 1.25f + 5 + me.y * .08f; back *= Mathf.Max(1, v.ColdNow) * (G.S.mode == Mode.LongNight ? 1.35f : 1); var s = G.S;
-            if (!H.Home && H.Warmth < back) { To("going home: cold", v.HomeSpot); return; }
+            var me = H.Feet; hasGoal = false; float home = me.Flat().magnitude, back = Mathf.Max(0, home - v.HomeRadius) / G.RunSpeed * 1.25f + 5 + me.y * .08f; back *= Mathf.Max(1, v.ColdNow) * (G.S.mode == Mode.LongNight ? 1.7f : 1); var s = G.S;
+            if (!H.Home && H.Warmth < 7 && G.Has(K.SnowGlobe) && H.HomeLeft <= 0) Press(Act.Home, Time.frameCount % 2 == 0); if (!H.Home && H.Warmth < back) { To("going home: cold", v.HomeSpot); return; }
             if (H.Home && H.Warmth < G.WarmthMax * .97f && s.chips == 0 && s.puffs == 0) { Doing = "warming up"; if (v.Loose.Lying(Bit.Seed) == 0) return; }
             if (H.Home)
             {

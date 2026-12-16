@@ -15,7 +15,7 @@ public static class DevFilm
     public static string Roll(string scene, string seconds)
     {
         if (man) UnityEngine.Object.DestroyImmediate(man.gameObject); DevStory.Skip(); Random.InitState(7); man = new GameObject("cameraman").AddComponent<Cameraman>(); man.Name = scene; man.Left = float.Parse(seconds, CultureInfo.InvariantCulture);
-        man.Scene = scene switch { "winter" => Winter(), "punch" => Punch(), "kettle" => Kettle(), "stalk" => Stalk(), "boom" => Boom(), "flop" => Flop(), "glide" => Glide(), "crew" => Crew(), "square" => Square(), "wake" => Wake(), "party" => Party(), "free" => Free(), _ => Still() }; return "ok";
+        man.Scene = scene switch { "winter" => Winter(), "punch" => Punch(), "kettle" => Kettle(), "stalk" => Stalk(), "boom" => Boom(), "flop" => Flop(), "glide" => Glide(), "crew" => Crew(), "square" => Square(), "quilt" => Quilt(), "geyser" => Geyser(), "wake" => Wake(), "party" => Party(), "free" => Free(), _ => Still() }; return "ok";
     }
     public static string Rolling() => man ? "rolling" : "cut";
     /// <summary>The same view in winter and in summer.</summary>
@@ -89,6 +89,18 @@ public static class DevFilm
     static Vector3 crewAt;
 
     static IEnumerator Square() { H.Put(On_(2.5f, -5.5f, .1f), 200); for (int i = 0; i < 60; i++) { Hands(); yield return -1f; } while (true) { Hands(); float a = 200 + Clock * 5; Cam(new Vector3(Mathf.Sin(a * Mathf.Deg2Rad) * 21, 5.4f, Mathf.Cos(a * Mathf.Deg2Rad) * 21), new Vector3(1, 4.4f, 2), 52); yield return 0f; } }
+
+    static IEnumerator Quilt()
+    {
+        H.Put(On_(-3, -6, .1f), 215); G.S.seeds += 400; G.S.buttons += 30; G.Touch(); for (int i = 0; i < 4; i++) { Hands(); yield return -1f; } DevQuilt.Open(); var done = new System.Collections.Generic.HashSet<P>(); float next = 1.3f;
+        while (true) { if (Clock > next && !V.UI.Quilt.Cloth.Busy) { P? best = null; foreach (var p in Patches.All) if (G.Ask(p.Id) == Game.Can.Yes && !done.Contains(p.Id) && (best == null || (int)p.Id * 7 % 11 < (int)best.Value * 7 % 11)) best = p.Id; if (best is P q) { done.Add(q); DevQuilt.Pick(q.ToString()); DevQuilt.Enter(); next = Clock + .9f; } } yield return 0f; }
+    }
+
+    static IEnumerator Geyser()
+    {
+        Geyser best = null; float most = 0; foreach (var t in V.Things) if (t is Geyser g) { float near = V.Ice.Near(g.At, 12).Count / (1 + g.At.magnitude * .01f); if (near > most) { most = near; best = g; } } G.S.seeds += 99; var q = best.At; float yaw = Mathf.Atan2(q.x, q.z) * Mathf.Rad2Deg; V.Eye.Yaw = yaw; H.Put(Ground.On(new Vector2(q.x, q.z) - new Vector2(q.x, q.z).normalized * 9 + new Vector2(2.4f, 0), .1f), yaw);
+        for (int i = 0; i < 8; i++) { Hands(); yield return -1f; } best.Use(); while (true) { Hands(); if (Clock > .6f && Clock < .7f) H.Rig.Hop(2); var back = Turn(Vector3.back, yaw - 30 + Clock * 7); Cam(q + back * 15 + Vector3.up * (1.6f + Clock * .9f), q + Vector3.up * (3.6f + Clock * 1.0f), 60); yield return 0f; }
+    }
 
     /// <summary>The story moves the camera itself.</summary>
     static IEnumerator Wake() { DevStory.EndNow(); while (true) yield return 0f; }
