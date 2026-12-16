@@ -13,12 +13,12 @@ if [[ "${1:-}" == shoot ]]; then shift; [[ $# -gt 0 ]] || set -- "${scenes[@]}";
 bar=2.608696;
 head=game/Assets/Resources/Fonts/Grandstander-Heavy.ttf work=$film/cut; rm -rf $work; mkdir -p $work; list=$work/list.txt
 n=0
-part() { # <scene> <from second> <bars> [text]
+part() { # <scene> <from second> <bars> [text [how far above the lower edge]]
   local out; out=$(printf '%s/%02d.mp4' $work $n); n=$((n + 1)); local time; time=$(awk "BEGIN{print $3*$bar}"); local text=""
-  if [[ -n "${4:-}" ]]; then printf '%s' "$4" > "$out.txt"; text=",drawtext=fontfile=$head:textfile=$out.txt:fontsize=74:fontcolor=0xfff3da:borderw=7:bordercolor=0x201a3c:x=(w-text_w)/2:y=h-190-14*exp(-9*t)*cos(16*t):alpha='min(1\,t*6)*min(1\,max(0\,($time-t)*5))'"; fi
+  if [[ -n "${4:-}" ]]; then printf '%s' "$4" > "$out.txt"; text=",drawtext=fontfile=$head:textfile=$out.txt:fontsize=74:fontcolor=0xfff3da:borderw=7:bordercolor=0x201a3c:x=(w-text_w)/2:y=h-${5:-190}-14*exp(-9*t)*cos(16*t):alpha='min(1\,t*6)*min(1\,max(0\,($time-t)*5))'"; fi
   ffmpeg -y -v error -ss "$2" -t "$time" -i "$film/$1.mp4" -vf "fps=30,format=yuv420p$text" -an -c:v libx264 -crf 14 -preset fast "$out"; echo "file '$(basename "$out")'" >> $list
 }
-part winter 0.2 2 "The Sun has overslept. Again."
+part winter 0.2 2 "The Sun has overslept. Again." 118
 part punch 0.1 2 "So Coalby puts his mitts on."
 part kettle 0.1 1 "Boil the chips"
 part stalk 0.1 1 "Feed the Sunstalk"

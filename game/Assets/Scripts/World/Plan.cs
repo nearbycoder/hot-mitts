@@ -23,7 +23,7 @@ namespace HotMitts
         public static readonly List<Stone> Edges = new List<Stone>(); static readonly Vector2[] Road = { new(24, -72), new(21, -84), new(18.5f, -98), new(19.2f, -112), new(21.6f, -126) };   // the one road that leaves
 
         // where the machines of the square stand
-        public static readonly Vector2 Kettle = new(-9.6f, 3.6f), Planter = new(8.8f, 5.6f), Quilt = new(-5.2f, -9.6f), Bellows = new(8.6f, -8.2f), Mantel = new(0, -14.4f), Start = new(0, -4.6f);
+        public static readonly Vector2 Kettle = new(-9.6f, 3.6f), Planter = new(8.8f, 5.6f), Quilt = new(-5.2f, -9.6f), Bellows = new(8.6f, -8.2f), Mantel = new(0, -14.4f), Start = new(2.5f, -4.4f);
 
         /// <summary>The name of a place inside a sentence: cottages, hills and glaciers go by their names, the others are the Barn and the Bakery. first: at the start of one.</summary>
         public static string The(int heap, bool first = false) { var n = Heaps[heap].Name; return n.StartsWith("Glacier ") || n is "Teapot Cottage" or "Butter Cottage" or "Salmon House" or "Sledge Hill" or "North Corner" ? n : (first ? "The " : "the ") + n; }
