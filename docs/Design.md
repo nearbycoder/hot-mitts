@@ -45,7 +45,7 @@ Freezing: the mitts droop, the screen frosts over, *clonk*. A dandelion seed car
 
 ## The Quilt
 
-Sizes 1 to 7. Sewing on the next border costs **1, 2, 2, 3, 3, 3 spools** (14 of the 16 in the valley, so two neighbours can be skipped). At sizes 3 and 6 the new border only unrolls after Coalby climbs the Sunstalk and toots at the Sun, who opens one eye a little further each time.
+Sizes 1 to 7. Sewing on the next border costs **1, 2, 2, 3, 3, 3 spools** (14 of the 16 in the valley, so two neighbours can be skipped). A border also needs enough patches to hold on to: **8, 16, 26, 36, 48, 62** pieces sewn on. That keeps the pace steady whatever the player buys first. At sizes 3 and 6 the new border only unrolls after Coalby climbs the Sunstalk and toots at the Sun, who opens one eye a little further each time.
 
 Number in brackets: quilt size at which that level appears.
 
@@ -55,7 +55,7 @@ Number in brackets: quilt size at which that level appears.
 |---|---|---|
 | Stuffing | 5 (1,1,2,4,6) | punch damage 1 → 2 → 4 → 8 → 16 → 32, mitts visibly bigger |
 | Deep Breath | 6 | breath and its recovery |
-| Coal Scuttle | 8 | one more coal of warmth (each 14 s) |
+| Coal Scuttle | 8 | one more coal of warmth (each 7.5 s) |
 | Basket | 8 | carries 10 → 20 → 35 → 60 → 100 → 170 → 300 → 500 → 900 chips |
 | Puff Net | 8 | carries 1 → 2 → 4 → 7 → 12 → 25 → 60 → 150 → 400 puffs |
 | Updraft | 3 | pulls chips in from further away |
@@ -89,18 +89,18 @@ Number in brackets: quilt size at which that level appears.
 
 **Contraptions** (buttons): Big Kettle (batch 10 → 20 → 30 → 40 → 60 chips, 4), the Great Bellows (sucks loose chips and puffs home from far away: 1 + pull 2 + cooldown 2 + by itself 1), Clockwork Geysers (1), Whistling Kettle (instant, 1).
 
-**Masterworks** appear when the quilt is size 7: four golden patches, 1,200 sunseeds each. Endless Summer (Pocket Suns send everything straight to the machines), Never Nap (helpers never tire), Hurricane (Bellows recharge 4x faster), Golden Mitts (double damage, and they are gold).
+**Masterworks** appear when the quilt is size 7: four golden patches for 320 to 500 sunseeds. Endless Summer (Pocket Suns send everything straight to the machines), Never Nap (helpers never tire), Hurricane (Bellows recharge 4x faster), Golden Mitts (double damage, and they are gold).
 
-Cost curve for Mitts levels: 1, 3, 6, 11, 17, 24, 36, 55, with the late tricks at 280.
+Cost curve for Mitts levels: 1, 3, 6, 11, 17, 24, 36, 55, with Belly Flop at 150 and Heat Wave at 180.
 
 ## The valley
 
 - **Square** (radius 16 m): hearth in the middle, its warm ring, Kettle, Sunstalk, Quilt stand, Great Bellows. Freed neighbours move in.
 - **Heaps** of ice all around, tougher and taller with distance. Ring 1 (20 to 45 m) Frost, ring 2 (45 to 75 m) Blue Ice, ring 3 (75 to 100 m) Deep Ice, and the **Glacier** along the north wall, Old Ice.
 - Under the ice: cottages, a windmill, a bandstand, a greenhouse, a clock tower, an orchard, a stream and a duck pond. Clearing a place wakes it up: lamps go on, the windmill turns, the stream runs.
-- **Six geysers**, plugged with iron lids. 7 sunseeds and a Belly-flop on the lid let one blow: it cracks every block near it and rains the chips on the square. Then it needs to build up again.
-- **Sixteen neighbours**, frozen mid-pose. Each needs a small puzzle solved to thaw them out.
-- **Fourteen hampers** frozen in deep places.
+- **Six geysers**, plugged with iron lids. Sunseeds (7 for the first, 30 for the last) lift the lid and let one blow: it cracks the blocks around it, harder with a stronger punch, and throws the chips up. Then it needs to build up again.
+- **Sixteen neighbours**, frozen mid-pose. Each needs a small puzzle solved to thaw them out, after the ice around them is gone.
+- **Twenty hampers** frozen in deep places.
 - **Eighteen keepsakes**, each with a permanent effect, shown on the village mantelpiece.
 
 ## Puzzles

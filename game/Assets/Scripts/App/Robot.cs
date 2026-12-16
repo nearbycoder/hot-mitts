@@ -54,7 +54,7 @@ namespace HotMitts
         bool Shop()
         {
             if (!H.Home) return false; bool any = false;
-            if (v.Night.On && !v.Night.Fed && v.Night.Enough) { Note($"{v.Night.Title} paid with {v.Night.Left:0} s left"); v.Night.Feed(); pause = 2; return true; } if ((Keep(Coin.Spool) == 0 || G.S.spools - G.NextSizePrice >= Keep(Coin.Spool)) && G.Grow()) { pause = 4; return true; }
+            if (v.Night.On && !v.Night.Fed && v.Night.Enough && (v.Night.Left < v.Night.Length * .5f || G.Purse(v.Night.Wants) > v.Night.Need * 2)) { Note($"{v.Night.Title} paid with {v.Night.Left:0} s left"); v.Night.Feed(); pause = 2; return true; } if ((Keep(Coin.Spool) == 0 || G.S.spools - G.NextSizePrice >= Keep(Coin.Spool)) && G.Grow()) { pause = 4; return true; }
             for (int c = 0; c < 2; c++)
             {
                 P best = P.Count; float cost = 1e9f; foreach (var p in Patches.All) { if ((p.Coin == Coin.Seed) != (c == 0)) continue; var can = G.Ask(p.Id); if (can is Game.Can.Full or Game.Can.Small or Game.Can.Locked) continue; float k = p.Price[G.Level(p.Id)] * (Taste.TryGetValue(p.Id, out var t) ? t : 1.2f); if (k < cost) { cost = k; best = p.Id; } }
@@ -71,7 +71,7 @@ namespace HotMitts
 
         void Choose()
         {
-            var me = H.Feet; hasGoal = false; float home = me.Flat().magnitude, back = Mathf.Max(0, home - v.HomeRadius) / G.RunSpeed * 1.25f + 5 + me.y * .08f; var s = G.S;
+            var me = H.Feet; hasGoal = false; float home = me.Flat().magnitude, back = Mathf.Max(0, home - v.HomeRadius) / G.RunSpeed * 1.25f + 5 + me.y * .08f; back *= Mathf.Max(1, v.ColdNow) * (G.S.mode == Mode.LongNight ? 1.35f : 1); var s = G.S;
             if (!H.Home && H.Warmth < back) { To("going home: cold", v.HomeSpot); return; }
             if (H.Home && H.Warmth < G.WarmthMax * .97f && s.chips == 0 && s.puffs == 0) { Doing = "warming up"; if (v.Loose.Lying(Bit.Seed) == 0) return; }
             if (H.Home)
@@ -82,7 +82,7 @@ namespace HotMitts
                 if (s.puffs < G.NetRoom && Find(Bit.Puff, 26, out p)) { To("picking up puffs", p); return; }
                 if (s.kettleQueue >= 10 && G.Cuppas == 0 && s.kettleQueue / G.BatchChips * G.BoilSeconds < 6 && s.puffs < G.NetRoom) { Doing = "waiting for the Kettle"; return; }
                 if (G.NeedsSignal && s.spools >= G.NextSizePrice && v.Village.Stalk.Height > 4) { if (v.OnStalk) { Doing = "tooting at the Sun"; Press(Act.Toot, Time.frameCount % 2 == 0); return; } To("to the stalk", Ground.On(Plan.Planter).Flat() * .78f); if ((me - v.Village.Stalk.At).magnitude < 4.4f) v.Village.Stalk.Use(); return; }
-                if (v.OnStalk) { To("off the stalk", v.HomeSpot); return; }
+                if (v.OnStalk && (v.Ice.Alive > 0 || s.finished)) { To("off the stalk", v.HomeSpot); return; }
             }
             if (Find(Bit.Button, 40, out var b) || Find(Bit.Spool, 40, out b) || Find(Bit.Seed, 14, out b)) { To("picking up finds", b); return; }
             // finds that lie open
